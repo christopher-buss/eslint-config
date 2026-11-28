@@ -1,5 +1,18 @@
 import type { OptionsStylistic, TypedFlatConfigItem } from "../types.ts";
 
+/**
+ * Directive comments the comment-length rules must never wrap, on top of the
+ * plugin's built-in `eslint-*`, `stylelint-*` and `tslint:*` set. The plugin
+ * matches each entry as a case-sensitive substring, so `Stryker disable` also
+ * covers `Stryker disable next-line`.
+ */
+export const SEMANTIC_COMMENTS = [
+	"oxlint-disable",
+	"oxlint-enable",
+	"Stryker disable",
+	"Stryker restore",
+];
+
 export interface CommentLengthRuleOptions {
 	maxLength: number;
 	multiLineMaxLength: number;

@@ -1,5 +1,5 @@
 import { GLOB_SRC } from "../../globs.ts";
-import { commentLengthRules, commentsRules } from "../../rules/comments.ts";
+import { commentLengthRules, commentsRules, SEMANTIC_COMMENTS } from "../../rules/comments.ts";
 import type { OptionsStylistic } from "../../types.ts";
 import type { TypedOxlintConfigItem } from "../types.ts";
 import { createOxlintConfigs, resolveJsPluginSpecifier } from "../utils.ts";
@@ -47,7 +47,7 @@ export function oxlintComments({
 						maxLength: (Number(prettierOptions["jsdocPrintWidth"]) || 80) + 2,
 						/* Remove when oxc wraps multi-line comments: https://github.com/oxc-project/oxc/issues/24633 */
 						multiLineMaxLength: Number(prettierOptions["jsdocPrintWidth"]) || 80,
-						semanticComments: ["oxlint-disable", "oxlint-enable"],
+						semanticComments: SEMANTIC_COMMENTS,
 						tabSize:
 							typeof prettierOptions["tabWidth"] === "number"
 								? prettierOptions["tabWidth"]

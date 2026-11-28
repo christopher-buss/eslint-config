@@ -1,5 +1,5 @@
 import { GLOB_SRC } from "../../globs.ts";
-import { commentLengthRules, commentsRules } from "../../rules/comments.ts";
+import { commentLengthRules, commentsRules, SEMANTIC_COMMENTS } from "../../rules/comments.ts";
 import { interopDefault } from "../../utils.ts";
 import { lazyPlugin } from "../lazy-plugin.ts";
 import type { OptionsFormatters, OptionsStylistic, TypedFlatConfigItem } from "../types.ts";
@@ -71,7 +71,7 @@ export async function comments({
 							maxLength: (Number(prettierOptions["jsdocPrintWidth"]) || 80) + 2,
 							/* Remove when oxc wraps multi-line comments: https://github.com/oxc-project/oxc/issues/24633 */
 							multiLineMaxLength: Number(prettierOptions["jsdocPrintWidth"]) || 80,
-							semanticComments: ["oxlint-disable", "oxlint-enable"],
+							semanticComments: SEMANTIC_COMMENTS,
 							tabSize: prettierOptions.tabWidth ?? 4,
 						}),
 					} as TypedFlatConfigItem,
