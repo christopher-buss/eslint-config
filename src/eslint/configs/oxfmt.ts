@@ -9,6 +9,7 @@ import {
 	buildOxfmtOptions,
 	JSON5_OXFMT_OPTIONS,
 	markdownOxfmtOptions,
+	TOML_OXFMT_OPTIONS,
 	YAML_OXFMT_OPTIONS,
 } from "../../rules/oxfmt.ts";
 import type { OxfmtOptions } from "../../utils.ts";
@@ -224,6 +225,15 @@ export async function oxfmt(
 		);
 	}
 
+	// The TOML config supplies the parser, so `toml/*` rules keep running.
+	if (!standalone && languages.toml) {
+		configs.push({
+			name: "isentinel/oxfmt/toml",
+			files: [...FORMATTED_FILES.toml],
+			rules: formatRule(TOML_OXFMT_OPTIONS),
+		});
+	}
+
 	if (!standalone && languages.yaml) {
 		configs.push({
 			name: "isentinel/oxfmt/yaml",
@@ -303,6 +313,10 @@ function markdownCodeBlocks(
 			["json", [...FORMATTED_FILES.json], {}],
 			["json5", [GLOB_JSON5], JSON5_OXFMT_OPTIONS],
 		);
+	}
+
+	if (languages.toml) {
+		blocks.push(["toml", [...FORMATTED_FILES.toml], TOML_OXFMT_OPTIONS]);
 	}
 
 	if (languages.yaml) {

@@ -983,7 +983,8 @@ is the directory to read `.prettierrc` and `.editorconfig` from (default
 does not depend on where oxfmt runs.
 
 `isentinelOxfmt` takes `formatters` and `componentExts`, with the same meaning
-as in the factories, so oxfmt formats the same files the linter would. TOML,
+as in the factories, so oxfmt formats the same files the linter would. TOML is
+formatted with two-space indent; `formatters: { toml: false }` turns it off.
 `.mdx` and other files the linter does not format are ignored.
 
 In standalone mode, oxfmt never sees the linter's options. The factories warn

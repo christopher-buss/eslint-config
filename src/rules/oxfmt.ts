@@ -187,6 +187,15 @@ export const JSON5_OXFMT_OPTIONS = {
 	quoteProps: "preserve",
 } as const satisfies OxfmtOptions;
 
+/**
+ * TOML formatting options layered over the base options. TOML indents with
+ * two spaces, as `toml/indent` does when oxfmt is off.
+ */
+export const TOML_OXFMT_OPTIONS = {
+	tabWidth: 2,
+	useTabs: false,
+} as const satisfies OxfmtOptions;
+
 /** YAML formatting options layered over the base options. */
 export const YAML_OXFMT_OPTIONS = {
 	tabWidth: 2,

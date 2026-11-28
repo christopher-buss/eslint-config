@@ -357,17 +357,8 @@ export const query = gql`
 === toml.toml ===
 [section]
 key = "value"
-list = [
-  1,
-  2,
-  3 
-]
-long = [
-  "aaaaaaaaaaaaaaa",
-  "bbbbbbbbbbbbbbbbbbbb",
-  "cccccccccccccccccccc",
-  "dddddddddddddddddddd" 
-]
+list = [1, 2, 3]
+long = ["aaaaaaaaaaaaaaa", "bbbbbbbbbbbbbbbbbbbb", "cccccccccccccccccccc", "dddddddddddddddddddd"]
 
 === ts.ts ===
 interface Shape {

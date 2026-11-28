@@ -33,6 +33,7 @@ const NON_JS_FORMATTER_CONFIGS = [
 	"isentinel/oxfmt/graphql",
 	"isentinel/oxfmt/json",
 	"isentinel/oxfmt/json5",
+	"isentinel/oxfmt/toml",
 	"isentinel/oxfmt/yaml",
 ] as const;
 
