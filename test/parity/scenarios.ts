@@ -38,7 +38,7 @@ function typed(base: string): string {
 }
 
 const ALL_FORMATTERS_OFF =
-	"{ css: false, graphql: false, html: false, json: false, markdown: false, yaml: false }";
+	"{ css: false, graphql: false, html: false, json: false, markdown: false, toml: false, yaml: false }";
 
 /** Corpus files several scenarios copy. */
 const TS_FILE = "ts.ts";

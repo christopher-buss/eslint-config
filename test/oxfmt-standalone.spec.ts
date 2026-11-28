@@ -120,6 +120,7 @@ describe("isentinelOxfmt", () => {
 		]);
 		expect(config.overrides!.map((override) => override.files)).toStrictEqual([
 			["**/*.md"],
+			["**/*.toml"],
 			["**/*.y{,a}ml"],
 			["**/*.json5"],
 			["./*.json"],
@@ -132,15 +133,16 @@ describe("isentinelOxfmt", () => {
 	});
 
 	it("formats only the files ESLint mode formats", ({ expect }) => {
-		expect.assertions(4);
+		expect.assertions(5);
 
 		const patterns = unformattedFilePatterns();
 
 		expect(patterns.slice(0, 2)).toStrictEqual(["*", "!*/"]);
 		expect(patterns).toContain("!**/*.cjs");
 		expect(patterns).toContain("!**/*.json5");
+		expect(patterns).toContain("!**/*.toml");
 		expect(
-			patterns.filter((pattern) => /toml|mdx|markdown|htm$|gql|vue/.test(pattern)),
+			patterns.filter((pattern) => /mdx|markdown|htm$|gql|vue/.test(pattern)),
 		).toStrictEqual([]);
 	});
 
@@ -672,7 +674,7 @@ describe("oxfmt style", () => {
 		useProject(onTestFinished, {});
 
 		const configs = await isentinel({
-			formatters: { prettierOptions: { singleQuote: true, useTabs: false } },
+			formatters: { prettierOptions: { singleQuote: true, useTabs: false }, toml: false },
 			roblox: false,
 			type: "package",
 		});
@@ -681,6 +683,37 @@ describe("oxfmt style", () => {
 
 		expect(ruleEntry(toml!.rules, "toml/indent")).toStrictEqual(["error", 2]);
 		expect(ruleEntry(style!.rules, "style/quotes")).toContain("single");
+	});
+
+	it("formats TOML with two spaces and drops the TOML layout rules", async ({
+		expect,
+		onTestFinished,
+	}) => {
+		expect.assertions(4);
+
+		useProject(onTestFinished, {});
+
+		const configs = await isentinel({ roblox: false, type: "package" });
+		const toml = configs.find((config) => config.name === "isentinel/toml/rules");
+		const format = configs.find((config) => config.name === "isentinel/oxfmt/toml");
+
+		expect(ruleEntry(toml!.rules, "toml/indent")).toBeUndefined();
+		expect(ruleEntry(toml!.rules, "toml/array-element-newline")).toBeUndefined();
+		expect(ruleEntry(toml!.rules, "style/no-multiple-empty-lines")).toBeDefined();
+		expect(ruleOptions(format!.rules, "oxfmt/oxfmt")).toMatchObject({
+			tabWidth: 2,
+			useTabs: false,
+		});
+	});
+
+	it("does not format TOML when the TOML config is off", async ({ expect, onTestFinished }) => {
+		expect.assertions(1);
+
+		useProject(onTestFinished, {});
+
+		const configs = await isentinel({ roblox: false, toml: false, type: "package" });
+
+		expect(configs.some((config) => config.name === "isentinel/oxfmt/toml")).toBe(false);
 	});
 
 	it("turns off the JSON layout rules where an override changes the layout", async ({

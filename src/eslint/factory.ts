@@ -2,6 +2,7 @@ import { FlatConfigComposer as FlatConfigComposerClass } from "eslint-flat-confi
 import type { ResolvableFlatConfig } from "eslint-flat-config-utils";
 import { findUpSync } from "find-up-simple";
 
+import { resolveFormattedLanguages } from "../formatted-files.ts";
 import { GLOB_MARKDOWN } from "../globs.ts";
 import { writeHybridStatusForCwd } from "../hybrid-status.ts";
 import {
@@ -84,6 +85,7 @@ import type {
 	FlatConfigComposer,
 	NamedFlatConfigItem,
 	OptionsConfig,
+	OptionsFormatters,
 	TypedFlatConfigItem,
 } from "./types.ts";
 
@@ -548,6 +550,8 @@ export async function isentinel(
 			toml({
 				...getOverrides(options, "toml"),
 				antiSlop,
+				// Standalone oxfmt reads its own `formatters`; set the same here.
+				formatted: oxfmtFormats && resolveFormattedLanguages(formatters).toml,
 				stylistic: stylisticOptions,
 			}),
 		);
@@ -611,22 +615,30 @@ export async function isentinel(
 	// As with spelling above, composed in "only" mode so `oxfmt/oxfmt` resolves
 	// in disable comments; the split strips the rule itself.
 	if (stylisticOptions !== false) {
+		let oxfmtFormatters: OptionsFormatters | true | undefined;
+		if (typeAwareOnly || formatters === false) {
+			oxfmtFormatters = {
+				css: false,
+				graphql: false,
+				html: false,
+				json: false,
+				markdown: false,
+				toml: false,
+				yaml: false,
+			};
+		} else if (enableToml === false) {
+			// Only the TOML config gives ESLint a TOML parser.
+			oxfmtFormatters = { ...(formatters === true ? {} : formatters), toml: false };
+		} else {
+			oxfmtFormatters = formatters;
+		}
+
 		// Oxfmt must be the last config
 		configs.push(
 			oxfmt({
 				componentExts: componentExtensions,
 				editorConfigOverrides: sectionOverrides,
-				formatters:
-					typeAwareOnly || formatters === false
-						? {
-								css: false,
-								graphql: false,
-								html: false,
-								json: false,
-								markdown: false,
-								yaml: false,
-							}
-						: formatters,
+				formatters: oxfmtFormatters,
 				oxfmtConfigOptions,
 				oxfmtIgnorePatterns: oxfmtConfig.ignorePatterns,
 				oxfmtOptions: formatterOptions.oxfmtOptions,

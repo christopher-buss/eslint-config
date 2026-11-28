@@ -134,6 +134,13 @@ export interface OptionsFormatters {
 	prettierOptions?: PrettierOptions;
 
 	/**
+	 * Enable formatting support for TOML.
+	 *
+	 * @default true
+	 */
+	toml?: boolean;
+
+	/**
 	 * Enable formatting support for YAML.
 	 *
 	 * @default true

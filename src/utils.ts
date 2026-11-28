@@ -857,7 +857,8 @@ export function jsonLayoutOverrides(overrides: ReadonlyArray<unknown>): Array<Ov
  * Warn, at most once per process, about factory options that do not reach
  * oxfmt when it runs on its own: it formats with `oxfmt.config.ts` alone.
  * Through `isentinel-lint` they do reach it, as oxfmt gets only the files
- * ESLint lints. They still choose which Markdown code blocks ESLint formats.
+ * ESLint lints. They still choose which Markdown code blocks ESLint formats,
+ * and `formatters.toml` whether the TOML layout rules run.
  *
  * @param options - The factory options.
  * @param options.componentExts - Oxfmt formats only the extensions
@@ -901,7 +902,7 @@ export function warnStandaloneOptions({
 	if (names.length > 0) {
 		state[WARNED_STANDALONE] = true;
 		console.warn(
-			`[@isentinel/eslint-config] With formatter: "standalone", oxfmt run on its own formats with oxfmt.config.ts alone, so these options do not change what it formats: ${names.join(", ")}. Through isentinel-lint they do: oxfmt gets only the files ESLint lints. In ESLint they change only which Markdown code blocks ESLint formats. Set the equivalent in isentinelOxfmt() (formatters, componentExts, ignorePatterns, format options).`,
+			`[@isentinel/eslint-config] With formatter: "standalone", oxfmt run on its own formats with oxfmt.config.ts alone, so these options do not change what it formats: ${names.join(", ")}. Through isentinel-lint they do: oxfmt gets only the files ESLint lints. In ESLint they change only which Markdown code blocks ESLint formats, and formatters.toml turns the TOML layout rules on or off. Set the equivalent in isentinelOxfmt() (formatters, componentExts, ignorePatterns, format options).`,
 		);
 	}
 }

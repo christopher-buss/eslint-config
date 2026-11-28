@@ -23,11 +23,8 @@ m-meta = "middle"
 
 [features]
 z-feature = []
-a-feature = [
-  "dep1",
-  "dep2" 
-]
-m-feature = [ "dep3" ]
+a-feature = ["dep1", "dep2"]
+m-feature = ["dep3"]
 
 [profile.release]
 opt-level = 3

@@ -12,7 +12,7 @@ import type { OxfmtConfig, OxfmtOverrideConfig } from "oxfmt";
 
 import { resolveFormattedLanguages, unformattedFilePatterns } from "../formatted-files.ts";
 import type { FormattedFilesOptions } from "../formatted-files.ts";
-import { GLOB_EXCLUDE, GLOB_JSON5, GLOB_MARKDOWN, GLOB_YAML } from "../globs.ts";
+import { GLOB_EXCLUDE, GLOB_JSON5, GLOB_MARKDOWN, GLOB_TOML, GLOB_YAML } from "../globs.ts";
 import { editorConfigOverrides, resolvePrettierSettings } from "../prettier-config.ts";
 import {
 	anchorOverrideGlobs,
@@ -20,6 +20,7 @@ import {
 	JSON5_OXFMT_OPTIONS,
 	markdownOxfmtOptions,
 	migratePrettierOverrides,
+	TOML_OXFMT_OPTIONS,
 	YAML_OXFMT_OPTIONS,
 } from "../rules/oxfmt.ts";
 
@@ -94,6 +95,7 @@ export function isentinelOxfmt({
 						},
 					]
 				: []),
+			...(languages.toml ? [{ files: [GLOB_TOML], options: { ...TOML_OXFMT_OPTIONS } }] : []),
 			...(languages.yaml ? [{ files: [GLOB_YAML], options: { ...YAML_OXFMT_OPTIONS } }] : []),
 			...(languages.json
 				? [{ files: [GLOB_JSON5], options: { ...JSON5_OXFMT_OPTIONS } }]

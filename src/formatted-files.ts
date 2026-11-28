@@ -15,6 +15,7 @@ import {
 	GLOB_MARKDOWN,
 	GLOB_POSTCSS,
 	GLOB_SCSS,
+	GLOB_TOML,
 	GLOB_TS,
 	GLOB_TSX,
 	GLOB_YAML,
@@ -24,7 +25,7 @@ import type { OptionsFormatters } from "./types.ts";
 /** The languages `formatters` turns on and off. */
 export type FormattedLanguages = Pick<
 	OptionsFormatters,
-	"css" | "graphql" | "html" | "json" | "markdown" | "yaml"
+	"css" | "graphql" | "html" | "json" | "markdown" | "toml" | "yaml"
 >;
 
 /** Which files are formatted. */
@@ -48,6 +49,7 @@ export const FORMATTED_FILES = {
 	less: [GLOB_LESS],
 	markdown: [GLOB_MARKDOWN],
 	scss: [GLOB_SCSS],
+	toml: [GLOB_TOML],
 	typescript: [GLOB_TS, GLOB_TSX],
 	yaml: [GLOB_YAML],
 } as const satisfies Record<string, ReadonlyArray<string>>;
@@ -61,6 +63,7 @@ const LANGUAGE_BLOCKS = [
 	["markdown", "markdown"],
 	["graphql", "graphql"],
 	["json", "json"],
+	["toml", "toml"],
 	["yaml", "yaml"],
 ] as const;
 
@@ -81,6 +84,7 @@ export function resolveFormattedLanguages(
 		html: enabled && toggles.html !== false,
 		json: enabled && toggles.json !== false,
 		markdown: enabled && toggles.markdown !== false,
+		toml: enabled && toggles.toml !== false,
 		yaml: enabled && toggles.yaml !== false,
 	};
 }
