@@ -1,4 +1,5 @@
 import type { OptionsHasRoblox, OptionsStylistic, TypedFlatConfigItem } from "../types.ts";
+import { RESTRICTED_SYNTAX_TS } from "./restricted-syntax.ts";
 
 /**
  * TypeScript rules shared between the ESLint and oxlint factories.
@@ -18,7 +19,7 @@ export function typescriptRules({ stylistic = true }: OptionsStylistic = {}): No
 		"no-empty-function": "off",
 		"no-loss-of-precision": "off",
 		"no-redeclare": "off",
-		"no-restricted-syntax": ["error", "[declare=true]"],
+		"no-restricted-syntax": ["error", ...RESTRICTED_SYNTAX_TS],
 		"no-shadow": "off",
 		"no-throw-literal": "off",
 		"no-unused-expressions": "off",

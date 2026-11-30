@@ -6,6 +6,7 @@ import {
 	GLOB_DTS,
 	GLOB_JSX,
 	GLOB_ROOT_EXCLUDE,
+	GLOB_SHARED_CONFIGS,
 	GLOB_SRC,
 	GLOB_SRC_EXT,
 	GLOB_TESTS,
@@ -67,11 +68,21 @@ export function oxlintDisables({
 				files: GLOB_BUILD_CONFIGS,
 				rules: {
 					"antfu/no-top-level-await": "off",
+					"flawless/max-lines-per-function": "off",
+					"max-lines": "off",
 					"no-console": "off",
 					"roblox/no-null": "off",
 					"small-rules/require-async-suffix": "off",
 					"ts/explicit-function-return-type": "off",
 					"unicorn/no-null": "off",
+				},
+			}),
+			...createOxlintConfigs({
+				name: "isentinel/disables/shared-configs",
+				files: [GLOB_SHARED_CONFIGS],
+				rules: {
+					"flawless/max-lines-per-function": "off",
+					"max-lines": "off",
 				},
 			}),
 			...createOxlintConfigs({
@@ -98,6 +109,9 @@ export function oxlintDisables({
 					"oxc/no-barrel-file": "off",
 					"roblox/no-namespace-merging": "off",
 					"small-rules/prefer-class-properties": "off",
+					// Ambient `declare module` blocks describe other modules, so
+					// the file name says nothing about the exported name.
+					"sonar/file-name-differ-from-class": "off",
 					"sonar/no-duplicate-string": "off",
 					"unused-imports/no-unused-vars": "off",
 				},

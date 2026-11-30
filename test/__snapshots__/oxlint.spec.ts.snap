@@ -1794,6 +1794,27 @@ exports[`oxlint config snapshots > minimal > should match the config snapshot 1`
     },
     {
       "excludeFiles": [
+        "**/bin/**/*",
+        "**/bin.{,c,m}[jt]s{,x}",
+      ],
+      "files": [
+        "**/*.d.{,c,m}ts",
+      ],
+      "rules": {
+        "import/no-unassigned-import": [
+          "error",
+          {
+            "allow": [
+              "vitest",
+              "jest-extended",
+              "**/jest-extended",
+            ],
+          },
+        ],
+      },
+    },
+    {
+      "excludeFiles": [
         "**/*.d.{,c,m}ts",
         "**/.husky/**/*",
         "**/config/**/*.{,c,m}[jt]s{,x}",
@@ -2117,6 +2138,7 @@ exports[`oxlint config snapshots > minimal > should match the config snapshot 1`
         "eslint-js/no-dupe-args": "off",
         "eslint-js/no-restricted-syntax": [
           "error",
+          "TSEnumDeclaration[const=true]",
           "[declare=true]",
         ],
       },
@@ -2145,7 +2167,7 @@ exports[`oxlint config snapshots > minimal > should match the config snapshot 1`
           {
             "case": "kebabCase",
             "ignore": [
-              "^[A-Z0-9]+.md$",
+              "^[A-Z0-9_]+.md$",
             ],
             "multipleFileExtensions": true,
           },
@@ -2649,6 +2671,7 @@ exports[`oxlint config snapshots > minimal > should match the config snapshot 1`
         "**/*config.*.{,c,m}[jt]s{,x}",
       ],
       "rules": {
+        "max-lines": "off",
         "no-console": "off",
         "typescript/explicit-function-return-type": "off",
         "unicorn/no-null": "off",
@@ -2667,6 +2690,10 @@ exports[`oxlint config snapshots > minimal > should match the config snapshot 1`
           "specifier": "<pkg>:eslint-plugin-antfu",
         },
         {
+          "name": "flawless",
+          "specifier": "<pkg>:eslint-plugin-flawless",
+        },
+        {
           "name": "roblox",
           "specifier": "<pkg>:eslint-plugin-roblox-ts",
         },
@@ -2677,8 +2704,31 @@ exports[`oxlint config snapshots > minimal > should match the config snapshot 1`
       ],
       "rules": {
         "antfu/no-top-level-await": "off",
+        "flawless/max-lines-per-function": "off",
         "roblox/no-null": "off",
         "small-rules/require-async-suffix": "off",
+      },
+    },
+    {
+      "files": [
+        "./*.shared.{ts,mts,js,mjs}",
+      ],
+      "rules": {
+        "max-lines": "off",
+      },
+    },
+    {
+      "files": [
+        "./*.shared.{ts,mts,js,mjs}",
+      ],
+      "jsPlugins": [
+        {
+          "name": "flawless",
+          "specifier": "<pkg>:eslint-plugin-flawless",
+        },
+      ],
+      "rules": {
+        "flawless/max-lines-per-function": "off",
       },
     },
     {
@@ -2743,6 +2793,7 @@ exports[`oxlint config snapshots > minimal > should match the config snapshot 1`
         "eslint-js/no-restricted-syntax": "off",
         "roblox/no-namespace-merging": "off",
         "small-rules/prefer-class-properties": "off",
+        "sonar/file-name-differ-from-class": "off",
         "sonar/no-duplicate-string": "off",
         "unused-imports/no-unused-vars": "off",
       },
@@ -4791,6 +4842,27 @@ exports[`oxlint config snapshots > package > should match the config snapshot 1`
     },
     {
       "excludeFiles": [
+        "**/bin/**/*",
+        "**/bin.{,c,m}[jt]s{,x}",
+      ],
+      "files": [
+        "**/*.d.{,c,m}ts",
+      ],
+      "rules": {
+        "import/no-unassigned-import": [
+          "error",
+          {
+            "allow": [
+              "vitest",
+              "jest-extended",
+              "**/jest-extended",
+            ],
+          },
+        ],
+      },
+    },
+    {
+      "excludeFiles": [
         "**/*.d.{,c,m}ts",
         "**/.husky/**/*",
         "**/config/**/*.{,c,m}[jt]s{,x}",
@@ -5146,6 +5218,7 @@ exports[`oxlint config snapshots > package > should match the config snapshot 1`
         "eslint-js/no-dupe-args": "off",
         "eslint-js/no-restricted-syntax": [
           "error",
+          "TSEnumDeclaration[const=true]",
           "[declare=true]",
         ],
       },
@@ -5174,7 +5247,7 @@ exports[`oxlint config snapshots > package > should match the config snapshot 1`
           {
             "case": "kebabCase",
             "ignore": [
-              "^[A-Z0-9]+.md$",
+              "^[A-Z0-9_]+.md$",
             ],
             "multipleFileExtensions": true,
           },
@@ -6837,6 +6910,7 @@ exports[`oxlint config snapshots > package > should match the config snapshot 1`
         "**/*config.*.{,c,m}[jt]s{,x}",
       ],
       "rules": {
+        "max-lines": "off",
         "no-console": "off",
         "typescript/explicit-function-return-type": "off",
         "unicorn/no-null": "off",
@@ -6855,6 +6929,10 @@ exports[`oxlint config snapshots > package > should match the config snapshot 1`
           "specifier": "<pkg>:eslint-plugin-antfu",
         },
         {
+          "name": "flawless",
+          "specifier": "<pkg>:eslint-plugin-flawless",
+        },
+        {
           "name": "roblox",
           "specifier": "<pkg>:eslint-plugin-roblox-ts",
         },
@@ -6865,8 +6943,31 @@ exports[`oxlint config snapshots > package > should match the config snapshot 1`
       ],
       "rules": {
         "antfu/no-top-level-await": "off",
+        "flawless/max-lines-per-function": "off",
         "roblox/no-null": "off",
         "small-rules/require-async-suffix": "off",
+      },
+    },
+    {
+      "files": [
+        "./*.shared.{ts,mts,js,mjs}",
+      ],
+      "rules": {
+        "max-lines": "off",
+      },
+    },
+    {
+      "files": [
+        "./*.shared.{ts,mts,js,mjs}",
+      ],
+      "jsPlugins": [
+        {
+          "name": "flawless",
+          "specifier": "<pkg>:eslint-plugin-flawless",
+        },
+      ],
+      "rules": {
+        "flawless/max-lines-per-function": "off",
       },
     },
     {
@@ -6931,6 +7032,7 @@ exports[`oxlint config snapshots > package > should match the config snapshot 1`
         "eslint-js/no-restricted-syntax": "off",
         "roblox/no-namespace-merging": "off",
         "small-rules/prefer-class-properties": "off",
+        "sonar/file-name-differ-from-class": "off",
         "sonar/no-duplicate-string": "off",
         "unused-imports/no-unused-vars": "off",
       },
@@ -9327,6 +9429,27 @@ exports[`oxlint config snapshots > roblox-game > should match the config snapsho
     },
     {
       "excludeFiles": [
+        "**/bin/**/*",
+        "**/bin.{,c,m}[jt]s{,x}",
+      ],
+      "files": [
+        "**/*.d.{,c,m}ts",
+      ],
+      "rules": {
+        "import/no-unassigned-import": [
+          "error",
+          {
+            "allow": [
+              "vitest",
+              "jest-extended",
+              "**/jest-extended",
+            ],
+          },
+        ],
+      },
+    },
+    {
+      "excludeFiles": [
         "**/*.d.{,c,m}ts",
         "**/.husky/**/*",
         "**/config/**/*.{,c,m}[jt]s{,x}",
@@ -9676,6 +9799,7 @@ exports[`oxlint config snapshots > roblox-game > should match the config snapsho
         "eslint-js/no-dupe-args": "off",
         "eslint-js/no-restricted-syntax": [
           "error",
+          "TSEnumDeclaration[const=true]",
           "[declare=true]",
         ],
       },
@@ -9704,7 +9828,7 @@ exports[`oxlint config snapshots > roblox-game > should match the config snapsho
           {
             "case": "kebabCase",
             "ignore": [
-              "^[A-Z0-9]+.md$",
+              "^[A-Z0-9_]+.md$",
             ],
             "multipleFileExtensions": true,
           },
@@ -11023,6 +11147,7 @@ exports[`oxlint config snapshots > roblox-game > should match the config snapsho
         "**/*config.*.{,c,m}[jt]s{,x}",
       ],
       "rules": {
+        "max-lines": "off",
         "no-console": "off",
         "typescript/explicit-function-return-type": "off",
         "unicorn/no-null": "off",
@@ -11041,6 +11166,10 @@ exports[`oxlint config snapshots > roblox-game > should match the config snapsho
           "specifier": "<pkg>:eslint-plugin-antfu",
         },
         {
+          "name": "flawless",
+          "specifier": "<pkg>:eslint-plugin-flawless",
+        },
+        {
           "name": "roblox",
           "specifier": "<pkg>:eslint-plugin-roblox-ts",
         },
@@ -11051,8 +11180,31 @@ exports[`oxlint config snapshots > roblox-game > should match the config snapsho
       ],
       "rules": {
         "antfu/no-top-level-await": "off",
+        "flawless/max-lines-per-function": "off",
         "roblox/no-null": "off",
         "small-rules/require-async-suffix": "off",
+      },
+    },
+    {
+      "files": [
+        "./*.shared.{ts,mts,js,mjs}",
+      ],
+      "rules": {
+        "max-lines": "off",
+      },
+    },
+    {
+      "files": [
+        "./*.shared.{ts,mts,js,mjs}",
+      ],
+      "jsPlugins": [
+        {
+          "name": "flawless",
+          "specifier": "<pkg>:eslint-plugin-flawless",
+        },
+      ],
+      "rules": {
+        "flawless/max-lines-per-function": "off",
       },
     },
     {
@@ -11117,6 +11269,7 @@ exports[`oxlint config snapshots > roblox-game > should match the config snapsho
         "eslint-js/no-restricted-syntax": "off",
         "roblox/no-namespace-merging": "off",
         "small-rules/prefer-class-properties": "off",
+        "sonar/file-name-differ-from-class": "off",
         "sonar/no-duplicate-string": "off",
         "unused-imports/no-unused-vars": "off",
       },
@@ -13516,6 +13669,27 @@ exports[`oxlint config snapshots > scoped-roblox > should match the config snaps
     },
     {
       "excludeFiles": [
+        "**/bin/**/*",
+        "**/bin.{,c,m}[jt]s{,x}",
+      ],
+      "files": [
+        "**/*.d.{,c,m}ts",
+      ],
+      "rules": {
+        "import/no-unassigned-import": [
+          "error",
+          {
+            "allow": [
+              "vitest",
+              "jest-extended",
+              "**/jest-extended",
+            ],
+          },
+        ],
+      },
+    },
+    {
+      "excludeFiles": [
         "**/*.d.{,c,m}ts",
         "**/.husky/**/*",
         "**/config/**/*.{,c,m}[jt]s{,x}",
@@ -13865,6 +14039,7 @@ exports[`oxlint config snapshots > scoped-roblox > should match the config snaps
         "eslint-js/no-dupe-args": "off",
         "eslint-js/no-restricted-syntax": [
           "error",
+          "TSEnumDeclaration[const=true]",
           "[declare=true]",
         ],
       },
@@ -13893,7 +14068,7 @@ exports[`oxlint config snapshots > scoped-roblox > should match the config snaps
           {
             "case": "kebabCase",
             "ignore": [
-              "^[A-Z0-9]+.md$",
+              "^[A-Z0-9_]+.md$",
             ],
             "multipleFileExtensions": true,
           },
@@ -15995,6 +16170,28 @@ exports[`oxlint config snapshots > scoped-roblox > should match the config snaps
     },
     {
       "excludeFiles": [
+        "**/bin/**/*",
+        "**/bin.{,c,m}[jt]s{,x}",
+        "src/**",
+      ],
+      "files": [
+        "**/*.d.{,c,m}ts",
+      ],
+      "rules": {
+        "import/no-unassigned-import": [
+          "error",
+          {
+            "allow": [
+              "vitest",
+              "jest-extended",
+              "**/jest-extended",
+            ],
+          },
+        ],
+      },
+    },
+    {
+      "excludeFiles": [
         "**/*.d.{,c,m}ts",
         "**/.husky/**/*",
         "**/config/**/*.{,c,m}[jt]s{,x}",
@@ -16329,6 +16526,7 @@ exports[`oxlint config snapshots > scoped-roblox > should match the config snaps
         "eslint-js/no-dupe-args": "off",
         "eslint-js/no-restricted-syntax": [
           "error",
+          "TSEnumDeclaration[const=true]",
           "[declare=true]",
         ],
       },
@@ -16360,7 +16558,7 @@ exports[`oxlint config snapshots > scoped-roblox > should match the config snaps
           {
             "case": "kebabCase",
             "ignore": [
-              "^[A-Z0-9]+.md$",
+              "^[A-Z0-9_]+.md$",
             ],
             "multipleFileExtensions": true,
           },
@@ -17816,6 +18014,7 @@ exports[`oxlint config snapshots > scoped-roblox > should match the config snaps
         "**/*config.*.{,c,m}[jt]s{,x}",
       ],
       "rules": {
+        "max-lines": "off",
         "no-console": "off",
         "typescript/explicit-function-return-type": "off",
         "unicorn/no-null": "off",
@@ -17834,6 +18033,10 @@ exports[`oxlint config snapshots > scoped-roblox > should match the config snaps
           "specifier": "<pkg>:eslint-plugin-antfu",
         },
         {
+          "name": "flawless",
+          "specifier": "<pkg>:eslint-plugin-flawless",
+        },
+        {
           "name": "roblox",
           "specifier": "<pkg>:eslint-plugin-roblox-ts",
         },
@@ -17844,8 +18047,31 @@ exports[`oxlint config snapshots > scoped-roblox > should match the config snaps
       ],
       "rules": {
         "antfu/no-top-level-await": "off",
+        "flawless/max-lines-per-function": "off",
         "roblox/no-null": "off",
         "small-rules/require-async-suffix": "off",
+      },
+    },
+    {
+      "files": [
+        "./*.shared.{ts,mts,js,mjs}",
+      ],
+      "rules": {
+        "max-lines": "off",
+      },
+    },
+    {
+      "files": [
+        "./*.shared.{ts,mts,js,mjs}",
+      ],
+      "jsPlugins": [
+        {
+          "name": "flawless",
+          "specifier": "<pkg>:eslint-plugin-flawless",
+        },
+      ],
+      "rules": {
+        "flawless/max-lines-per-function": "off",
       },
     },
     {
@@ -17910,6 +18136,7 @@ exports[`oxlint config snapshots > scoped-roblox > should match the config snaps
         "eslint-js/no-restricted-syntax": "off",
         "roblox/no-namespace-merging": "off",
         "small-rules/prefer-class-properties": "off",
+        "sonar/file-name-differ-from-class": "off",
         "sonar/no-duplicate-string": "off",
         "unused-imports/no-unused-vars": "off",
       },

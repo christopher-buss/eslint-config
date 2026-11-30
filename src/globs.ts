@@ -127,6 +127,9 @@ export const GLOB_BUILD_CONFIGS = [
 	`**/*config.*.${GLOB_SRC_EXT}`,
 ];
 
+/** Root-level shared config modules, such as `eslint.shared.ts`. */
+export const GLOB_SHARED_CONFIGS = "*.shared.{ts,mts,js,mjs}";
+
 export const GLOB_ALL_SRC = [
 	GLOB_SRC,
 	GLOB_STYLE,

@@ -87,7 +87,7 @@ export function unicornRules(
 			"error",
 			{
 				case: "kebabCase",
-				ignore: ["^[A-Z0-9]+\.md$"],
+				ignore: ["^[A-Z0-9_]+\.md$"],
 				multipleFileExtensions: true,
 			},
 		],
