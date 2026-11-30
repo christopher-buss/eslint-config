@@ -292,8 +292,7 @@ Markdown virtual files (`**/*.md/**`) are exempt, since oxlint cannot lint them.
 The check treats every config not named `isentinel/*` as yours, so a third-party
 shareable config you compose in can trigger it too (its oxlint-owned entries are
 genuinely inert in hybrid mode). Set `oxlintDeadRules: "warn"` or `"off"` if you
-cannot edit that config. The older `oxlintWarnDeadRules: false` still works as
-`"off"` but is deprecated.
+cannot edit that config.
 
 ## Rule overrides
 

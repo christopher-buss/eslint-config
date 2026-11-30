@@ -720,10 +720,7 @@ export async function isentinel(
 		const { dropOxlintCoveredRules, reportDeadMappedRules, warnMissingTypeAwareBackend } =
 			await import("./oxlint-drop.ts");
 
-		// oxlint-disable-next-line typescript/no-deprecated -- Honour the old option until it is removed.
-		const legacyDeadRules = options.oxlintWarnDeadRules === false ? "off" : undefined;
-		const deadRules =
-			options.oxlintDeadRules ?? legacyDeadRules ?? (isInEditor ? "warn" : "error");
+		const deadRules = options.oxlintDeadRules ?? (isInEditor ? "warn" : "error");
 
 		const typeAwareAvailable = hasTypeAwareBackend();
 		if (!typeAwareAvailable) {

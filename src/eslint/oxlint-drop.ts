@@ -77,11 +77,12 @@ export function reportDeadMappedRules(
 	const message =
 		"[@isentinel/eslint-config] These config entries reference rules that " +
 		"oxlint owns in hybrid mode, so they have no effect in ESLint. Move " +
-		`them to oxlint.config.ts (or your oxfmt options) or remove them:\n${lines.join("\n")}\n` +
-		'Set `oxlintDeadRules: "warn"` or `"off"` to stop this check from failing.';
+		`them to oxlint.config.ts (or your oxfmt options) or remove them:\n${lines.join("\n")}`;
 
 	if (severity === "error") {
-		throw new Error(message);
+		throw new Error(
+			`${message}\nSet \`oxlintDeadRules: "warn"\` or \`"off"\` to stop this check from failing.`,
+		);
 	}
 
 	// oxlint-disable-next-line no-console -- Info for plugin

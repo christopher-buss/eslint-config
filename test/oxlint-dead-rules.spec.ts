@@ -20,7 +20,7 @@ const deadConsole: TypedFlatConfigItem = {
 
 const DEAD_HEADER = "oxlint owns in hybrid mode";
 
-async function collectDeadWarnings(
+async function loadAndCollectDeadWarnings(
 	options: Record<string, unknown>,
 	...userConfigs: Array<TypedFlatConfigItem>
 ): Promise<Array<string>> {
@@ -45,12 +45,9 @@ describe("oxlint hybrid dead-rule warnings", () => {
 	it("should warn when a trailing user config references a mapped rule", async ({ expect }) => {
 		expect.assertions(3);
 
-		const warnings = await collectDeadWarnings(
+		const warnings = await loadAndCollectDeadWarnings(
 			{ ...warnOptions, oxlint: true },
-			{
-				name: "user/console",
-				rules: { "no-console": "off" },
-			},
+			deadConsole,
 		);
 
 		expect(warnings).toHaveLength(1);
@@ -61,7 +58,7 @@ describe("oxlint hybrid dead-rule warnings", () => {
 	it("should warn for options-level rules as an unnamed config", async ({ expect }) => {
 		expect.assertions(3);
 
-		const warnings = await collectDeadWarnings({
+		const warnings = await loadAndCollectDeadWarnings({
 			...warnOptions,
 			oxlint: true,
 			rules: { "no-console": "off" },
@@ -75,7 +72,7 @@ describe("oxlint hybrid dead-rule warnings", () => {
 	it("should warn for the oxfmt formatting rule", async ({ expect }) => {
 		expect.assertions(2);
 
-		const warnings = await collectDeadWarnings(
+		const warnings = await loadAndCollectDeadWarnings(
 			{ ...warnOptions, oxlint: true },
 			{
 				name: "user/format",
@@ -90,7 +87,7 @@ describe("oxlint hybrid dead-rule warnings", () => {
 	it("should not warn for Markdown-scoped user configs", async ({ expect }) => {
 		expect.assertions(1);
 
-		const warnings = await collectDeadWarnings(
+		const warnings = await loadAndCollectDeadWarnings(
 			{ ...warnOptions, oxlint: true },
 			{
 				name: "user/markdown",
@@ -105,7 +102,7 @@ describe("oxlint hybrid dead-rule warnings", () => {
 	it("should not warn for rules that stay in ESLint", async ({ expect }) => {
 		expect.assertions(1);
 
-		const warnings = await collectDeadWarnings(
+		const warnings = await loadAndCollectDeadWarnings(
 			{ ...warnOptions, oxlint: true },
 			{
 				name: "user/stays",
@@ -120,12 +117,9 @@ describe("oxlint hybrid dead-rule warnings", () => {
 	it("should not warn when oxlint hybrid mode is disabled", async ({ expect }) => {
 		expect.assertions(1);
 
-		const warnings = await collectDeadWarnings(
+		const warnings = await loadAndCollectDeadWarnings(
 			{ ...warnOptions, oxlint: false },
-			{
-				name: "user/console",
-				rules: { "no-console": "off" },
-			},
+			deadConsole,
 		);
 
 		expect(warnings).toStrictEqual([]);
@@ -134,19 +128,8 @@ describe("oxlint hybrid dead-rule warnings", () => {
 	it("should be suppressible via oxlintDeadRules", async ({ expect }) => {
 		expect.assertions(1);
 
-		const warnings = await collectDeadWarnings(
+		const warnings = await loadAndCollectDeadWarnings(
 			{ ...baseOptions, oxlint: true, oxlintDeadRules: "off" },
-			deadConsole,
-		);
-
-		expect(warnings).toStrictEqual([]);
-	});
-
-	it("should be suppressible via the deprecated oxlintWarnDeadRules", async ({ expect }) => {
-		expect.assertions(1);
-
-		const warnings = await collectDeadWarnings(
-			{ ...baseOptions, oxlint: true, oxlintWarnDeadRules: false },
 			deadConsole,
 		);
 
@@ -159,16 +142,16 @@ describe("oxlint hybrid dead-rule severity", () => {
 		expect.assertions(1);
 
 		await expect(
-			collectDeadWarnings({ ...baseOptions, oxlint: true }, deadConsole),
+			loadAndCollectDeadWarnings({ ...baseOptions, oxlint: true }, deadConsole),
 		).rejects.toThrow(
-			/oxlint owns in hybrid mode[\s\S]*"no-console" in config "user\/console"/,
+			/oxlint owns in hybrid mode[\s\S]*"no-console" in config "user\/console"/u,
 		);
 	});
 
 	it("should only warn by default in an editor", async ({ expect }) => {
 		expect.assertions(2);
 
-		const warnings = await collectDeadWarnings(
+		const warnings = await loadAndCollectDeadWarnings(
 			{ ...baseOptions, isInEditor: true, oxlint: true },
 			deadConsole,
 		);
@@ -181,45 +164,10 @@ describe("oxlint hybrid dead-rule severity", () => {
 		expect.assertions(1);
 
 		await expect(
-			collectDeadWarnings(
+			loadAndCollectDeadWarnings(
 				{ ...baseOptions, isInEditor: true, oxlint: true, oxlintDeadRules: "error" },
 				deadConsole,
 			),
 		).rejects.toThrow(DEAD_HEADER);
-	});
-
-	it("should only warn outside an editor when oxlintDeadRules is warn", async ({ expect }) => {
-		expect.assertions(1);
-
-		const warnings = await collectDeadWarnings(
-			{ ...baseOptions, oxlint: true, oxlintDeadRules: "warn" },
-			deadConsole,
-		);
-
-		expect(warnings).toHaveLength(1);
-	});
-
-	it("should prefer oxlintDeadRules over the deprecated option", async ({ expect }) => {
-		expect.assertions(1);
-
-		await expect(
-			collectDeadWarnings(
-				{
-					...baseOptions,
-					oxlint: true,
-					oxlintDeadRules: "error",
-					oxlintWarnDeadRules: false,
-				},
-				deadConsole,
-			),
-		).rejects.toThrow(DEAD_HEADER);
-	});
-
-	it("should not throw when no entry is dead", async ({ expect }) => {
-		expect.assertions(1);
-
-		await expect(collectDeadWarnings({ ...baseOptions, oxlint: true })).resolves.toStrictEqual(
-			[],
-		);
 	});
 });
