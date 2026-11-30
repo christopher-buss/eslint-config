@@ -109,8 +109,6 @@ export function oxlintDisables({
 					"oxc/no-barrel-file": "off",
 					"roblox/no-namespace-merging": "off",
 					"small-rules/prefer-class-properties": "off",
-					// Ambient `declare module` blocks describe other modules, so
-					// the file name says nothing about the exported name.
 					"sonar/file-name-differ-from-class": "off",
 					"sonar/no-duplicate-string": "off",
 					"unused-imports/no-unused-vars": "off",

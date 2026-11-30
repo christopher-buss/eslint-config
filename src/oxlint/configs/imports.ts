@@ -65,18 +65,13 @@ export function oxlintImports({
 			rules: { "import/no-unassigned-import": "error" } satisfies OxlintRules,
 		},
 		{
-			// Declaration files pull in matcher and global type augmentations
-			// with bare imports. `allow` entries are globs, so the last one
-			// covers re-exported subpaths such as `@scope/pkg/jest-extended`.
+			// Declaration files pull in type augmentations with bare imports.
 			name: "isentinel/imports/oxlint/unassigned/dts",
 			excludeFiles: [...GLOB_BIN, ...exclude],
 			files: [GLOB_DTS],
 			plugins: ["import"],
 			rules: {
-				"import/no-unassigned-import": [
-					"error",
-					{ allow: ["vitest", "jest-extended", "**/jest-extended"] },
-				],
+				"import/no-unassigned-import": ["error", { allow: ["vitest", "**/jest-extended"] }],
 			} satisfies OxlintRules,
 		},
 		{
