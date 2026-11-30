@@ -180,3 +180,32 @@ describe("authored warn rules in editor mode", () => {
 		expect(oxlintWarnRules(config)).toMatchSnapshot();
 	});
 });
+
+describe("oxlint categories", () => {
+	it("promotes a warn category outside the editor", ({ expect }) => {
+		expect.assertions(2);
+
+		const config = oxlintIsentinel({
+			name: "test/categories",
+			...packageOptions,
+			categories: { correctness: "warn" },
+			isInEditor: false,
+		});
+
+		expect(config.categories!.correctness).toBe("error");
+		expect(config.categories!.style).toBe("off");
+	});
+
+	it("keeps a warn category in the editor", ({ expect }) => {
+		expect.assertions(1);
+
+		const config = oxlintIsentinel({
+			name: "test/categories",
+			...packageOptions,
+			categories: { correctness: "warn" },
+			isInEditor: true,
+		});
+
+		expect(config.categories!.correctness).toBe("warn");
+	});
+});

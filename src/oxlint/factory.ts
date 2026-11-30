@@ -640,8 +640,14 @@ export function isentinel(
 		warnDroppedOverrides(dropped);
 	}
 
+	// A consumer's enabled categories follow the same default severity as
+	// explicit rule entries, so a `"warn"` category also fails a CLI run.
+	const resolvedCategories: RuleCategories = { ...DEFAULT_CATEGORIES, ...categories };
+
 	return defineConfig({
-		categories: { ...DEFAULT_CATEGORIES, ...categories },
+		categories: defaultSeverity
+			? (overrideRuleSeverity(resolvedCategories, defaultSeverity) as RuleCategories)
+			: resolvedCategories,
 		...(env ? { env } : {}),
 		...(globals ? { globals } : {}),
 		ignorePatterns,

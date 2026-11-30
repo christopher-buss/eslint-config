@@ -591,9 +591,12 @@ editor's git panel) are never editor mode. In editor mode:
 - Rules set to `"warn"` stay warnings
 
 Outside the editor (the CLI, git hooks, CI and AI agents) every `"warn"` rule,
-your own included, is raised to `"error"`, so a warning fails the run. Agent
-sessions get the same config as a person at a terminal. To keep warnings as
-warnings everywhere, set `defaultSeverity`, which always wins:
+your own included, is raised to `"error"`, so a warning fails the run. Oxlint
+`categories` set to `"warn"` are raised too. The one exception is
+`sonar/todo-tag`: it is off outside the editor by default, and if you turn it on
+it stays a warning, so a TODO comment never fails the run. Agent sessions get
+the same config as a person at a terminal. To keep warnings as warnings
+everywhere, set `defaultSeverity`, which always wins:
 
 ```ts
 export default isentinel({ defaultSeverity: "warn" });

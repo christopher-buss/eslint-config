@@ -357,6 +357,9 @@ describe("oxlint categories", () => {
 		const config = oxlintIsentinel({
 			name: "test/oxlint-categories-merge",
 			categories: { nursery: "warn" },
+			// Editor mode keeps the authored severity; promotion is covered in
+			// default-severity.spec.ts.
+			isInEditor: true,
 		});
 
 		expect(config.categories).toStrictEqual({ ...ALL_CATEGORIES_OFF, nursery: "warn" });
