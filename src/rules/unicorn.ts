@@ -121,7 +121,8 @@ export function unicornRules(
 		"unicorn/no-negated-array-predicate": "error",
 		"unicorn/no-negated-condition": "off",
 		"unicorn/no-negation-in-equality-check": "error",
-		"unicorn/no-non-function-verb-prefix": "error",
+		// Nx finds a plugin by these export names, and their values are tuples.
+		"unicorn/no-non-function-verb-prefix": ["error", { ignore: ["^createNodes(V2)?$"] }],
 		"unicorn/no-object-as-default-parameter": "error",
 		"unicorn/no-optional-chaining-on-undeclared-variable": "error",
 		"unicorn/no-redundant-comparison": "error",
