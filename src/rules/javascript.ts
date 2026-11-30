@@ -41,12 +41,6 @@ export function javascriptRules({
 			},
 		],
 
-		"better-max-params/better-max-params": [
-			"error",
-			{
-				func: 4,
-			},
-		],
 		"block-scoped-var": "error",
 
 		"constructor-super": "error",
@@ -240,6 +234,7 @@ export function javascriptRules({
 
 		...(stylistic !== false
 			? {
+					"better-max-params/better-max-params": ["error", { func: 2 }],
 					"max-lines": ["warn", { max: 300, skipBlankLines: true, skipComments: true }],
 					"no-lone-blocks": "error",
 					"no-multi-str": "error",
