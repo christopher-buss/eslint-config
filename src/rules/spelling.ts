@@ -35,7 +35,7 @@ export function spellingRules({
 	const urlRbxtsDictionary = pathToFileURL(rbxtsDictionary);
 	const urlRbxts = new URL("dict/rbxts.txt", urlRbxtsDictionary);
 
-	const enabled = inEditor === false ? isInEditor : true;
+	const enabled = inEditor !== false || !isInEditor;
 
 	return {
 		"@cspell/spellchecker": [
