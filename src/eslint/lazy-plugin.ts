@@ -1,4 +1,3 @@
-// eslint-disable-next-line node/no-unsupported-features/node-builtins -- Node 26 ships it as Stability 1.1; the lint CLI accepts that.
 import { findPackageJSON } from "node:module";
 import { pathToFileURL } from "node:url";
 
