@@ -1,7 +1,7 @@
 import process from "node:process";
 import { describe, it } from "vitest";
 
-import { isAgentAutofixDisabled, isInAgentSession } from "../src/utils.ts";
+import { isAgentAutofixDisabled, isInAgentSession, isInEditorEnvironment } from "../src/utils.ts";
 
 /**
  * Run `run` with `process.stdout.isTTY` forced, which the kiro probe consults
@@ -76,6 +76,52 @@ describe("isInAgentSession", () => {
 
 		expect(withTty(false, () => isInAgentSession({ TERM_PROGRAM: "kiro" }))).toBe(true);
 		expect(withTty(true, () => isInAgentSession({ TERM_PROGRAM: "kiro" }))).toBe(false);
+	});
+});
+
+const VSCODE = { VSCODE_CWD: "/repo", VSCODE_PID: "1" };
+
+describe("isInAgentSession under git", () => {
+	it("detects an agent inside a git hook too", ({ expect }) => {
+		expect.assertions(1);
+
+		expect(isInAgentSession({ CLAUDECODE: "1", GIT_INDEX_FILE: ".git/index" })).toBe(true);
+	});
+});
+
+describe("isInEditorEnvironment", () => {
+	it("detects an editor terminal that is not under git", ({ expect }) => {
+		expect.assertions(2);
+
+		expect(isInEditorEnvironment(VSCODE)).toBe(true);
+		expect(isInEditorEnvironment({})).toBe(false);
+	});
+
+	it("is never the editor under a git hook or hook runner", ({ expect }) => {
+		expect.assertions(5);
+
+		// What git exported to a pre-commit hook on Windows (git 2.x).
+		expect(
+			isInEditorEnvironment({
+				...VSCODE,
+				GIT_EXEC_PATH: "C:/Program Files/Git/git-core",
+				GIT_INDEX_FILE: ".git/index",
+			}),
+		).toBe(false);
+		expect(isInEditorEnvironment({ ...VSCODE, GIT_EXEC_PATH: "/usr/lib/git-core" })).toBe(
+			false,
+		);
+		expect(isInEditorEnvironment({ ...VSCODE, GIT_PARAMS: "x" })).toBe(false);
+		expect(isInEditorEnvironment({ ...VSCODE, VSCODE_GIT_COMMAND: "commit" })).toBe(false);
+		expect(isInEditorEnvironment({ ...VSCODE, npm_lifecycle_script: "lint-staged" })).toBe(
+			false,
+		);
+	});
+
+	it("lets ESLINT_IN_EDITOR win over the hook check", ({ expect }) => {
+		expect.assertions(1);
+
+		expect(isInEditorEnvironment({ ESLINT_IN_EDITOR: "1", GIT_INDEX_FILE: "x" })).toBe(true);
 	});
 });
 
