@@ -8,6 +8,11 @@
  * rather than environment-dependent ignore files. Spell checking stays enabled;
  * the serializers redact its machine-specific dictionary paths
  * (`redactMachinePaths`).
+ *
+ * Outside the editor every `warn` is promoted to `error`, so the other
+ * fixtures cannot show a rule's authored severity. `package-editor` builds the
+ * `package` options in editor mode, where nothing is promoted: a source change
+ * from `warn` to `error` shows there (with the editor-only rule tweaks).
  */
 
 export interface SnapshotFixture {
@@ -21,6 +26,14 @@ const base = {
 	pnpm: false,
 } as const;
 
+const packageOptions = {
+	...base,
+	antiSlop: true,
+	roblox: false,
+	test: { jest: true },
+	type: "package",
+} as const;
+
 export const snapshotFixtures: Array<SnapshotFixture> = [
 	{
 		name: "roblox-game",
@@ -28,13 +41,11 @@ export const snapshotFixtures: Array<SnapshotFixture> = [
 	},
 	{
 		name: "package",
-		options: {
-			...base,
-			antiSlop: true,
-			roblox: false,
-			test: { jest: true },
-			type: "package",
-		},
+		options: packageOptions,
+	},
+	{
+		name: "package-editor",
+		options: { ...packageOptions, isInEditor: true },
 	},
 	{
 		name: "scoped-roblox",
