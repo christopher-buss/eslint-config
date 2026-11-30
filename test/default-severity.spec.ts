@@ -3,6 +3,7 @@ import { describe, it, vi } from "vitest";
 import { isentinel } from "../src/index.ts";
 import { isentinel as oxlintIsentinel } from "../src/oxlint/index.ts";
 import type { OxlintFactoryOptions } from "../src/oxlint/index.ts";
+import { snapshotFixtures } from "./snapshot-fixtures.ts";
 
 interface Case {
 	defaultSeverity?: "error" | "warn";
@@ -123,5 +124,59 @@ describe.for(factories)("%s default severity", ([, resolve]) => {
 		const agent = await resolve({ isInEditor: false });
 
 		expect(agent).toStrictEqual(plain);
+	});
+});
+
+const packageOptions = snapshotFixtures.find((fixture) => fixture.name === "package")?.options;
+
+function isWarn(value: unknown): boolean {
+	const severity = Array.isArray(value) ? (value[0] as unknown) : value;
+	return severity === "warn" || severity === 1;
+}
+
+function warnRules(configs: Array<{ rules?: Record<string, unknown> | undefined }>): Array<string> {
+	const names = new Set<string>();
+	for (const config of configs) {
+		const entries = Object.entries(config.rules ?? {});
+		for (const [rule, value] of entries) {
+			if (isWarn(value)) {
+				names.add(rule);
+			}
+		}
+	}
+
+	return [...names].sort();
+}
+
+function oxlintWarnRules(config: ReturnType<typeof oxlintIsentinel>): Array<string> {
+	return warnRules([config, ...(config.overrides ?? [])]);
+}
+
+// Outside the editor every `warn` is promoted, so the config snapshots cannot
+// show authored severities. These lists pin them: built in editor mode, where
+// nothing is promoted.
+describe("authored warn rules in editor mode", () => {
+	it("matches for the eslint factory", async ({ expect }) => {
+		expect.assertions(1);
+
+		const composer = await isentinel({
+			name: "test/warn",
+			...packageOptions,
+			isInEditor: true,
+		});
+
+		expect(warnRules([...composer])).toMatchSnapshot();
+	});
+
+	it("matches for the oxlint factory", ({ expect }) => {
+		expect.assertions(1);
+
+		const config = oxlintIsentinel({
+			name: "test/warn",
+			...packageOptions,
+			isInEditor: true,
+		});
+
+		expect(oxlintWarnRules(config)).toMatchSnapshot();
 	});
 });
