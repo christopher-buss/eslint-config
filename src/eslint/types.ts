@@ -574,13 +574,12 @@ export interface OptionsConfig extends OptionsComponentExtensions, OptionsProjec
 	oxlint?: "native" | boolean;
 
 	/**
-	 * Warn at config-build time when a user config references a rule that
-	 * oxlint owns in hybrid mode (`oxlint: true`), where the ESLint entry has
-	 * no effect.
+	 * How to report user config entries for rules that oxlint owns in hybrid
+	 * mode (they have no effect in ESLint). `"error"` fails config load.
 	 *
-	 * @default true
+	 * @default options.isInEditor ? "warn" : "error"
 	 */
-	oxlintWarnDeadRules?: boolean;
+	oxlintDeadRules?: "error" | "off" | "warn";
 
 	/** Supply custom options for eslint-plugin-package-json. */
 	packageJson?: OptionsPackageJson;

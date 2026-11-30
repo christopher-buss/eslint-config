@@ -269,23 +269,30 @@ export default isentinel(
 );
 ```
 
-### Dead rule warning
+### Dead rule check
 
 Because the ESLint side drops every oxlint-owned rule (and lets oxlint format
 real JS/TS files), any rule in _your own_ config that oxlint owns has no effect
 in ESLint. Setting `"oxfmt/oxfmt": "off"` in a scoped ESLint block, for example,
 does not stop oxlint from formatting the file.
 
-In hybrid mode the factory warns at config-build time and lists each such entry
-(rule name and config block), telling you to move it to `oxlint.config.ts` (or
-your oxfmt options) or remove it. Entries scoped to Markdown virtual files
-(`**/*.md/**`) are exempt, since oxlint cannot lint them. Suppress the warning
-with `oxlintWarnDeadRules: false`.
+In hybrid mode the factory checks for these entries at config-build time and
+lists each one (rule name and config block), telling you to move it to
+`oxlint.config.ts` (or your oxfmt options) or remove it. Entries scoped to
+Markdown virtual files (`**/*.md/**`) are exempt, since oxlint cannot lint them.
+
+`oxlintDeadRules` sets what happens:
+
+- `"error"` (default outside an editor) — the config throws, so ESLint fails to
+  load it. CLI runs, CI and pre-commit hooks fail.
+- `"warn"` (default in an editor) — the list is only logged, so a config mistake
+  does not stop the editor's ESLint server.
+- `"off"` — no check.
 
 The check treats every config not named `isentinel/*` as yours, so a third-party
-shareable config you compose in can trigger the warning too (its oxlint-owned
-entries are genuinely inert in hybrid mode). Suppress it with
-`oxlintWarnDeadRules: false` if you cannot edit that config.
+shareable config you compose in can trigger it too (its oxlint-owned entries are
+genuinely inert in hybrid mode). Set `oxlintDeadRules: "warn"` or `"off"` if you
+cannot edit that config.
 
 ## Rule overrides
 
