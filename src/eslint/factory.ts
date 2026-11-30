@@ -717,8 +717,13 @@ export async function isentinel(
 		// generated Oxlint capability data, which nothing reads when hybrid mode
 		// is off (the default). Keeping it off the static graph saves every
 		// plain ESLint run from parsing it.
-		const { dropOxlintCoveredRules, warnDeadMappedRules, warnMissingTypeAwareBackend } =
+		const { dropOxlintCoveredRules, reportDeadMappedRules, warnMissingTypeAwareBackend } =
 			await import("./oxlint-drop.ts");
+
+		// oxlint-disable-next-line typescript/no-deprecated -- Honour the old option until it is removed.
+		const legacyDeadRules = options.oxlintWarnDeadRules === false ? "off" : undefined;
+		const deadRules =
+			options.oxlintDeadRules ?? legacyDeadRules ?? (isInEditor ? "warn" : "error");
 
 		const typeAwareAvailable = hasTypeAwareBackend();
 		if (!typeAwareAvailable) {
@@ -730,8 +735,8 @@ export async function isentinel(
 		// no type-aware backend (tsrs or oxlint-tsgolint) is installed so they do
 		// not vanish entirely.
 		composer = composer.onResolved((resolved) => {
-			if (options.oxlintWarnDeadRules !== false) {
-				warnDeadMappedRules(resolved, oxlintMode);
+			if (deadRules !== "off") {
+				reportDeadMappedRules(resolved, oxlintMode, deadRules);
 			}
 
 			dropOxlintCoveredRules(resolved, typeAwareAvailable, oxlintMode);

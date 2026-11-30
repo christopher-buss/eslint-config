@@ -574,11 +574,29 @@ export interface OptionsConfig extends OptionsComponentExtensions, OptionsProjec
 	oxlint?: "native" | boolean;
 
 	/**
+	 * What to do at config-build time when a user config references a rule
+	 * that oxlint owns in hybrid mode (`oxlint: true`), where the ESLint entry
+	 * has no effect.
+	 *
+	 * - `"error"` — throw, so the config fails to load and lists the entries.
+	 * - `"warn"` — log the same list and continue.
+	 * - `"off"` — skip the check.
+	 *
+	 * The default fails non-interactive runs (CLI, CI, pre-commit hooks) but
+	 * only warns in an editor, so a config mistake does not stop the editor's
+	 * ESLint server.
+	 *
+	 * @default options.isInEditor ? "warn" : "error"
+	 */
+	oxlintDeadRules?: "error" | "off" | "warn";
+
+	/**
 	 * Warn at config-build time when a user config references a rule that
 	 * oxlint owns in hybrid mode (`oxlint: true`), where the ESLint entry has
 	 * no effect.
 	 *
-	 * @default true
+	 * @deprecated Use `oxlintDeadRules` instead. `false` is the same as
+	 *   `oxlintDeadRules: "off"`; `oxlintDeadRules` wins when both are set.
 	 */
 	oxlintWarnDeadRules?: boolean;
 

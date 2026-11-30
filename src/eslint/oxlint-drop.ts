@@ -48,7 +48,7 @@ interface DeadRuleReference {
 }
 
 /**
- * Warn when a user-supplied config references a rule that oxlint owns in hybrid
+ * Report a user-supplied config that references a rule oxlint owns in hybrid
  * mode (`oxlint: true`). The preset drops every oxlint-covered rule from the
  * ESLint side and lets oxlint format real JS/TS files, so such entries silently
  * do nothing. Configs oxlint cannot reach are exempt: Markdown-scoped ones
@@ -59,10 +59,14 @@ interface DeadRuleReference {
  * @param configs - The resolved flat config items.
  * @param mode - The hybrid mode; in `native` mode jsPlugin rules and formatting
  *   stay in ESLint, so entries for them are live and not reported.
+ * @param severity - `error` throws, so the config fails to load; `warn` only
+ *   logs.
+ * @throws {Error} When `severity` is `error` and a dead entry is found.
  */
-export function warnDeadMappedRules(
+export function reportDeadMappedRules(
 	configs: Array<TypedFlatConfigItem>,
 	mode: OxlintHybridMode,
+	severity: "error" | "warn",
 ): void {
 	const references = findDeadMappedRules(configs, mode);
 	if (references.length === 0) {
@@ -70,12 +74,18 @@ export function warnDeadMappedRules(
 	}
 
 	const lines = references.map(({ config, rule }) => `  - "${rule}" in ${config}`);
-	// oxlint-disable-next-line no-console -- Info for plugin
-	console.warn(
+	const message =
 		"[@isentinel/eslint-config] These config entries reference rules that " +
-			"oxlint owns in hybrid mode, so they have no effect in ESLint. Move " +
-			`them to oxlint.config.ts (or your oxfmt options) or remove them:\n${lines.join("\n")}`,
-	);
+		"oxlint owns in hybrid mode, so they have no effect in ESLint. Move " +
+		`them to oxlint.config.ts (or your oxfmt options) or remove them:\n${lines.join("\n")}\n` +
+		'Set `oxlintDeadRules: "warn"` or `"off"` to stop this check from failing.';
+
+	if (severity === "error") {
+		throw new Error(message);
+	}
+
+	// oxlint-disable-next-line no-console -- Info for plugin
+	console.warn(message);
 }
 
 /**
