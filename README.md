@@ -301,11 +301,12 @@ Other behaviours:
   cache entry, so two runs that resolve even slightly different configs wipe
   each other's entries when they share one cache file. The `<key>` above is an
   8-character hash of the inputs that make this preset resolve a different
-  config: `ESLINT_AGENT_NO_AUTOFIX` and CI. Each variant gets its own cache (and
-  its own builder / `package.json`-hash state), so nothing is invalidated; the
-  variants simply stop overwriting each other. The runner sets
-  `ESLINT_IN_EDITOR=false` on its children, and agent detection never changes
-  the config, so manual, agent and git-hook runs share one cache.
+  config: `ESLINT_AGENT_NO_AUTOFIX`, CI, and an explicit `ESLINT_IN_EDITOR` that
+  turns editor mode on. Each variant gets its own cache (and its own builder /
+  `package.json`-hash state), so nothing is invalidated; the variants simply
+  stop overwriting each other. Unless you set `ESLINT_IN_EDITOR`, the runner
+  sets it to `false` on its children, and agent detection never changes the
+  config, so manual, agent and git-hook runs share one cache.
 
   If your own `eslint.config.*` branches on something the runner cannot see —
   your own agent/editor check, a feature flag, or an explicit `isInEditor` or
@@ -475,9 +476,9 @@ It is on by default whenever an AI coding agent session is detected, so agents
 get agent-shaped output without passing the flag. Detection follows
 [`std-env`](https://github.com/unjs/std-env)'s agent table (Claude Code, Codex,
 Cursor, Gemini CLI, opencode, replit, auggie, goose, junie, devin, kiro, pi),
-plus the `AI_AGENT` variable as an explicit override. Git hook and lint-staged
-runs are excluded — those are human-initiated. Pass `--no-agents` to force human
-output, or set `AI_AGENT` to force detection on.
+plus the `AI_AGENT` variable as an explicit override. Detection only picks the
+output format; it never changes the resolved config. Pass `--no-agents` to force
+human output, or set `AI_AGENT` to force detection on.
 
 ### Known limitations
 
@@ -580,27 +581,37 @@ for more details.
 
 By default, this config auto-detects whether ESLint is running in an editor
 environment (VS Code, JetBrains IDEs, Vim, Neovim) and adjusts certain rules
-accordingly. In editor mode:
+accordingly. CI and git hooks (including lint-staged, and commits from an
+editor's git panel) are never editor mode. In editor mode:
 
 - `unused-imports/no-unused-imports` is downgraded to "warn" instead of "error"
 - Auto-fix is disabled for certain rules to prevent unwanted changes while
   editing
 - Other rules are adjusted for a better development experience
+- Rules set to `"warn"` stay warnings
 
-You can explicitly control this behavior using the `ESLINT_IN_EDITOR`
+Outside the editor (the CLI, git hooks, CI and AI agents) every `"warn"` rule,
+your own included, is raised to `"error"`, so a warning fails the run. Agent
+sessions get the same config as a person at a terminal. To keep warnings as
+warnings everywhere, set `defaultSeverity`, which always wins:
+
+```ts
+export default isentinel({ defaultSeverity: "warn" });
+```
+
+You can explicitly control editor detection using the `ESLINT_IN_EDITOR`
 environment variable:
 
 ```bash
-# Force editor mode (useful for AI agents or hooks)
+# Force editor mode
 ESLINT_IN_EDITOR=true eslint --fix
 
 # Force non-editor mode
 ESLINT_IN_EDITOR=false eslint --fix
 ```
 
-This is particularly useful when running ESLint from CLI tools or AI agents that
-make multiple changes, as it prevents imports from being removed before the code
-that uses them is written.
+`isentinel-lint` is never the editor: it sets `ESLINT_IN_EDITOR=false` on its
+children unless you set the variable yourself, in which case your value wins.
 
 Alternatively, you can set it explicitly in your config:
 

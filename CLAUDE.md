@@ -163,8 +163,9 @@ The config auto-detects editor environments and adjusts rules (e.g., downgrades
 unused import errors to warnings). Override with `ESLINT_IN_EDITOR=true|false`
 or `isInEditor` option. Outside the editor (CLI, hooks, CI, agents) the default
 severity is `error`, so warnings fail the run; an explicit `defaultSeverity`
-wins. `isentinel-lint` sets `ESLINT_IN_EDITOR=false` on its children, so every
-run it makes shares one config and one cache.
+wins. CI and git hooks are never editor mode. `isentinel-lint` sets
+`ESLINT_IN_EDITOR=false` on its children unless the user set it, so every run it
+makes shares one config and one cache.
 
 ## Agent Sessions
 
