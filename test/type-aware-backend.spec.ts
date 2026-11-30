@@ -1,5 +1,6 @@
 import { describe, it, vi } from "vitest";
 
+import type { TypedFlatConfigItem } from "../src/eslint/types.ts";
 import { isentinel } from "../src/index.ts";
 import { isentinel as oxlintIsentinel } from "../src/oxlint/index.ts";
 import { hasTypeAwareBackend } from "../src/utils.ts";
@@ -62,6 +63,18 @@ async function resolveHybrid(): Promise<{ rules: Set<string>; warnings: Array<st
 	}
 }
 
+async function loadWithFloatingPromisesOff(): Promise<Array<TypedFlatConfigItem>> {
+	const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+	try {
+		return await isentinel(
+			{ ...baseOptions, oxlint: true },
+			{ name: "user/floating", rules: { "ts/no-floating-promises": "off" } },
+		);
+	} finally {
+		warn.mockRestore();
+	}
+}
+
 describe("type-aware oxlint backend detection", () => {
 	it.for([
 		{ expected: true, packages: ["tsrs"] },
@@ -105,5 +118,21 @@ describe("type-aware oxlint backend detection", () => {
 
 		expect(rules.has("ts/no-floating-promises")).toBe(true);
 		expect(warnings.some((message) => message.includes(MISSING_BACKEND))).toBe(true);
+	});
+
+	it("should not treat a user type-aware entry as dead without a backend", async ({ expect }) => {
+		expect.assertions(1);
+
+		install();
+
+		await expect(loadWithFloatingPromisesOff()).resolves.toBeDefined();
+	});
+
+	it("should treat a user type-aware entry as dead with a backend", async ({ expect }) => {
+		expect.assertions(1);
+
+		install("tsrs");
+
+		await expect(loadWithFloatingPromisesOff()).rejects.toThrow(/ts\/no-floating-promises/u);
 	});
 });

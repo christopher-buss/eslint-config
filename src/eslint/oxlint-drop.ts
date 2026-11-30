@@ -4,6 +4,7 @@ import {
 	isPresetRuleOxlintCovered,
 	resolveOxlintRule,
 	routeTarget,
+	runsInTsgolint,
 } from "../oxlint/routing.ts";
 import type { OxlintRoute } from "../oxlint/routing.ts";
 import type { TypedFlatConfigItem } from "./types.ts";
@@ -61,14 +62,17 @@ interface DeadRuleReference {
  *   stay in ESLint, so entries for them are live and not reported.
  * @param severity - `error` throws, so the config fails to load; `warn` only
  *   logs.
+ * @param typeAware - Whether a type-aware backend is installed; without one,
+ *   tsgolint-routed rules stay in ESLint, so their entries are live.
  * @throws {Error} When `severity` is `error` and a dead entry is found.
  */
 export function reportDeadMappedRules(
 	configs: Array<TypedFlatConfigItem>,
 	mode: OxlintHybridMode,
 	severity: "error" | "warn",
+	typeAware: boolean,
 ): void {
-	const references = findDeadMappedRules(configs, mode);
+	const references = findDeadMappedRules(configs, mode, typeAware);
 	if (references.length === 0) {
 		return;
 	}
@@ -183,10 +187,15 @@ export function dropOxlintCoveredRules(
  *
  * @param rule - The canonical ESLint rule name.
  * @param mode - The hybrid mode.
+ * @param typeAware - Whether a type-aware backend is installed.
  * @returns Whether the preset hands the rule to oxlint.
  */
-function presetHandsRuleToOxlint(rule: string, mode: OxlintHybridMode): boolean {
-	if (!isPresetRuleOxlintCovered(rule)) {
+function presetHandsRuleToOxlint(
+	rule: string,
+	mode: OxlintHybridMode,
+	typeAware: boolean,
+): boolean {
+	if (!isPresetRuleOxlintCovered(rule) || (!typeAware && runsInTsgolint(rule))) {
 		return false;
 	}
 
@@ -343,6 +352,7 @@ function targetsJsOrTs(files: TypedFlatConfigItem["files"]): boolean {
 function findDeadMappedRules(
 	configs: Array<TypedFlatConfigItem>,
 	mode: OxlintHybridMode,
+	typeAware: boolean,
 ): Array<DeadRuleReference> {
 	const references: Array<DeadRuleReference> = [];
 
@@ -360,7 +370,7 @@ function findDeadMappedRules(
 		for (const [rule, value] of Object.entries(config.rules)) {
 			if (
 				value !== undefined &&
-				(presetHandsRuleToOxlint(rule, mode) ||
+				(presetHandsRuleToOxlint(rule, mode, typeAware) ||
 					(mode === "full" && HYBRID_FORMATTING_RULES.has(rule)))
 			) {
 				references.push({ config: label, rule });
