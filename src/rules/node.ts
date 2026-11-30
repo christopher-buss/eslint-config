@@ -27,9 +27,6 @@ export function nodeRules({ nodeMajor }: NodeRuleOptions = {}): NonNullable<
 		"node/no-exports-assign": "error",
 		"node/no-new-require": "error",
 		"node/no-path-concat": "error",
-		"node/no-unsupported-features/es-builtins": "error",
-		"node/no-unsupported-features/es-syntax": "error",
-		"node/no-unsupported-features/node-builtins": ["error", { allowExperimental: true }],
 		"node/prefer-global/buffer": ["error", "never"],
 		"node/prefer-global/process": ["error", "never"],
 		"node/prefer-import/assert-strict": "error",
@@ -38,6 +35,23 @@ export function nodeRules({ nodeMajor }: NodeRuleOptions = {}): NonNullable<
 		"unicorn/no-unsafe-sqlite-interpolation": "error",
 		"unicorn/prefer-json-import": "error",
 
+		...(nodeMajor !== undefined
+			? {
+					"node/no-unsupported-features/es-builtins": [
+						"error",
+						{ version: `>=${nodeMajor}` },
+					],
+					"node/no-unsupported-features/es-syntax": [
+						"error",
+						{ version: `>=${nodeMajor}` },
+					],
+					// Shipped APIs under Stability 2 pass; version still applies.
+					"node/no-unsupported-features/node-builtins": [
+						"error",
+						{ allowExperimental: true, version: `>=${nodeMajor}` },
+					],
+				}
+			: {}),
 		...(nodeMajor !== undefined && nodeMajor >= NODE_UINT8ARRAY_HEX
 			? { "unicorn/prefer-uint8array-hex": "error" }
 			: {}),

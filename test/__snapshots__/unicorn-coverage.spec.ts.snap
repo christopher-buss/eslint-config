@@ -126,9 +126,7 @@ exports[`unicorn candidate rule coverage > records the existing rules that overl
   "no-incomplete-accessor-override.getter-only": [],
   "no-invalid-intl-options": [],
   "no-invalid-property-descriptor": [],
-  "no-invalid-response-options": [
-    "oxlint:node-js(no-unsupported-features/node-builtins)",
-  ],
+  "no-invalid-response-options": [],
   "no-invalid-temporal-arithmetic": [],
   "no-invalid-url-protocol-comparison": [],
   "no-unsafe-json-serialization": [],
