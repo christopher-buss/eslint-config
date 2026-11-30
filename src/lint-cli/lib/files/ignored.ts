@@ -7,7 +7,7 @@ import process from "node:process";
 
 import { isRecord, isStringArray } from "../../../guards.ts";
 import { normalizePath } from "../cache/entries.ts";
-import { CONFIG_CHILD_ENV } from "../context.ts";
+import { configChildEnvironment } from "../context.ts";
 import type { RunContext } from "../context.ts";
 import { resolveIgnoredHelper } from "../exec/resolve.ts";
 import { readState, statePath, writeState } from "../state.ts";
@@ -279,7 +279,7 @@ function queryIgnoredFiles(cwd: string, targets: Array<string>): IgnoredPayload 
 	try {
 		execFileSync(process.execPath, [resolveIgnoredHelper(), cwd, outFile], {
 			cwd,
-			env: { ...process.env, ...CONFIG_CHILD_ENV },
+			env: { ...process.env, ...configChildEnvironment(process.env) },
 			input: JSON.stringify(targets),
 			maxBuffer: 64 * 1024 * 1024,
 			stdio: ["pipe", "ignore", "ignore"],

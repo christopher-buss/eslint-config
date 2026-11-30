@@ -1,13 +1,23 @@
 import crypto from "node:crypto";
 
-import { isAgentAutofixDisabled, isCi } from "../../utils.ts";
+import { isAgentAutofixDisabled, isCi, isInEditorEnvironment } from "../../utils.ts";
+
+/** The variable that overrides the preset's editor detection. */
+const EDITOR_ENV = "ESLINT_IN_EDITOR";
 
 /**
- * Environment every child that loads the config runs with. The CLI is never
- * the editor, so it pins editor detection off: a run from an editor terminal
- * then resolves the same config, and shares the same cache, as a hook run.
+ * Extra environment for every child that loads the config. The CLI is never
+ * the editor, so unless the user set `ESLINT_IN_EDITOR` it pins editor
+ * detection off: a run from an editor terminal then resolves the same config,
+ * and shares the same cache, as a hook run. A user value wins, and
+ * {@link resolveCacheKey} keys on it.
+ *
+ * @param environment - The parent process environment.
+ * @returns The variables to add to the child's environment.
  */
-export const CONFIG_CHILD_ENV = { ESLINT_IN_EDITOR: "false" } as const;
+export function configChildEnvironment(environment: NodeJS.ProcessEnv): Record<string, string> {
+	return environment[EDITOR_ENV] === undefined ? { [EDITOR_ENV]: "false" } : {};
+}
 
 /** Length of the hex digest slice used to suffix cache and state files. */
 export const CACHE_KEY_LENGTH = 8;
@@ -70,9 +80,11 @@ export interface RunContext {
  * variant means nothing is invalidated — the variants simply stop overwriting
  * each other.
  *
- * Editor and agent detection are not inputs: every child this CLI spawns gets
- * `ESLINT_IN_EDITOR=false`, and agent detection never changes the config, so a
- * manual run, an agent run and a hook run all share one cache.
+ * Editor and agent detection are not inputs: the CLI pins editor detection off
+ * in its children (see {@link configChildEnvironment}), and agent detection
+ * never changes the config, so a manual run, an agent run and a hook run all
+ * share one cache. Only an explicit `ESLINT_IN_EDITOR` that turns editor mode
+ * on gets its own variant.
  *
  * The key is derived from the environment rather than from the resolved config
  * because hashing the real config costs a full `eslint --print-config`
@@ -85,6 +97,7 @@ export interface RunContext {
 export function resolveCacheKey(environment: NodeJS.ProcessEnv): string {
 	const parts = [
 		isAgentAutofixDisabled(environment),
+		environment[EDITOR_ENV] !== undefined && isInEditorEnvironment(environment),
 		isCi(environment),
 		environment[CACHE_KEY_OVERRIDE] ?? "",
 	];
