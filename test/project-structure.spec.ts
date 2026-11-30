@@ -127,7 +127,6 @@ async function lint(
 	const composer = await isentinel({
 		name: "test/project-structure",
 		gitignore: false,
-		isAgent: false,
 		isInEditor: false,
 		pnpm: false,
 		projectStructure: { ...options, projectRoot: projectDirectory },
@@ -214,7 +213,6 @@ async function lintWithOxlint(
 	const config = oxlintIsentinel({
 		name: "test/project-structure",
 		gitignore: false,
-		isAgent: false,
 		isInEditor: false,
 		// tsgolint is installed here, so the typed pass would otherwise look
 		// for a tsconfig the fixture tree does not have.

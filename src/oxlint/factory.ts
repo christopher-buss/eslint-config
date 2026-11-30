@@ -23,7 +23,6 @@ import {
 	findWorkspaceRootSync,
 	getOverrides,
 	hasTypeAwareBackend,
-	isInAgentSession,
 	isInEditorEnvironment,
 	overrideRuleSeverity,
 	resolveNodeMajor,
@@ -171,13 +170,12 @@ export function isentinel(
 
 	const typeAware = linterOptions?.typeAware ?? hasTypeAwareBackend();
 
-	const inAgentSession = options.isAgent ?? isInAgentSession();
 	let { defaultSeverity, isInEditor } = options;
-	if (defaultSeverity === undefined && inAgentSession) {
+	isInEditor ??= isInEditorEnvironment();
+	// Parity with the ESLint factory: warnings fail outside the editor.
+	if (defaultSeverity === undefined && !isInEditor) {
 		defaultSeverity = "error";
 	}
-
-	isInEditor ??= isInEditorEnvironment();
 
 	const projectType = (() => {
 		if (options.type === "app") {

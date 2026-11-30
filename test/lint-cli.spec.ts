@@ -283,11 +283,10 @@ describe("parseArguments", () => {
 	});
 
 	it("defaults --agents to the detected agent session", ({ expect }) => {
-		expect.assertions(3);
+		expect.assertions(2);
 
 		expect(parseArguments([], {}).agents).toBe(false);
 		expect(parseArguments([], { CLAUDECODE: "1" }).agents).toBe(true);
-		expect(parseArguments([], { CLAUDECODE: "1", GIT_HOOK: "1" }).agents).toBe(false);
 	});
 
 	it("lets --agents and --no-agents override the detection", ({ expect }) => {
@@ -569,13 +568,11 @@ describe("cache helpers", () => {
 	});
 
 	describe("resolveCacheKey", () => {
-		it("separates the agent, editor, CI, no-autofix and default variants", ({ expect }) => {
+		it("separates the CI, no-autofix and default variants", ({ expect }) => {
 			expect.assertions(1);
 
 			const keys = [
 				resolveCacheKey({}),
-				resolveCacheKey({ CLAUDECODE: "1" }),
-				resolveCacheKey({ VSCODE_PID: "1" }),
 				resolveCacheKey({ CI: "true" }),
 				resolveCacheKey({ ESLINT_AGENT_NO_AUTOFIX: "1" }),
 			];
@@ -585,13 +582,13 @@ describe("cache helpers", () => {
 			expect(unique.size).toBe(keys.length);
 		});
 
-		it("pins a git-hook run to the same variant as a plain run", ({ expect }) => {
-			expect.assertions(1);
+		it("shares one variant across agent, editor-terminal and plain runs", ({ expect }) => {
+			expect.assertions(2);
 
-			// `isInAgentSession` and `isInEditorEnvironment` both return false
-			// under GIT_HOOK, so a hook run shares the no-agent cache rather than
-			// opening a third one.
-			expect(resolveCacheKey({ CLAUDECODE: "1", GIT_HOOK: "1" })).toBe(resolveCacheKey({}));
+			// Agent detection never changes the config, and every child gets
+			// `ESLINT_IN_EDITOR=false`, so neither may split the cache.
+			expect(resolveCacheKey({ CLAUDECODE: "1" })).toBe(resolveCacheKey({}));
+			expect(resolveCacheKey({ VSCODE_PID: "1" })).toBe(resolveCacheKey({}));
 		});
 
 		it("honours the ISENTINEL_LINT_CACHE_KEY escape hatch", ({ expect }) => {
@@ -892,7 +889,7 @@ describe("command composition", () => {
 			"--no-error-on-unmatched-pattern",
 			"src",
 		]);
-		expect(command.env).toStrictEqual({});
+		expect(command.env).toStrictEqual({ ESLINT_IN_EDITOR: "false" });
 	});
 
 	it("omits --type-aware from oxlint when disabled", ({ expect }) => {
@@ -943,7 +940,11 @@ describe("command composition", () => {
 			"4",
 			"src",
 		]);
-		expect(command.env).toStrictEqual({ ESLINT_TYPE_AWARE: "off", [HYBRID_STATUS_ENV]: "1" });
+		expect(command.env).toStrictEqual({
+			ESLINT_IN_EDITOR: "false",
+			ESLINT_TYPE_AWARE: "off",
+			[HYBRID_STATUS_ENV]: "1",
+		});
 		expect(command.label).toBe("fast");
 	});
 
@@ -1007,18 +1008,18 @@ describe("formatCommandLine", () => {
 		);
 
 		expect(formatCommandLine(command)).toBe(
-			"ESLINT_TYPE_AWARE=off ISENTINEL_WRITE_HYBRID_STATUS=1 eslint --cache --cache-location .eslintcache-fast " +
+			"ESLINT_IN_EDITOR=false ESLINT_TYPE_AWARE=off ISENTINEL_WRITE_HYBRID_STATUS=1 eslint --cache --cache-location .eslintcache-fast " +
 				"--no-warn-ignored --concurrency 4 --cache-strategy content .",
 		);
 	});
 
-	it("renders oxlint without an env prefix", ({ expect }) => {
+	it("renders oxlint with only the editor pin as env prefix", ({ expect }) => {
 		expect.assertions(1);
 
 		const command = composeOxlintCommand(options(), { oxlintTypeAware: true, paths: ["."] });
 
 		expect(formatCommandLine(command)).toBe(
-			"oxlint --type-aware --no-error-on-unmatched-pattern .",
+			"ESLINT_IN_EDITOR=false oxlint --type-aware --no-error-on-unmatched-pattern .",
 		);
 	});
 });
@@ -1058,10 +1059,10 @@ describe("compose --print", () => {
 		const directory = temporaryDirectory(onTestFinished);
 
 		expect(printLines([], directory)).toStrictEqual([
-			`oxlint ${oxlintThreads()} --type-aware --no-error-on-unmatched-pattern .`,
-			`ESLINT_TYPE_AWARE=off ISENTINEL_WRITE_HYBRID_STATUS=1 eslint --cache --cache-location ${keyedCacheFile(CACHE_FILE_FAST)} ` +
+			`ESLINT_IN_EDITOR=false oxlint ${oxlintThreads()} --type-aware --no-error-on-unmatched-pattern .`,
+			`ESLINT_IN_EDITOR=false ESLINT_TYPE_AWARE=off ISENTINEL_WRITE_HYBRID_STATUS=1 eslint --cache --cache-location ${keyedCacheFile(CACHE_FILE_FAST)} ` +
 				"--no-warn-ignored --concurrency off .",
-			`ESLINT_TYPE_AWARE=only ISENTINEL_WRITE_HYBRID_STATUS=1 ISENTINEL_QUIET_CONFIG_WARNINGS=1 ${TEST_HEAP} eslint --cache --cache-location ${keyedCacheFile(CACHE_FILE_TYPE_AWARE)} ` +
+			`ESLINT_IN_EDITOR=false ESLINT_TYPE_AWARE=only ISENTINEL_WRITE_HYBRID_STATUS=1 ISENTINEL_QUIET_CONFIG_WARNINGS=1 ${TEST_HEAP} eslint --cache --cache-location ${keyedCacheFile(CACHE_FILE_TYPE_AWARE)} ` +
 				"--no-warn-ignored --concurrency off .",
 		]);
 	});
@@ -1072,8 +1073,8 @@ describe("compose --print", () => {
 		const directory = temporaryDirectory(onTestFinished);
 
 		expect(printLines(["--type-aware=off"], directory)).toStrictEqual([
-			`oxlint ${oxlintThreads()} --no-error-on-unmatched-pattern .`,
-			`ESLINT_TYPE_AWARE=off ISENTINEL_WRITE_HYBRID_STATUS=1 eslint --cache --cache-location ${keyedCacheFile(CACHE_FILE_FAST)} ` +
+			`ESLINT_IN_EDITOR=false oxlint ${oxlintThreads()} --no-error-on-unmatched-pattern .`,
+			`ESLINT_IN_EDITOR=false ESLINT_TYPE_AWARE=off ISENTINEL_WRITE_HYBRID_STATUS=1 eslint --cache --cache-location ${keyedCacheFile(CACHE_FILE_FAST)} ` +
 				"--no-warn-ignored --concurrency off .",
 		]);
 	});
@@ -1084,8 +1085,8 @@ describe("compose --print", () => {
 		const directory = temporaryDirectory(onTestFinished);
 
 		expect(printLines(["--type-aware=only"], directory)).toStrictEqual([
-			`oxlint ${oxlintThreads()} --type-aware --no-error-on-unmatched-pattern .`,
-			`ESLINT_TYPE_AWARE=only ISENTINEL_WRITE_HYBRID_STATUS=1 ${TEST_HEAP} eslint --cache --cache-location ${keyedCacheFile(CACHE_FILE_TYPE_AWARE)} ` +
+			`ESLINT_IN_EDITOR=false oxlint ${oxlintThreads()} --type-aware --no-error-on-unmatched-pattern .`,
+			`ESLINT_IN_EDITOR=false ESLINT_TYPE_AWARE=only ISENTINEL_WRITE_HYBRID_STATUS=1 ${TEST_HEAP} eslint --cache --cache-location ${keyedCacheFile(CACHE_FILE_TYPE_AWARE)} ` +
 				"--no-warn-ignored --concurrency off .",
 		]);
 	});
@@ -1114,8 +1115,8 @@ describe("compose --print", () => {
 		const directory = temporaryDirectory(onTestFinished);
 
 		expect(printLines(["--type-aware=full"], directory)).toStrictEqual([
-			`oxlint ${oxlintThreads()} --type-aware --no-error-on-unmatched-pattern .`,
-			`ISENTINEL_WRITE_HYBRID_STATUS=1 ${TEST_HEAP} eslint --cache --cache-location ${keyedCacheFile(CACHE_FILE_DEFAULT)} --no-warn-ignored --concurrency off .`,
+			`ESLINT_IN_EDITOR=false oxlint ${oxlintThreads()} --type-aware --no-error-on-unmatched-pattern .`,
+			`ESLINT_IN_EDITOR=false ISENTINEL_WRITE_HYBRID_STATUS=1 ${TEST_HEAP} eslint --cache --cache-location ${keyedCacheFile(CACHE_FILE_DEFAULT)} --no-warn-ignored --concurrency off .`,
 		]);
 	});
 
@@ -1128,8 +1129,8 @@ describe("compose --print", () => {
 		const directory = temporaryDirectory(onTestFinished);
 
 		expect(printLines([], directory, { CI: "true" })).toStrictEqual([
-			`oxlint ${oxlintThreads(true)} --type-aware --no-error-on-unmatched-pattern .`,
-			`ISENTINEL_WRITE_HYBRID_STATUS=1 ${TEST_HEAP} eslint --cache --cache-location ${keyedCacheFile(CACHE_FILE_DEFAULT, { CI: "true" })} --no-warn-ignored --concurrency off --cache-strategy content .`,
+			`ESLINT_IN_EDITOR=false oxlint ${oxlintThreads(true)} --type-aware --no-error-on-unmatched-pattern .`,
+			`ESLINT_IN_EDITOR=false ISENTINEL_WRITE_HYBRID_STATUS=1 ${TEST_HEAP} eslint --cache --cache-location ${keyedCacheFile(CACHE_FILE_DEFAULT, { CI: "true" })} --no-warn-ignored --concurrency off --cache-strategy content .`,
 		]);
 	});
 
@@ -1139,9 +1140,9 @@ describe("compose --print", () => {
 		const directory = temporaryDirectory(onTestFinished);
 
 		expect(printLines(["package.json"], directory)).toStrictEqual([
-			`ESLINT_TYPE_AWARE=off ISENTINEL_WRITE_HYBRID_STATUS=1 eslint --cache --cache-location ${keyedCacheFile(CACHE_FILE_FAST)} ` +
+			`ESLINT_IN_EDITOR=false ESLINT_TYPE_AWARE=off ISENTINEL_WRITE_HYBRID_STATUS=1 eslint --cache --cache-location ${keyedCacheFile(CACHE_FILE_FAST)} ` +
 				"--no-warn-ignored --concurrency off package.json",
-			`ESLINT_TYPE_AWARE=only ISENTINEL_WRITE_HYBRID_STATUS=1 ISENTINEL_QUIET_CONFIG_WARNINGS=1 ${TEST_HEAP} eslint --cache --cache-location ${keyedCacheFile(CACHE_FILE_TYPE_AWARE)} ` +
+			`ESLINT_IN_EDITOR=false ESLINT_TYPE_AWARE=only ISENTINEL_WRITE_HYBRID_STATUS=1 ISENTINEL_QUIET_CONFIG_WARNINGS=1 ${TEST_HEAP} eslint --cache --cache-location ${keyedCacheFile(CACHE_FILE_TYPE_AWARE)} ` +
 				"--no-warn-ignored --concurrency off package.json",
 		]);
 	});
@@ -1152,7 +1153,7 @@ describe("compose --print", () => {
 		const directory = temporaryDirectory(onTestFinished);
 
 		expect(printLines(["package.json", "src/index.ts", "docs"], directory)[0]).toBe(
-			`oxlint ${oxlintThreads()} --type-aware --no-error-on-unmatched-pattern src/index.ts docs`,
+			`ESLINT_IN_EDITOR=false oxlint ${oxlintThreads()} --type-aware --no-error-on-unmatched-pattern src/index.ts docs`,
 		);
 	});
 
@@ -1164,10 +1165,10 @@ describe("compose --print", () => {
 		// The fix child is conditional on what the checks report, so it cannot
 		// be composed up front and never appears in a printed plan.
 		expect(printLines(["--fix"], directory)).toStrictEqual([
-			`oxlint ${oxlintThreads()} --type-aware --fix --no-error-on-unmatched-pattern .`,
-			`ESLINT_TYPE_AWARE=off ISENTINEL_WRITE_HYBRID_STATUS=1 eslint --cache --cache-location ${keyedCacheFile(CACHE_FILE_FAST)} ` +
+			`ESLINT_IN_EDITOR=false oxlint ${oxlintThreads()} --type-aware --fix --no-error-on-unmatched-pattern .`,
+			`ESLINT_IN_EDITOR=false ESLINT_TYPE_AWARE=off ISENTINEL_WRITE_HYBRID_STATUS=1 eslint --cache --cache-location ${keyedCacheFile(CACHE_FILE_FAST)} ` +
 				"--no-warn-ignored --concurrency off .",
-			`ESLINT_TYPE_AWARE=only ISENTINEL_WRITE_HYBRID_STATUS=1 ISENTINEL_QUIET_CONFIG_WARNINGS=1 ${TEST_HEAP} eslint --cache --cache-location ${keyedCacheFile(CACHE_FILE_TYPE_AWARE)} ` +
+			`ESLINT_IN_EDITOR=false ESLINT_TYPE_AWARE=only ISENTINEL_WRITE_HYBRID_STATUS=1 ISENTINEL_QUIET_CONFIG_WARNINGS=1 ${TEST_HEAP} eslint --cache --cache-location ${keyedCacheFile(CACHE_FILE_TYPE_AWARE)} ` +
 				"--no-warn-ignored --concurrency off .",
 		]);
 	});
@@ -1471,7 +1472,7 @@ describe("applyPackageJsonBust", () => {
 		expect.assertions(4);
 
 		const directory = temporaryDirectory(onTestFinished);
-		const agentEnvironment = { CLAUDECODE: "1" };
+		const agentEnvironment = { ESLINT_AGENT_NO_AUTOFIX: "1" };
 		const agentKey = resolveCacheKey(agentEnvironment);
 		const agentRun = runContext(directory, { environment: agentEnvironment });
 		writePackageJson(directory, { exports: "./index.js" });
@@ -2820,10 +2821,18 @@ describe("full-pass env hygiene", () => {
 
 		expect(
 			composeEslintCommand(options(), baseContext({ typeAwareEnv: "off" })).env,
-		).toStrictEqual({ ESLINT_TYPE_AWARE: "off", [HYBRID_STATUS_ENV]: "1" });
+		).toStrictEqual({
+			ESLINT_IN_EDITOR: "false",
+			ESLINT_TYPE_AWARE: "off",
+			[HYBRID_STATUS_ENV]: "1",
+		});
 		expect(
 			composeEslintCommand(options(), baseContext({ typeAwareEnv: "only" })).env,
-		).toStrictEqual({ ESLINT_TYPE_AWARE: "only", [HYBRID_STATUS_ENV]: "1" });
+		).toStrictEqual({
+			ESLINT_IN_EDITOR: "false",
+			ESLINT_TYPE_AWARE: "only",
+			[HYBRID_STATUS_ENV]: "1",
+		});
 	});
 });
 
@@ -2837,8 +2846,8 @@ describe("explicit --type-aware selection in CI", () => {
 		const directory = temporaryDirectory(onTestFinished);
 
 		expect(printLines(["--type-aware=only"], directory, { CI: "true" })).toStrictEqual([
-			`oxlint ${oxlintThreads(true)} --type-aware --no-error-on-unmatched-pattern .`,
-			`ESLINT_TYPE_AWARE=only ISENTINEL_WRITE_HYBRID_STATUS=1 ${TEST_HEAP} eslint --cache --cache-location ${keyedCacheFile(CACHE_FILE_TYPE_AWARE, { CI: "true" })} ` +
+			`ESLINT_IN_EDITOR=false oxlint ${oxlintThreads(true)} --type-aware --no-error-on-unmatched-pattern .`,
+			`ESLINT_IN_EDITOR=false ESLINT_TYPE_AWARE=only ISENTINEL_WRITE_HYBRID_STATUS=1 ${TEST_HEAP} eslint --cache --cache-location ${keyedCacheFile(CACHE_FILE_TYPE_AWARE, { CI: "true" })} ` +
 				"--no-warn-ignored --concurrency off --cache-strategy content .",
 		]);
 	});
@@ -2849,8 +2858,8 @@ describe("explicit --type-aware selection in CI", () => {
 		const directory = temporaryDirectory(onTestFinished);
 
 		expect(printLines(["--type-aware=off"], directory, { CI: "true" })).toStrictEqual([
-			`oxlint ${oxlintThreads(true)} --no-error-on-unmatched-pattern .`,
-			`ESLINT_TYPE_AWARE=off ISENTINEL_WRITE_HYBRID_STATUS=1 eslint --cache --cache-location ${keyedCacheFile(CACHE_FILE_FAST, { CI: "true" })} ` +
+			`ESLINT_IN_EDITOR=false oxlint ${oxlintThreads(true)} --no-error-on-unmatched-pattern .`,
+			`ESLINT_IN_EDITOR=false ESLINT_TYPE_AWARE=off ISENTINEL_WRITE_HYBRID_STATUS=1 eslint --cache --cache-location ${keyedCacheFile(CACHE_FILE_FAST, { CI: "true" })} ` +
 				"--no-warn-ignored --concurrency off --cache-strategy content .",
 		]);
 	});

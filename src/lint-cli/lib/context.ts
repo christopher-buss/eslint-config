@@ -1,11 +1,13 @@
 import crypto from "node:crypto";
 
-import {
-	isAgentAutofixDisabled,
-	isCi,
-	isInAgentSession,
-	isInEditorEnvironment,
-} from "../../utils.ts";
+import { isAgentAutofixDisabled, isCi } from "../../utils.ts";
+
+/**
+ * Environment every child that loads the config runs with. The CLI is never
+ * the editor, so it pins editor detection off: a run from an editor terminal
+ * then resolves the same config, and shares the same cache, as a hook run.
+ */
+export const CONFIG_CHILD_ENV = { ESLINT_IN_EDITOR: "false" } as const;
 
 /** Length of the hex digest slice used to suffix cache and state files. */
 export const CACHE_KEY_LENGTH = 8;
@@ -14,8 +16,8 @@ export const CACHE_KEY_LENGTH = 8;
  * Environment variable a consumer sets to fold its own config branches into the
  * cache key. The env-derived key only sees the branches this preset owns, so a
  * consumer whose `eslint.config.*` varies on anything else — its own
- * `isInAgentSession()` check, a feature flag, an explicit `isAgent` /
- * `isInEditor` / `defaultSeverity` option — must name that branch here or its
+ * agent-detection check, a feature flag, an explicit `isInEditor` /
+ * `defaultSeverity` option — must name that branch here or its
  * variants will keep sharing (and overwriting) one cache.
  */
 const CACHE_KEY_OVERRIDE = "ISENTINEL_LINT_CACHE_KEY";
@@ -64,10 +66,13 @@ export interface RunContext {
  *
  * This exists because ESLint stores a `hashOfConfig` per cache entry: two runs
  * whose resolved configs differ by even one rule severity invalidate each
- * other's entries wholesale when they share a cache file. An agent run and a
- * human run alternating against one cache re-lint the whole project in both
- * directions, forever. Splitting the file by variant means nothing is
- * invalidated — the variants simply stop overwriting each other.
+ * other's entries wholesale when they share a cache file. Splitting the file by
+ * variant means nothing is invalidated — the variants simply stop overwriting
+ * each other.
+ *
+ * Editor and agent detection are not inputs: every child this CLI spawns gets
+ * `ESLINT_IN_EDITOR=false`, and agent detection never changes the config, so a
+ * manual run, an agent run and a hook run all share one cache.
  *
  * The key is derived from the environment rather than from the resolved config
  * because hashing the real config costs a full `eslint --print-config`
@@ -79,9 +84,7 @@ export interface RunContext {
  */
 export function resolveCacheKey(environment: NodeJS.ProcessEnv): string {
 	const parts = [
-		isInAgentSession(environment),
 		isAgentAutofixDisabled(environment),
-		isInEditorEnvironment(environment),
 		isCi(environment),
 		environment[CACHE_KEY_OVERRIDE] ?? "",
 	];

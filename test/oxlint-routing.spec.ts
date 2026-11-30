@@ -21,7 +21,6 @@ const OFF_ONLY_JS_PLUGIN_RULES = [
 
 const baseOptions = {
 	gitignore: false,
-	isAgent: false,
 	isInEditor: false,
 	pnpm: false,
 } as const;

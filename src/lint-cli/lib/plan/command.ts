@@ -8,6 +8,7 @@ import type {
 	ToolLabel,
 	WorkerDemand,
 } from "../cli/types.ts";
+import { CONFIG_CHILD_ENV } from "../context.ts";
 import {
 	FAST_WORKER_MEMORY_MB,
 	OXLINT_THREAD_MEMORY_MB,
@@ -65,7 +66,13 @@ export function composeOxlintCommand(
 		...options.oxlintArgs,
 		...pathArguments(context.paths),
 	);
-	const command: ChildCommand = { args, bin: "oxlint", env: {}, label: "oxc", watchHeap: false };
+	const command: ChildCommand = {
+		args,
+		bin: "oxlint",
+		env: { ...CONFIG_CHILD_ENV },
+		label: "oxc",
+		watchHeap: false,
+	};
 	if (context.threads !== undefined) {
 		// No cost is learned:
 		// oxlint's memory does not grow with its threads (most of it is the
@@ -157,6 +164,7 @@ export function composeEslintCommand(
 	// would make the factory split the full config (e.g. --fix applying only
 	// type-aware fixes).
 	const environment: Record<string, string | undefined> = {
+		...CONFIG_CHILD_ENV,
 		ESLINT_TYPE_AWARE: context.typeAwareEnv,
 		// This child loads the config the run uses, so it may record its status.
 		[HYBRID_STATUS_ENV]: "1",

@@ -299,20 +299,19 @@ Other behaviours:
   does not match the suffixed names.
 - Splits every cache by **config variant**. ESLint stores a config hash per
   cache entry, so two runs that resolve even slightly different configs wipe
-  each other's entries when they share one cache file — an agent session and a
-  human session alternating against one cache re-lint the whole project in both
-  directions, every time. The `<key>` above is an 8-character hash of the inputs
-  that make this preset resolve a different config: agent session, editor
-  session and CI. Each variant gets its own cache (and its own builder /
-  `package.json`-hash state), so nothing is invalidated; the variants simply
-  stop overwriting each other. Git-hook runs deliberately share the plain
-  no-agent variant.
+  each other's entries when they share one cache file. The `<key>` above is an
+  8-character hash of the inputs that make this preset resolve a different
+  config: `ESLINT_AGENT_NO_AUTOFIX` and CI. Each variant gets its own cache (and
+  its own builder / `package.json`-hash state), so nothing is invalidated; the
+  variants simply stop overwriting each other. The runner sets
+  `ESLINT_IN_EDITOR=false` on its children, and agent detection never changes
+  the config, so manual, agent and git-hook runs share one cache.
 
   If your own `eslint.config.*` branches on something the runner cannot see —
-  your own agent/editor check, a feature flag, or an explicit `isAgent`,
-  `isInEditor` or `defaultSeverity` option — set `ISENTINEL_LINT_CACHE_KEY` to a
-  value naming that branch. It is folded into the key, giving those configs
-  separate caches too.
+  your own agent/editor check, a feature flag, or an explicit `isInEditor` or
+  `defaultSeverity` option — set `ISENTINEL_LINT_CACHE_KEY` to a value naming
+  that branch. It is folded into the key, giving those configs separate caches
+  too.
 
 - Treats `--fix` as a check followed by a fix, in three steps. `oxlint --fix`
   goes first and alone, since it rewrites the files the ESLint children are

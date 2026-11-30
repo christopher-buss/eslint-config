@@ -20,7 +20,6 @@ const variants: Array<MarkdownVariant> = [
 		name: "roblox-game",
 		options: {
 			gitignore: false,
-			isAgent: false,
 			isInEditor: false,
 			pnpm: false,
 			spellCheck: false,
@@ -31,7 +30,6 @@ const variants: Array<MarkdownVariant> = [
 		name: "monorepo",
 		options: {
 			gitignore: false,
-			isAgent: false,
 			isInEditor: false,
 			pnpm: false,
 			react: true,

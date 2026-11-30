@@ -38,8 +38,8 @@ const TEST_KEY = resolveCacheKey({});
 /** The keyed type-aware cache file the runner reads and writes in a fixture. */
 const TYPE_AWARE_CACHE = cacheFileFor(CACHE_FILE_TYPE_AWARE, TEST_KEY);
 
-/** An environment that resolves to the agent config variant. */
-const AGENT_ENVIRONMENT = { CLAUDECODE: "1" };
+/** An environment that resolves to the no-autofix agent config variant. */
+const AGENT_ENVIRONMENT = { ESLINT_AGENT_NO_AUTOFIX: "1" };
 
 /** The agent variant's config-variant key. */
 const AGENT_KEY = resolveCacheKey(AGENT_ENVIRONMENT);

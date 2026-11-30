@@ -420,6 +420,8 @@ export interface OptionsConfig extends OptionsComponentExtensions, OptionsProjec
 	 * be affected.
 	 *
 	 * This applies to all configs, including user-defined ones.
+	 *
+	 * @default "error" outside the editor; unchanged in the editor.
 	 */
 	defaultSeverity?: "error" | "warn";
 
@@ -483,14 +485,6 @@ export interface OptionsConfig extends OptionsComponentExtensions, OptionsProjec
 	 * @default [ ] - no additional ignores
 	 */
 	ignores?: ((originals: Array<string>) => Array<string>) | Array<string>;
-
-	/**
-	 * Control behavior changes made for agent sessions, such as disabling
-	 * certain autofixes and raising the default severity.
-	 *
-	 * @default auto-detect based on the process.env
-	 */
-	isAgent?: boolean;
 
 	/**
 	 * Control to disable some rules in editors.

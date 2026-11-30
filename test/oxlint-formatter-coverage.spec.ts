@@ -12,7 +12,6 @@ const DEAD_HEADER = "oxlint owns in hybrid mode";
 const baseOptions = {
 	formatters: true,
 	gitignore: false,
-	isAgent: false,
 	isInEditor: false,
 	pnpm: false,
 	roblox: false,

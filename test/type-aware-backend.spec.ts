@@ -20,7 +20,6 @@ vi.mock(import("../src/resolve-package.ts"), async (importOriginal) => {
 
 const baseOptions = {
 	gitignore: false,
-	isAgent: false,
 	isInEditor: false,
 	pnpm: false,
 	spellCheck: false,

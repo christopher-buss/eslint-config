@@ -54,7 +54,6 @@ async function lintProbe(
 		name: "test/oxlint-native-fallback",
 		categories: ALL_CATEGORIES,
 		gitignore: false,
-		isAgent: false,
 		isInEditor: false,
 		rules,
 		spellCheck: false,

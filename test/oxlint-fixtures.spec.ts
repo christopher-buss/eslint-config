@@ -25,7 +25,6 @@ describe("oxlint standalone fixtures", () => {
 			const config = oxlintIsentinel({
 				name: "test/oxlint-fixtures",
 				gitignore: false,
-				isAgent: false,
 				isInEditor: false,
 				spellCheck: false,
 			});
@@ -58,7 +57,6 @@ describe("oxlint standalone fixtures", () => {
 			const config = oxlintIsentinel({
 				name: "test/oxlint-spellcheck",
 				gitignore: false,
-				isAgent: false,
 				isInEditor: false,
 			});
 
@@ -106,7 +104,6 @@ describe("oxlint standalone fixtures", () => {
 				name: "test/oxlint-unicorn-lonely-if",
 				formatters: false,
 				gitignore: false,
-				isAgent: false,
 				isInEditor: false,
 				rules: { "no-lonely-if": "off" },
 				spellCheck: false,

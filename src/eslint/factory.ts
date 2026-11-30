@@ -20,7 +20,6 @@ import {
 	getOverrides,
 	hasTypeAwareBackend,
 	isAgentAutofixDisabled,
-	isInAgentSession,
 	isInEditorEnvironment,
 	jsonLayoutOverrides,
 	overrideRuleSeverity,
@@ -230,12 +229,7 @@ export async function isentinel(
 		return { ignoresTypeAware: [...rootIgnoresTypeAware, ...(resolved ?? [])] };
 	}
 
-	const inAgentSession = options.isAgent ?? isInAgentSession();
 	let { defaultSeverity, isInEditor } = options;
-	if (defaultSeverity === undefined && inAgentSession) {
-		defaultSeverity = "error";
-	}
-
 	if (isInEditor === undefined) {
 		isInEditor = isInEditorEnvironment();
 		if (isInEditor) {
@@ -244,6 +238,12 @@ export async function isentinel(
 				"[@isentinel/eslint-config] Detected running in editor, some rules are disabled.",
 			);
 		}
+	}
+
+	// Outside the editor (CLI, hooks, CI, agents) warnings fail the run, so
+	// every caller resolves the same config and shares one cache.
+	if (defaultSeverity === undefined && !isInEditor) {
+		defaultSeverity = "error";
 	}
 
 	const projectType = (() => {

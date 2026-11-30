@@ -72,7 +72,6 @@ function scopedConfig(
 			name: "test/oxlint-plugin-scoping",
 			...options,
 			gitignore: false,
-			isAgent: false,
 			isInEditor: false,
 			roblox: { files: ["src/**"] },
 			spellCheck: false,

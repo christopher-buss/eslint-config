@@ -180,7 +180,6 @@ function findMismatchedOptions(
 
 const baseOptions = {
 	gitignore: false,
-	isAgent: false,
 	isInEditor: false,
 	pnpm: false,
 } as const;

@@ -19,7 +19,6 @@ function typeAwareRulesConfig(): TypedFlatConfigItem {
 
 const baseOptions = {
 	gitignore: false,
-	isAgent: false,
 	isInEditor: false,
 } as const;
 

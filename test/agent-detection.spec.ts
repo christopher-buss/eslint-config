@@ -77,15 +77,6 @@ describe("isInAgentSession", () => {
 		expect(withTty(false, () => isInAgentSession({ TERM_PROGRAM: "kiro" }))).toBe(true);
 		expect(withTty(true, () => isInAgentSession({ TERM_PROGRAM: "kiro" }))).toBe(false);
 	});
-
-	it("declines inside git hooks and lint-staged", ({ expect }) => {
-		expect.assertions(2);
-
-		expect(isInAgentSession({ CLAUDECODE: "1", GIT_HOOK: "1" })).toBe(false);
-		expect(isInAgentSession({ AI_AGENT: "claude", npm_lifecycle_script: "lint-staged" })).toBe(
-			false,
-		);
-	});
 });
 
 describe("isAgentAutofixDisabled", () => {
@@ -99,10 +90,9 @@ describe("isAgentAutofixDisabled", () => {
 	});
 
 	it("takes effect without an agent session, for hooks", ({ expect }) => {
-		expect.assertions(3);
+		expect.assertions(2);
 
 		expect(isAgentAutofixDisabled({ ESLINT_AGENT_NO_AUTOFIX: "1" })).toBe(true);
 		expect(isAgentAutofixDisabled({ ESLINT_AGENT_NO_AUTOFIX: "true" })).toBe(true);
-		expect(isAgentAutofixDisabled({ ESLINT_AGENT_NO_AUTOFIX: "1", GIT_HOOK: "1" })).toBe(true);
 	});
 });

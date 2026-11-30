@@ -4,6 +4,7 @@ import process from "node:process";
 
 import { isRecord } from "../../../guards.ts";
 import type { HybridStatus } from "../../../hybrid-status.ts";
+import { CONFIG_CHILD_ENV } from "../context.ts";
 import { resolveLocalBin } from "../exec/resolve.ts";
 
 /**
@@ -58,6 +59,7 @@ export function probeHybridConfig(cwd: string, target: string): HybridStatus | u
 	const result = spawnSync(process.execPath, [binJs, "--print-config", target], {
 		cwd,
 		encoding: "utf8",
+		env: { ...process.env, ...CONFIG_CHILD_ENV },
 		maxBuffer: 64 * 1024 * 1024,
 	});
 

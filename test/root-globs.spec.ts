@@ -21,7 +21,6 @@ async function rootRulesFor(files: Array<string>, root?: Array<string>): Promise
 		const composer = await isentinel({
 			name: "test/root-globs",
 			gitignore: false,
-			isAgent: false,
 			isInEditor: false,
 			pnpm: false,
 			spellCheck: false,
@@ -107,7 +106,6 @@ describe("root globs", () => {
 		const config = oxlintIsentinel({
 			name: "test/root-globs-oxlint",
 			gitignore: false,
-			isAgent: false,
 			isInEditor: false,
 			root: ["!lint.ts"],
 		});
