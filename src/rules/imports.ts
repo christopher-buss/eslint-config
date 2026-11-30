@@ -1,5 +1,4 @@
 import type { OptionsStylistic, TypedFlatConfigItem } from "../types.ts";
-import { RESTRICTED_SYNTAX_TS } from "./restricted-syntax.ts";
 
 /**
  * Import rules shared between the ESLint and oxlint factories.
@@ -31,8 +30,8 @@ export function importsRules({ stylistic = true }: OptionsStylistic = {}): NonNu
  * Game-only import restrictions shared between the ESLint and oxlint
  * factories.
  *
- * Restates the base selectors, because this block's options replace the ones
- * the JavaScript and TypeScript configs set.
+ * ESLint replaces rule options instead of merging them, so this repeats the
+ * TypeScript config's selectors.
  *
  * @returns The rule map.
  */
@@ -40,7 +39,8 @@ export function importsGameRules(): NonNullable<TypedFlatConfigItem["rules"]> {
 	return {
 		"no-restricted-syntax": [
 			"error",
-			...RESTRICTED_SYNTAX_TS,
+			"[declare=true]",
+			"TSEnumDeclaration[const=true]",
 			{
 				message: "Prefer named exports",
 				selector: "ExportDefaultDeclaration",

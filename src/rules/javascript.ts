@@ -4,7 +4,6 @@ import type {
 	OptionsStylistic,
 	TypedFlatConfigItem,
 } from "../types.ts";
-import { RESTRICTED_SYNTAX } from "./restricted-syntax.ts";
 
 /** `id-length` options shared by the ESLint rule and the native oxlint rule. */
 export const ID_LENGTH_OPTIONS = {
@@ -159,7 +158,7 @@ export function javascriptRules({
 				property: "__lookupSetter__",
 			},
 		],
-		"no-restricted-syntax": ["error", ...RESTRICTED_SYNTAX],
+		"no-restricted-syntax": ["error", "TSEnumDeclaration[const=true]"],
 		"no-return-assign": ["error", "always"],
 		"no-self-assign": ["error", { props: true }],
 		"no-self-compare": "error",

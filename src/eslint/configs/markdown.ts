@@ -163,6 +163,13 @@ export function markdown({
 
 				...overrides,
 			},
+			settings: {
+				// Code blocks have no type information, and under `typecheck`
+				// `vitest/valid-title` asks for it.
+				vitest: {
+					typecheck: false,
+				},
+			},
 		},
 	];
 }

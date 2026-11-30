@@ -1,6 +1,5 @@
 export * from "../generated/roblox-allowed-words.ts";
 export * from "../globs.ts";
-export { RESTRICTED_SYNTAX, RESTRICTED_SYNTAX_TS } from "../rules/restricted-syntax.ts";
 export { isAgentAutofixDisabled } from "../utils.ts";
 export { isInEditorEnvironment } from "../utils.ts";
 export { isInAgentSession } from "../utils.ts";
