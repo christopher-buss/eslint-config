@@ -17,14 +17,8 @@ exports[`unicorn candidate rule coverage > records the existing rules that overl
   "prefer-combined-guards": [],
   "prefer-escaped-irregular-whitespace": [],
   "prefer-literal-ascii": [],
-  "prefer-options-parameter": [
-    "eslint:better-max-params/better-max-params",
-    "oxlint:better-max-params(better-max-params)",
-  ],
-  "prefer-options-parameter.optional": [
-    "eslint:better-max-params/better-max-params",
-    "oxlint:better-max-params(better-max-params)",
-  ],
+  "prefer-options-parameter": [],
+  "prefer-options-parameter.optional": [],
   "prefer-short-escape-sequences": [],
   "require-spread-parentheses": [
     "eslint:unicorn/consistent-conditional-object-spread",
@@ -73,14 +67,8 @@ exports[`unicorn candidate rule coverage > records the existing rules that overl
   "prefer-combined-guards": [],
   "prefer-escaped-irregular-whitespace": [],
   "prefer-literal-ascii": [],
-  "prefer-options-parameter": [
-    "eslint:better-max-params/better-max-params",
-    "oxlint:better-max-params(better-max-params)",
-  ],
-  "prefer-options-parameter.optional": [
-    "eslint:better-max-params/better-max-params",
-    "oxlint:better-max-params(better-max-params)",
-  ],
+  "prefer-options-parameter": [],
+  "prefer-options-parameter.optional": [],
   "prefer-short-escape-sequences": [],
   "require-spread-parentheses": [
     "eslint:unicorn/consistent-conditional-object-spread",

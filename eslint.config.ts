@@ -2,8 +2,6 @@ import styleMigrate from "@stylistic/eslint-plugin-migrate";
 
 import { isentinel } from "./src/index.ts";
 
-const REPO_TS_FILES = ["src/**/*.ts", "test/**/*.ts", "scripts/**/*.ts"];
-
 export default isentinel(
 	{
 		name: "project/options",
@@ -39,18 +37,9 @@ export default isentinel(
 	},
 	{
 		name: "local/require-async-suffix",
-		files: REPO_TS_FILES,
+		files: ["src/**/*.ts", "test/**/*.ts", "scripts/**/*.ts"],
 		rules: {
 			"small-rules/require-async-suffix": "off",
-		},
-	},
-	{
-		name: "local/max-params",
-		files: REPO_TS_FILES,
-		rules: {
-			// Code written before the preset lowered the limit to 2 keeps the
-			// old limit of 4 until it moves to options objects.
-			"better-max-params/better-max-params": ["error", { func: 4 }],
 		},
 	},
 	{
