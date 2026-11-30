@@ -6,7 +6,6 @@ import {
 	GLOB_DTS,
 	GLOB_JSX,
 	GLOB_ROOT_EXCLUDE,
-	GLOB_SHARED_CONFIGS,
 	GLOB_SRC,
 	GLOB_SRC_EXT,
 	GLOB_TESTS,
@@ -79,7 +78,7 @@ export function oxlintDisables({
 			}),
 			...createOxlintConfigs({
 				name: "isentinel/disables/shared-configs",
-				files: [GLOB_SHARED_CONFIGS],
+				files: [`*.shared.${GLOB_SRC_EXT}`],
 				rules: {
 					"flawless/max-lines-per-function": "off",
 					"max-lines": "off",

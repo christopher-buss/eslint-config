@@ -4,7 +4,6 @@ import {
 	GLOB_DTS,
 	GLOB_JSX,
 	GLOB_ROOT_EXCLUDE,
-	GLOB_SHARED_CONFIGS,
 	GLOB_SRC,
 	GLOB_SRC_EXT,
 	GLOB_TESTS,
@@ -82,10 +81,9 @@ export function disables({
 			},
 		},
 		{
-			// Unpinned like `disables/root`: shared config modules sit next to
-			// the config that reads them, so the pattern stays relative to it.
+			// Unpinned like `disables/root`, so it matches top-level files only.
 			name: "isentinel/disables/shared-configs",
-			files: [GLOB_SHARED_CONFIGS],
+			files: [`*.shared.${GLOB_SRC_EXT}`],
 			rules: {
 				"flawless/max-lines-per-function": "off",
 				"max-lines": "off",
