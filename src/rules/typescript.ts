@@ -18,7 +18,7 @@ export function typescriptRules({ stylistic = true }: OptionsStylistic = {}): No
 		"no-empty-function": "off",
 		"no-loss-of-precision": "off",
 		"no-redeclare": "off",
-		"no-restricted-syntax": ["error", "[declare=true]"],
+		"no-restricted-syntax": ["error", "[declare=true]", "TSEnumDeclaration[const=true]"],
 		"no-shadow": "off",
 		"no-throw-literal": "off",
 		"no-unused-expressions": "off",

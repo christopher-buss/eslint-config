@@ -55,7 +55,8 @@ async function rootRulesFor(files: Array<string>, root?: Array<string>): Promise
 
 function rootOverrides<T extends { files: Array<string> }>(overrides: Array<T> = []): Array<T> {
 	return overrides.filter((override) => {
-		return override.files.some((glob) => glob === "./*" || glob.startsWith("./*."));
+		// Skip `disables/shared-configs`: it is not driven by `root`.
+		return override.files.some((glob) => glob === "./*" || /^\.\/\*\.(?!shared\.)/.test(glob));
 	});
 }
 

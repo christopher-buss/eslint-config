@@ -30,12 +30,17 @@ export function importsRules({ stylistic = true }: OptionsStylistic = {}): NonNu
  * Game-only import restrictions shared between the ESLint and oxlint
  * factories.
  *
+ * ESLint replaces rule options instead of merging them, so this repeats the
+ * TypeScript config's selectors.
+ *
  * @returns The rule map.
  */
 export function importsGameRules(): NonNullable<TypedFlatConfigItem["rules"]> {
 	return {
 		"no-restricted-syntax": [
 			"error",
+			"[declare=true]",
+			"TSEnumDeclaration[const=true]",
 			{
 				message: "Prefer named exports",
 				selector: "ExportDefaultDeclaration",

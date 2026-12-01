@@ -65,6 +65,16 @@ export function oxlintImports({
 			rules: { "import/no-unassigned-import": "error" } satisfies OxlintRules,
 		},
 		{
+			// Declaration files pull in type augmentations with bare imports.
+			name: "isentinel/imports/oxlint/unassigned/dts",
+			excludeFiles: [...GLOB_BIN, ...exclude],
+			files: [GLOB_DTS],
+			plugins: ["import"],
+			rules: {
+				"import/no-unassigned-import": ["error", { allow: ["vitest", "**/jest-extended"] }],
+			} satisfies OxlintRules,
+		},
+		{
 			name: "isentinel/imports/oxlint/default-export",
 			excludeFiles: [GLOB_DTS, ...GLOB_BUILD_CONFIGS, ...exclude],
 			files: [GLOB_SRC],

@@ -67,11 +67,21 @@ export function oxlintDisables({
 				files: GLOB_BUILD_CONFIGS,
 				rules: {
 					"antfu/no-top-level-await": "off",
+					"flawless/max-lines-per-function": "off",
+					"max-lines": "off",
 					"no-console": "off",
 					"roblox/no-null": "off",
 					"small-rules/require-async-suffix": "off",
 					"ts/explicit-function-return-type": "off",
 					"unicorn/no-null": "off",
+				},
+			}),
+			...createOxlintConfigs({
+				name: "isentinel/disables/shared-configs",
+				files: [`*.shared.${GLOB_SRC_EXT}`],
+				rules: {
+					"flawless/max-lines-per-function": "off",
+					"max-lines": "off",
 				},
 			}),
 			...createOxlintConfigs({
@@ -98,6 +108,7 @@ export function oxlintDisables({
 					"oxc/no-barrel-file": "off",
 					"roblox/no-namespace-merging": "off",
 					"small-rules/prefer-class-properties": "off",
+					"sonar/file-name-differ-from-class": "off",
 					"sonar/no-duplicate-string": "off",
 					"unused-imports/no-unused-vars": "off",
 				},
