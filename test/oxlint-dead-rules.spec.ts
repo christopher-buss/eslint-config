@@ -5,7 +5,6 @@ import { isentinel } from "../src/index.ts";
 
 const baseOptions = {
 	gitignore: false,
-	isAgent: false,
 	isInEditor: false,
 	pnpm: false,
 	spellCheck: false,

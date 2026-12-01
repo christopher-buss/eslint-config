@@ -14,7 +14,6 @@ async function buildConfigs(roblox: boolean): Promise<Array<TypedFlatConfigItem>
 	const composer = await isentinel({
 		name: "test/out-of-project-files",
 		gitignore: false,
-		isAgent: false,
 		isInEditor: false,
 		pnpm: false,
 		roblox,

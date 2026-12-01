@@ -107,7 +107,6 @@ async function compose(): Promise<LazySetup> {
 	const composer = await isentinel({
 		name: "test/lazy-plugin",
 		gitignore: false,
-		isAgent: false,
 		isInEditor: false,
 		oxlint: true,
 		pnpm: false,

@@ -27,7 +27,6 @@ async function prepare(): Promise<{ eslint: ESLint; projectDirectory: string }> 
 	const composer = await isentinel({
 		name: "test/ignores",
 		gitignore: false,
-		isAgent: false,
 		isInEditor: false,
 		pnpm: false,
 		spellCheck: false,

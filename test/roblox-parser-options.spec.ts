@@ -27,7 +27,6 @@ async function buildConfigs(typescript: TypescriptOptions): Promise<Array<TypedF
 	const composer = await isentinel({
 		name: "test/roblox-parser-options",
 		gitignore: false,
-		isAgent: false,
 		isInEditor: false,
 		pnpm: false,
 		roblox: { files: robloxFiles, filesTypeAware: robloxFiles },

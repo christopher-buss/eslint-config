@@ -1,11 +1,23 @@
 import crypto from "node:crypto";
 
-import {
-	isAgentAutofixDisabled,
-	isCi,
-	isInAgentSession,
-	isInEditorEnvironment,
-} from "../../utils.ts";
+import { isAgentAutofixDisabled, isCi, isInEditorEnvironment } from "../../utils.ts";
+
+/** The variable that overrides the preset's editor detection. */
+const EDITOR_ENV = "ESLINT_IN_EDITOR";
+
+/**
+ * Extra environment for every child that loads the config. The CLI is never
+ * the editor, so unless the user set `ESLINT_IN_EDITOR` it pins editor
+ * detection off: a run from an editor terminal then resolves the same config,
+ * and shares the same cache, as a hook run. A user value wins, and
+ * {@link resolveCacheKey} keys on it.
+ *
+ * @param environment - The parent process environment.
+ * @returns The variables to add to the child's environment.
+ */
+export function configChildEnvironment(environment: NodeJS.ProcessEnv): Record<string, string> {
+	return environment[EDITOR_ENV] === undefined ? { [EDITOR_ENV]: "false" } : {};
+}
 
 /** Length of the hex digest slice used to suffix cache and state files. */
 export const CACHE_KEY_LENGTH = 8;
@@ -14,8 +26,8 @@ export const CACHE_KEY_LENGTH = 8;
  * Environment variable a consumer sets to fold its own config branches into the
  * cache key. The env-derived key only sees the branches this preset owns, so a
  * consumer whose `eslint.config.*` varies on anything else — its own
- * `isInAgentSession()` check, a feature flag, an explicit `isAgent` /
- * `isInEditor` / `defaultSeverity` option — must name that branch here or its
+ * agent-detection check, a feature flag, an explicit `isInEditor` /
+ * `defaultSeverity` option — must name that branch here or its
  * variants will keep sharing (and overwriting) one cache.
  */
 const CACHE_KEY_OVERRIDE = "ISENTINEL_LINT_CACHE_KEY";
@@ -64,10 +76,15 @@ export interface RunContext {
  *
  * This exists because ESLint stores a `hashOfConfig` per cache entry: two runs
  * whose resolved configs differ by even one rule severity invalidate each
- * other's entries wholesale when they share a cache file. An agent run and a
- * human run alternating against one cache re-lint the whole project in both
- * directions, forever. Splitting the file by variant means nothing is
- * invalidated — the variants simply stop overwriting each other.
+ * other's entries wholesale when they share a cache file. Splitting the file by
+ * variant means nothing is invalidated — the variants simply stop overwriting
+ * each other.
+ *
+ * Editor and agent detection are not inputs: the CLI pins editor detection off
+ * in its children (see {@link configChildEnvironment}), and agent detection
+ * never changes the config, so a manual run, an agent run and a hook run all
+ * share one cache. Only an explicit `ESLINT_IN_EDITOR` that turns editor mode
+ * on gets its own variant.
  *
  * The key is derived from the environment rather than from the resolved config
  * because hashing the real config costs a full `eslint --print-config`
@@ -79,9 +96,8 @@ export interface RunContext {
  */
 export function resolveCacheKey(environment: NodeJS.ProcessEnv): string {
 	const parts = [
-		isInAgentSession(environment),
 		isAgentAutofixDisabled(environment),
-		isInEditorEnvironment(environment),
+		environment[EDITOR_ENV] !== undefined && isInEditorEnvironment(environment),
 		isCi(environment),
 		environment[CACHE_KEY_OVERRIDE] ?? "",
 	];

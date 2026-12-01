@@ -44,7 +44,7 @@ import type {
 	LintCliOptions,
 } from "../src/lint-cli/lib/cli/types.ts";
 import { CliError } from "../src/lint-cli/lib/cli/types.ts";
-import { resolveCacheKey } from "../src/lint-cli/lib/context.ts";
+import { configChildEnvironment, resolveCacheKey } from "../src/lint-cli/lib/context.ts";
 import type { RunContext } from "../src/lint-cli/lib/context.ts";
 import { execute, executeStaged } from "../src/lint-cli/lib/exec/execute.ts";
 import { formatCommandLine } from "../src/lint-cli/lib/exec/shell.ts";
@@ -283,11 +283,10 @@ describe("parseArguments", () => {
 	});
 
 	it("defaults --agents to the detected agent session", ({ expect }) => {
-		expect.assertions(3);
+		expect.assertions(2);
 
 		expect(parseArguments([], {}).agents).toBe(false);
 		expect(parseArguments([], { CLAUDECODE: "1" }).agents).toBe(true);
-		expect(parseArguments([], { CLAUDECODE: "1", GIT_HOOK: "1" }).agents).toBe(false);
 	});
 
 	it("lets --agents and --no-agents override the detection", ({ expect }) => {
@@ -569,13 +568,11 @@ describe("cache helpers", () => {
 	});
 
 	describe("resolveCacheKey", () => {
-		it("separates the agent, editor, CI, no-autofix and default variants", ({ expect }) => {
+		it("separates the CI, no-autofix and default variants", ({ expect }) => {
 			expect.assertions(1);
 
 			const keys = [
 				resolveCacheKey({}),
-				resolveCacheKey({ CLAUDECODE: "1" }),
-				resolveCacheKey({ VSCODE_PID: "1" }),
 				resolveCacheKey({ CI: "true" }),
 				resolveCacheKey({ ESLINT_AGENT_NO_AUTOFIX: "1" }),
 			];
@@ -585,13 +582,37 @@ describe("cache helpers", () => {
 			expect(unique.size).toBe(keys.length);
 		});
 
-		it("pins a git-hook run to the same variant as a plain run", ({ expect }) => {
-			expect.assertions(1);
+		it("shares one variant across agent, editor-terminal and plain runs", ({ expect }) => {
+			expect.assertions(2);
 
-			// `isInAgentSession` and `isInEditorEnvironment` both return false
-			// under GIT_HOOK, so a hook run shares the no-agent cache rather than
-			// opening a third one.
-			expect(resolveCacheKey({ CLAUDECODE: "1", GIT_HOOK: "1" })).toBe(resolveCacheKey({}));
+			// Agent detection never changes the config, and every child gets
+			// `ESLINT_IN_EDITOR=false`, so neither may split the cache.
+			expect(resolveCacheKey({ CLAUDECODE: "1" })).toBe(resolveCacheKey({}));
+			expect(resolveCacheKey({ VSCODE_PID: "1" })).toBe(resolveCacheKey({}));
+		});
+
+		it("keys on an explicit ESLINT_IN_EDITOR only when it turns editor mode on", ({
+			expect,
+		}) => {
+			expect.assertions(3);
+
+			expect(resolveCacheKey({ ESLINT_IN_EDITOR: "false" })).toBe(resolveCacheKey({}));
+			expect(resolveCacheKey({ ESLINT_IN_EDITOR: "true" })).not.toBe(resolveCacheKey({}));
+			expect(resolveCacheKey({ ESLINT_IN_EDITOR: "1" })).toBe(
+				resolveCacheKey({ ESLINT_IN_EDITOR: "true" }),
+			);
+		});
+	});
+
+	describe("configChildEnvironment", () => {
+		it("pins editor mode off unless the user set ESLINT_IN_EDITOR", ({ expect }) => {
+			expect.assertions(3);
+
+			expect(configChildEnvironment({})).toStrictEqual({ ESLINT_IN_EDITOR: "false" });
+			expect(configChildEnvironment({ VSCODE_PID: "1" })).toStrictEqual({
+				ESLINT_IN_EDITOR: "false",
+			});
+			expect(configChildEnvironment({ ESLINT_IN_EDITOR: "true" })).toStrictEqual({});
 		});
 
 		it("honours the ISENTINEL_LINT_CACHE_KEY escape hatch", ({ expect }) => {
@@ -943,7 +964,10 @@ describe("command composition", () => {
 			"4",
 			"src",
 		]);
-		expect(command.env).toStrictEqual({ ESLINT_TYPE_AWARE: "off", [HYBRID_STATUS_ENV]: "1" });
+		expect(command.env).toStrictEqual({
+			ESLINT_TYPE_AWARE: "off",
+			[HYBRID_STATUS_ENV]: "1",
+		});
 		expect(command.label).toBe("fast");
 	});
 
@@ -1471,7 +1495,7 @@ describe("applyPackageJsonBust", () => {
 		expect.assertions(4);
 
 		const directory = temporaryDirectory(onTestFinished);
-		const agentEnvironment = { CLAUDECODE: "1" };
+		const agentEnvironment = { ESLINT_AGENT_NO_AUTOFIX: "1" };
 		const agentKey = resolveCacheKey(agentEnvironment);
 		const agentRun = runContext(directory, { environment: agentEnvironment });
 		writePackageJson(directory, { exports: "./index.js" });
@@ -2820,10 +2844,16 @@ describe("full-pass env hygiene", () => {
 
 		expect(
 			composeEslintCommand(options(), baseContext({ typeAwareEnv: "off" })).env,
-		).toStrictEqual({ ESLINT_TYPE_AWARE: "off", [HYBRID_STATUS_ENV]: "1" });
+		).toStrictEqual({
+			ESLINT_TYPE_AWARE: "off",
+			[HYBRID_STATUS_ENV]: "1",
+		});
 		expect(
 			composeEslintCommand(options(), baseContext({ typeAwareEnv: "only" })).env,
-		).toStrictEqual({ ESLINT_TYPE_AWARE: "only", [HYBRID_STATUS_ENV]: "1" });
+		).toStrictEqual({
+			ESLINT_TYPE_AWARE: "only",
+			[HYBRID_STATUS_ENV]: "1",
+		});
 	});
 });
 

@@ -161,13 +161,18 @@ When adding rules, use the renamed prefixes.
 
 The config auto-detects editor environments and adjusts rules (e.g., downgrades
 unused import errors to warnings). Override with `ESLINT_IN_EDITOR=true|false`
-or `isInEditor` option.
+or `isInEditor` option. Outside the editor (CLI, hooks, CI, agents) the default
+severity is `error`, so warnings fail the run; an explicit `defaultSeverity`
+wins. CI and git hooks are never editor mode. `isentinel-lint` sets
+`ESLINT_IN_EDITOR=false` on its children unless the user set it, so every run it
+makes shares one config and one cache.
 
 ## Agent Sessions
 
-Agent detection (`isInAgentSession`) only promotes warnings to errors; it never
-withholds auto-fixes. Fix suppression is opt-in via `ESLINT_AGENT_NO_AUTOFIX=1`,
-for wrappers that fix without anyone reading the diff (edit hooks, fix-on-save).
+Agent detection (`isInAgentSession`) never changes the config; it only picks the
+`isentinel-lint --agents` output default. Fix suppression is opt-in via
+`ESLINT_AGENT_NO_AUTOFIX=1`, for wrappers that fix without anyone reading the
+diff (edit hooks, fix-on-save).
 
 ## Key Dependencies
 

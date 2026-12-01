@@ -273,7 +273,6 @@ function diffRule(
 
 const baseOptions = {
 	gitignore: false,
-	isAgent: false,
 	isInEditor: false,
 	spellCheck: false,
 } as const;

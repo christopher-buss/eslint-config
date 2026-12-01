@@ -49,6 +49,9 @@ const COMPOSED_RESTRICTED_IMPORTS = [
 	},
 ];
 
+/** The factories build outside the editor, so `warn` is promoted to `error`. */
+const PROMOTED_RESTRICTED_IMPORTS = ["error", COMPOSED_RESTRICTED_IMPORTS[1]];
+
 async function getReactTestingConfig(testing: boolean) {
 	const configs = await react({ stylistic: false, testing, typeAware: false });
 	const reactRuleConfig = configs.find((config) => config.name === "isentinel/react/rules");
@@ -235,7 +238,6 @@ describe("dom import restriction composition", () => {
 			name: "test/react-restrictions",
 			formatters: false,
 			gitignore: false,
-			isAgent: false,
 			isInEditor: false,
 			pnpm: false,
 			react: { testing: true },
@@ -261,10 +263,10 @@ describe("dom import restriction composition", () => {
 		});
 
 		expect(findRestrictedImports([...topLevel], options.name)).toStrictEqual(
-			COMPOSED_RESTRICTED_IMPORTS,
+			PROMOTED_RESTRICTED_IMPORTS,
 		);
 		expect(findRestrictedImports([...appended], "project/restrictions")).toStrictEqual(
-			COMPOSED_RESTRICTED_IMPORTS,
+			PROMOTED_RESTRICTED_IMPORTS,
 		);
 	});
 
@@ -275,7 +277,6 @@ describe("dom import restriction composition", () => {
 			name: "test/react-restrictions",
 			formatters: false,
 			gitignore: false,
-			isAgent: false,
 			isInEditor: false,
 			jsPlugins: false,
 			react: { testing: true },
@@ -294,6 +295,6 @@ describe("dom import restriction composition", () => {
 			spellCheck: false,
 		});
 
-		expect(getLastOxlintRestrictedImports(config)).toStrictEqual(COMPOSED_RESTRICTED_IMPORTS);
+		expect(getLastOxlintRestrictedImports(config)).toStrictEqual(PROMOTED_RESTRICTED_IMPORTS);
 	});
 });

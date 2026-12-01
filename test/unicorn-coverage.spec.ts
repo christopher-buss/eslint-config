@@ -103,7 +103,6 @@ async function buildConfig(
 	const composer = await isentinel({
 		name: "test/unicorn-coverage",
 		gitignore: false,
-		isAgent: false,
 		isInEditor: false,
 		pnpm: false,
 		roblox,
@@ -166,7 +165,6 @@ async function lintWithOxlint(variant: Variant): Promise<Array<string>> {
 	const config = oxlintIsentinel({
 		name: "test/unicorn-coverage",
 		gitignore: false,
-		isAgent: false,
 		isInEditor: false,
 		roblox: variant.roblox,
 		spellCheck: false,

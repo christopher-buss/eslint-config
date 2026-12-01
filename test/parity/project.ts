@@ -28,7 +28,6 @@ const OXFMT_CONFIG_FILE = "oxfmt.config.ts";
 const CONFIG_FILES = new Set(["eslint.config.ts", OXFMT_CONFIG_FILE, "oxlint.config.ts"]);
 
 const BASE_OPTIONS = `{
-	isAgent: false,
 	isInEditor: false,
 	pnpm: false,
 	spellCheck: false,

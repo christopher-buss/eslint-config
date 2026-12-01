@@ -54,7 +54,6 @@ async function createEslint(
 	const composer = await isentinel({
 		name: "test/ignores-type-aware",
 		gitignore: false,
-		isAgent: false,
 		isInEditor: false,
 		naming,
 		pnpm: false,

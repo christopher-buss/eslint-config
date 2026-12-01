@@ -15,6 +15,7 @@ import process from "node:process";
 import { Writable } from "node:stream";
 
 import type { ChildCommand, ToolLabel } from "../cli/types.ts";
+import { configChildEnvironment } from "../context.ts";
 import { HEAP_ENV } from "../plan/heap.ts";
 import type { ChildLease, RunBudget } from "./budget.ts";
 import { UNBUDGETED } from "./budget.ts";
@@ -446,7 +447,7 @@ async function runGroup(
 				// engine and never its arguments, however many files the child
 				// lints.
 				command: command.bin,
-				env: command.env,
+				env: { ...configChildEnvironment(process.env), ...command.env },
 				prefixColor: PREFIX_COLOR[command.label],
 			},
 		],
@@ -638,7 +639,7 @@ async function spawnChild(planned: ChildCommand, cwd: string, budget: RunBudget)
 			{ bin, command },
 			{
 				cwd,
-				env: { ...process.env, ...command.env },
+				env: { ...process.env, ...configChildEnvironment(process.env), ...command.env },
 				stdio: ["inherit", "inherit", watched ? "pipe" : "inherit"],
 			},
 		);

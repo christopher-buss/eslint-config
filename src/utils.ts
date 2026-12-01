@@ -391,15 +391,6 @@ export async function interopDefault<T>(dynamicImport: ModuleImport<T>): Promise
 	return resolved;
 }
 
-export function isInGitHooksOrLintStaged(environment: NodeJS.ProcessEnv = process.env): boolean {
-	return [
-		environment["GIT_HOOK"],
-		environment["GIT_PARAMS"],
-		environment["VSCODE_GIT_COMMAND"],
-		environment["npm_lifecycle_script"]?.startsWith("lint-staged"),
-	].some(Boolean);
-}
-
 /**
  * Agent probes, mirroring `unjs/std-env`'s `src/agents.ts` (@50dc652) so the
  * two stay diffable. An entry is either an environment variable that is truthy
@@ -450,9 +441,8 @@ export interface RootGlobs {
 /**
  * Whether the process runs inside an AI coding agent session.
  *
- * `AI_AGENT` forces detection on, matching std-env's explicit override. Git
- * hook and lint-staged runs are excluded even under an agent: those are
- * human-initiated commits whose output a person reads.
+ * `AI_AGENT` forces detection on, matching std-env's explicit override. Only
+ * picks the `isentinel-lint` output format; it never changes the config.
  *
  * Not a pure function of `environment` — the kiro check also consults
  * `process.stdout.isTTY` (see {@link environmentMatcher}).
@@ -461,10 +451,6 @@ export interface RootGlobs {
  * @returns Whether an agent session was detected.
  */
 export function isInAgentSession(environment: NodeJS.ProcessEnv = process.env): boolean {
-	if (isInGitHooksOrLintStaged(environment)) {
-		return false;
-	}
-
 	if (environment["AI_AGENT"] !== undefined && environment["AI_AGENT"] !== "") {
 		return true;
 	}
@@ -491,6 +477,13 @@ export function isAgentAutofixDisabled(environment: NodeJS.ProcessEnv = process.
 	return value === "true" || value === "1";
 }
 
+/**
+ * Whether the process runs inside an editor. `ESLINT_IN_EDITOR` overrides the
+ * detection; CI and git hooks are never the editor.
+ *
+ * @param environment - The environment variables to inspect.
+ * @returns Whether an editor was detected.
+ */
 export function isInEditorEnvironment(environment: NodeJS.ProcessEnv = process.env): boolean {
 	// Allow explicit override via environment variable
 	const explicitValue = environment["ESLINT_IN_EDITOR"];
@@ -498,7 +491,7 @@ export function isInEditorEnvironment(environment: NodeJS.ProcessEnv = process.e
 		return explicitValue === "true" || explicitValue === "1";
 	}
 
-	if (isCi(environment) || isInGitHooksOrLintStaged(environment)) {
+	if (isCi(environment) || isUnderGitHook(environment)) {
 		return false;
 	}
 
@@ -655,6 +648,32 @@ export function renamePluginInConfigs(
 
 		return clone;
 	});
+}
+
+/**
+ * Whether the process runs under git (a hook such as pre-commit) or a hook
+ * runner, rather than straight from a terminal or an editor.
+ *
+ * Only editor detection reads this. A commit from an editor's git panel runs
+ * its hook with the editor's variables (`VSCODE_PID`, ...) still set, and a
+ * hook that calls plain `eslint` must not get editor mode for it.
+ *
+ * Git exports `GIT_EXEC_PATH` to every process it spawns (hooks, aliases) and
+ * `GIT_INDEX_FILE` to the commit hooks; neither is set in a plain terminal.
+ * `GIT_PARAMS` (husky v4), `VSCODE_GIT_COMMAND` and a `lint-staged` npm script
+ * cover runners that do not go through a git child.
+ *
+ * @param environment - The environment variables to inspect.
+ * @returns Whether a git hook or hook runner was detected.
+ */
+function isUnderGitHook(environment: NodeJS.ProcessEnv): boolean {
+	return [
+		environment["GIT_EXEC_PATH"],
+		environment["GIT_INDEX_FILE"],
+		environment["GIT_PARAMS"],
+		environment["VSCODE_GIT_COMMAND"],
+		environment["npm_lifecycle_script"]?.startsWith("lint-staged"),
+	].some(Boolean);
 }
 
 /**

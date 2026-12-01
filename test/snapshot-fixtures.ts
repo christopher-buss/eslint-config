@@ -17,7 +17,6 @@ export interface SnapshotFixture {
 
 const base = {
 	gitignore: false,
-	isAgent: false,
 	isInEditor: false,
 	pnpm: false,
 } as const;

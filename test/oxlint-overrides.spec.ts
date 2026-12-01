@@ -19,7 +19,6 @@ const baseOptions = {
 	name: "test/overrides",
 	formatters: false,
 	gitignore: false,
-	isAgent: false,
 	isInEditor: false,
 	roblox: false,
 	spellCheck: false,

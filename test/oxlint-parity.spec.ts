@@ -108,7 +108,6 @@ function findOverReported(
 
 const baseOptions = {
 	gitignore: false,
-	isAgent: false,
 	isInEditor: false,
 	pnpm: false,
 } as const;
@@ -417,7 +416,6 @@ describe("oxlint options-level rules", () => {
 		const config = oxlintIsentinel({
 			name: "test/options-rules",
 			gitignore: false,
-			isAgent: false,
 			isInEditor: false,
 			rules: { "no-console": "off" },
 		});
@@ -434,7 +432,6 @@ describe("oxlint options-level rules", () => {
 			{
 				name: "test/options-rules",
 				gitignore: false,
-				isAgent: false,
 				isInEditor: false,
 				rules: { "no-console": "off" },
 			},
@@ -456,7 +453,6 @@ describe("oxlint options-level rules", () => {
 		const config = oxlintIsentinel({
 			name: "test/options-js-plugin",
 			gitignore: false,
-			isAgent: false,
 			isInEditor: false,
 			roblox: false,
 			rules: { "no-restricted-syntax": "off" },
@@ -477,7 +473,6 @@ describe("oxlint options-level rules", () => {
 		const config = oxlintIsentinel({
 			name: "test/options-unmapped-off",
 			gitignore: false,
-			isAgent: false,
 			isInEditor: false,
 			rules: { "react-x/no-nested-component-definitions": "off" },
 		});
@@ -499,7 +494,6 @@ describe("oxlint options-level rules", () => {
 		const config = oxlintIsentinel({
 			name: "test/options-native-fallback",
 			gitignore: false,
-			isAgent: false,
 			isInEditor: false,
 			rules: {
 				"no-inner-declarations": ["error", "functions", { blockScopedFunctions: "allow" }],
@@ -521,7 +515,6 @@ describe("oxlint options-level rules", () => {
 			{
 				name: "test/options-native-off",
 				gitignore: false,
-				isAgent: false,
 				isInEditor: false,
 				rules: { "jsx-a11y/alt-text": "off" },
 			},
@@ -539,7 +532,6 @@ describe("oxlint options-level rules", () => {
 		const config = oxlintIsentinel({
 			name: "test/options-native-off",
 			gitignore: false,
-			isAgent: false,
 			isInEditor: false,
 			rules: { "jsx-a11y/alt-text": "off" },
 		});
@@ -571,7 +563,6 @@ describe("oxlint linter options", () => {
 		const config = oxlintIsentinel({
 			name: "test/linter-options",
 			gitignore: false,
-			isAgent: false,
 			isInEditor: false,
 		});
 
@@ -584,7 +575,6 @@ describe("oxlint linter options", () => {
 		const config = oxlintIsentinel({
 			name: "test/linter-options",
 			gitignore: false,
-			isAgent: false,
 			isInEditor: false,
 			options: { maxWarnings: 10, typeAware: false },
 		});
@@ -602,7 +592,6 @@ describe("oxlint env and globals", () => {
 			env: { browser: true, node: false },
 			gitignore: false,
 			globals: { MyGlobal: "readonly" },
-			isAgent: false,
 			isInEditor: false,
 		});
 
@@ -617,7 +606,6 @@ describe("oxlint env and globals", () => {
 			name: "test/env-globals",
 			gitignore: false,
 			globals: { window: "off" },
-			isAgent: false,
 			isInEditor: false,
 		});
 

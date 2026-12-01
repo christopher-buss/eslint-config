@@ -46,7 +46,6 @@ describe("config snapshots", () => {
 		const packageConfigs = await isentinel({
 			name: "test/package-unicorn",
 			gitignore: false,
-			isAgent: false,
 			isInEditor: false,
 			pnpm: false,
 			roblox: false,
@@ -61,7 +60,6 @@ describe("config snapshots", () => {
 		const gameConfigs = await isentinel({
 			name: "test/game-unicorn",
 			gitignore: false,
-			isAgent: false,
 			isInEditor: false,
 			pnpm: false,
 			spellCheck: false,
@@ -79,7 +77,6 @@ describe("config snapshots", () => {
 			...(await isentinel({
 				name: "test/scoped-roblox",
 				gitignore: false,
-				isAgent: false,
 				isInEditor: false,
 				pnpm: false,
 				roblox: { files: ["src/**"] },
@@ -137,7 +134,6 @@ describe("config snapshots", () => {
 			...(await isentinel({
 				name: "test/default-roblox",
 				gitignore: false,
-				isAgent: false,
 				isInEditor: false,
 				pnpm: false,
 				spellCheck: false,
@@ -160,7 +156,6 @@ describe("config snapshots", () => {
 			...(await isentinel({
 				name: "test/naming-selectors",
 				gitignore: false,
-				isAgent: false,
 				isInEditor: false,
 				naming: { selectors: [variableSelector], selectorsTsx: [functionSelector] },
 				pnpm: false,

@@ -443,7 +443,6 @@ const commonFactoryOptions = {
 	e18e: { nodeMajor: GENERATOR_NODE_MAJOR },
 	eslintPlugin: true,
 	gitignore: false,
-	isAgent: false,
 	isInEditor: false,
 	jsdoc: { full: true },
 	pnpm: false,
