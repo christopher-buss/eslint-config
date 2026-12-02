@@ -4,10 +4,12 @@ import type { ParserOptions } from "@typescript-eslint/parser";
 import type { Linter } from "eslint";
 import { findUp, findUpSync } from "find-up-simple";
 import { getStaticJSONValue, parseJSON } from "jsonc-eslint-parser";
+import { randomUUID } from "node:crypto";
 import fs from "node:fs";
 import { createRequire } from "node:module";
 import path from "node:path";
 import process from "node:process";
+import { pathToFileURL } from "node:url";
 import { isMainThread } from "node:worker_threads";
 import type { FormatConfig, JsdocConfig } from "oxfmt";
 import { minVersion } from "semver";
@@ -980,10 +982,7 @@ export async function resolveOxfmtConfig(): Promise<ResolvedOxfmtConfig> {
 
 	let loaded: unknown;
 	try {
-		const { createJiti } = await import("jiti");
-		loaded = await createJiti(import.meta.url, { moduleCache: false }).import(config.path, {
-			default: true,
-		});
+		loaded = await importConfigModule(config.path);
 	} catch (err) {
 		throw loadError(config.path, err);
 	}
@@ -1167,6 +1166,19 @@ function overrideMatches(
 		? override["files"]
 		: [override["files"]];
 	return files.some((glob) => typeof glob === "string" && globMatchesExtension(glob, extensions));
+}
+
+async function importConfigModule(file: string): Promise<unknown> {
+	if (process.features.typescript === false) {
+		const { createJiti } = await import("jiti");
+		return createJiti(import.meta.url, { moduleCache: false }).import(file, { default: true });
+	}
+
+	// Source: oxfmt's own config loader (importJsConfig in oxfmt/dist/cli.js).
+	const url = pathToFileURL(file);
+	url.searchParams.set("load", randomUUID());
+	const module: unknown = await import(url.href);
+	return isRecord(module) && "default" in module ? module["default"] : module;
 }
 
 function loadError(configPath: string, error: unknown): Error {

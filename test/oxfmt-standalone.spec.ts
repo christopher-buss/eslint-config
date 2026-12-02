@@ -256,6 +256,42 @@ describe("oxfmt.config.ts loading", () => {
 		expect(formatOptions).not.toHaveProperty("ignorePatterns");
 	});
 
+	it.for([
+		{
+			changed: "oxfmt.config.ts",
+			files: { "oxfmt.config.ts": oxfmtConfigModule("{ printWidth: 101 }") },
+			next: oxfmtConfigModule("{ printWidth: 102 }"),
+		},
+		{
+			changed: ".prettierrc",
+			files: {
+				".prettierrc": '{ "printWidth": 101 }',
+				"oxfmt.config.ts": oxfmtConfigModule(""),
+			},
+			next: '{ "printWidth": 102 }',
+		},
+	])(
+		"reads the config again after $changed changes",
+		async ({ changed, files, next }, { expect, onTestFinished }) => {
+			expect.assertions(2);
+
+			const directory = useProject(onTestFinished, files);
+			async function printWidth(): Promise<unknown> {
+				const configs = await isentinel({ roblox: false, type: "package" });
+				const { rules } = configs.find(
+					(config) => config.name === "isentinel/flawless/rules",
+				)!;
+				return ruleOptions(rules, "flawless/arrow-return-style");
+			}
+
+			await expect(printWidth()).resolves.toMatchObject({ useOxfmt: { printWidth: 101 } });
+
+			fs.writeFileSync(path.join(directory, changed), next, "utf-8");
+
+			await expect(printWidth()).resolves.toMatchObject({ useOxfmt: { printWidth: 102 } });
+		},
+	);
+
 	it("fails clearly when the config cannot load", async ({ expect, onTestFinished }) => {
 		expect.assertions(2);
 
