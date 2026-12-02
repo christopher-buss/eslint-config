@@ -4,6 +4,7 @@ import type { ParserOptions } from "@typescript-eslint/parser";
 import type { Linter } from "eslint";
 import { findUp, findUpSync } from "find-up-simple";
 import { getStaticJSONValue, parseJSON } from "jsonc-eslint-parser";
+import { randomUUID } from "node:crypto";
 import fs from "node:fs";
 import { createRequire } from "node:module";
 import path from "node:path";
@@ -1174,9 +1175,8 @@ async function importConfigModule(file: string): Promise<unknown> {
 	}
 
 	// Source: oxfmt's own config loader (importJsConfig in oxfmt/dist/cli.js).
-	const { mtimeMs } = await fs.promises.stat(file);
 	const url = pathToFileURL(file);
-	url.searchParams.set("mtime", String(mtimeMs));
+	url.searchParams.set("load", randomUUID());
 	const module: unknown = await import(url.href);
 	return isRecord(module) && "default" in module ? module["default"] : module;
 }
