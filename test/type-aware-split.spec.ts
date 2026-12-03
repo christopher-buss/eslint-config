@@ -1,6 +1,7 @@
 import process from "node:process";
 import { describe, it } from "vitest";
 
+import { collectTypeAwareRules } from "../src/eslint/type-aware-split.ts";
 import { isRecord } from "../src/guards.ts";
 import { isentinel } from "../src/index.ts";
 import type { TypedFlatConfigItem } from "../src/index.ts";
@@ -248,6 +249,20 @@ function enablesProjectService(config: TypedFlatConfigItem): boolean {
 	return projectService !== undefined && projectService !== false;
 }
 
+/**
+ * The rules a config array enables for a file.
+ *
+ * @param configs - The resolved flat config items.
+ * @param filePath - The file path to resolve for.
+ * @returns The enabled rule names, sorted.
+ */
+function enabledRules(configs: Array<TypedFlatConfigItem>, filePath: string): Array<string> {
+	return [...effectiveEslintRules(configs, filePath)]
+		.filter(([, severity]) => severity === "enabled")
+		.map(([rule]) => rule)
+		.sort();
+}
+
 describe("type-aware split", () => {
 	describe.for(variants)("$name", (variant) => {
 		it("should partition effective severities exactly", async ({ expect }) => {
@@ -377,6 +392,72 @@ describe("type-aware split", () => {
 		);
 
 		expect(missing).toStrictEqual([]);
+	});
+
+	describe.for(variants)("$name markdown code blocks", (variant) => {
+		const codeBlocks = ["docs/guide.md/1_.ts", "docs/guide.md/2_.js"];
+
+		it("should enable no type-aware rule in the full config", async ({ expect }) => {
+			expect.assertions(1);
+
+			const { full } = await buildSplitConfigs(variant.options);
+			const typeAware = collectTypeAwareRules(full);
+
+			const problems = codeBlocks.flatMap((filePath) => {
+				return enabledRules(full, filePath)
+					.filter((rule) => typeAware.has(rule))
+					.map((rule) => `${filePath}: ${rule}`);
+			});
+
+			expect(problems).toStrictEqual([]);
+		});
+
+		it("should enable the fast pass rules in the full config", async ({ expect }) => {
+			expect.assertions(1);
+
+			const { fast, full } = await buildSplitConfigs(variant.options);
+
+			// The type-aware-only pass ignores Markdown files globally, so it
+			// lints no code block.
+			expect(codeBlocks.map((filePath) => enabledRules(full, filePath))).toStrictEqual(
+				codeBlocks.map((filePath) => enabledRules(fast, filePath)),
+			);
+		});
+
+		it("should enable the union of both passes for source files", async ({ expect }) => {
+			expect.assertions(1);
+
+			const { fast, full, slow } = await buildSplitConfigs(variant.options);
+			const union = variant.files.map((filePath) => {
+				return [
+					...new Set([...enabledRules(fast, filePath), ...enabledRules(slow, filePath)]),
+				].sort();
+			});
+
+			expect(variant.files.map((filePath) => enabledRules(full, filePath))).toStrictEqual(
+				union,
+			);
+		});
+	});
+
+	it("should disable consumer type-aware rules in markdown code blocks", async ({ expect }) => {
+		expect.assertions(2);
+
+		const plugin = {
+			rules: {
+				typed: { create: () => ({}), meta: { docs: { requiresTypeChecking: true } } },
+			},
+		};
+		const full = await isentinel(
+			{ name: "test/split-consumer", ...baseOptions },
+			{
+				plugins: { consumer: plugin },
+				rules: { "consumer/typed": "error" },
+			},
+		);
+
+		expect(enabledRules([...full], "src/index.ts")).toContain("consumer/typed");
+		expect(enabledRules([...full], "docs/guide.md/1_.ts")).not.toContain("consumer/typed");
 	});
 
 	it("should reject typeAware 'only' without type-aware linting", async ({ expect }) => {

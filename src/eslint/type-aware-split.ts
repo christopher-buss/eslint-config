@@ -1,5 +1,12 @@
 import { typeAwarePrefixes, typeAwareRuleIds } from "../generated/type-aware.ts";
-import { GLOB_ALL_JSON, GLOB_LUA, GLOB_MARKDOWN, GLOB_TOML, GLOB_YAML } from "../globs.ts";
+import {
+	GLOB_ALL_JSON,
+	GLOB_LUA,
+	GLOB_MARKDOWN,
+	GLOB_MARKDOWN_CODE,
+	GLOB_TOML,
+	GLOB_YAML,
+} from "../globs.ts";
 import { isRecord } from "../guards.ts";
 import { optionallyTypeAwareRules, typeAwareJsPluginRules } from "../oxlint/adapters.ts";
 import type { TypedFlatConfigItem } from "./types.ts";
@@ -144,6 +151,39 @@ export function applyTypeAwareSplit(
 		linterOptions: {
 			reportUnusedDisableDirectives: "off",
 		},
+	});
+}
+
+/**
+ * Turn off every type-aware rule in Markdown code blocks for the full (unsplit)
+ * config. Code blocks are virtual files with no type information, and neither
+ * split pass runs a type-aware rule on them, so this keeps the full config
+ * equal to the union of the two passes.
+ *
+ * @param configs - The resolved flat config items (mutated in place).
+ * @param extraTypeAwareRules - Additional rules to classify as type-aware (the
+ *   factory's `typeAwareRules` option).
+ */
+export function disableTypeAwareInMarkdownCode(
+	configs: Array<TypedFlatConfigItem>,
+	extraTypeAwareRules: Array<string> = [],
+): void {
+	const typeAwareRules = collectTypeAwareRules(configs);
+	const referenced = new Set(configs.flatMap((config) => Object.keys(config.rules ?? {})));
+	for (const rule of extraTypeAwareRules) {
+		if (referenced.has(rule)) {
+			typeAwareRules.add(rule);
+		}
+	}
+
+	if (typeAwareRules.size === 0) {
+		return;
+	}
+
+	configs.push({
+		name: "isentinel/markdown/disables/type-aware-code",
+		files: [GLOB_MARKDOWN_CODE],
+		rules: Object.fromEntries(Array.from(typeAwareRules, (rule) => [rule, "off"])),
 	});
 }
 

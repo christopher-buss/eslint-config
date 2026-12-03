@@ -76,7 +76,7 @@ import { packageJson } from "./configs/package-json.ts";
 import { spelling } from "./configs/spelling.ts";
 import type { OxlintHybridMode } from "./oxlint-drop.ts";
 import { defaultPluginRenaming } from "./plugin-renaming.ts";
-import { applyTypeAwareSplit } from "./type-aware-split.ts";
+import { applyTypeAwareSplit, disableTypeAwareInMarkdownCode } from "./type-aware-split.ts";
 import type { TypeAwareSplitMode } from "./type-aware-split.ts";
 import type {
 	Awaitable,
@@ -743,6 +743,10 @@ export async function isentinel(
 	if (typeAwareMode !== undefined) {
 		composer = composer.onResolved((resolved) => {
 			applyTypeAwareSplit(resolved, typeAwareMode, options.typeAwareRules);
+		});
+	} else if (enableMarkdown !== false) {
+		composer = composer.onResolved((resolved) => {
+			disableTypeAwareInMarkdownCode(resolved, options.typeAwareRules);
 		});
 	}
 
