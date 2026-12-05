@@ -580,6 +580,7 @@ export const jsPluginRuleNames: ReadonlySet<string> = new Set([
 	"node/prefer-promises/dns",
 	"node/prefer-promises/fs",
 	"node/process-exit-as-throw",
+	"node/require-child-process-timeout",
 	"node/shebang",
 	"nonblock-statement-body-position",
 	"object-curly-newline",

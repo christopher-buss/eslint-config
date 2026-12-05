@@ -79,8 +79,13 @@ Then run both linters:
 > drops them. Disabling `typeAware` in hybrid mode is on you. Likewise, when
 > ESLint and oxlint run from different working directories (per-package monorepo
 > linting), their two backend resolutions can disagree; keep the peer resolvable
-> from every lint cwd (or set `options.typeAware` explicitly) to avoid
-> double-reporting or one-sided coverage.
+> from every lint cwd to avoid double-reporting or one-sided coverage.
+>
+> Oxlint reads `options` only from the root config. A config whose
+> `configDirectory` is below the run directory is nested, so the factory omits
+> `options` there, unless oxlint runs with `-c` or `--config`, which makes the
+> given file the root. Setting `options` in a config below the workspace root
+> throws. See "Nested configs" in the README.
 
 ### How rules are split
 
