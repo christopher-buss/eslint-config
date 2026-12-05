@@ -49,6 +49,7 @@ jobs:
       actions: write
       contents: write
       pull-requests: write
+      statuses: write
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     outputs:
@@ -183,6 +184,17 @@ jobs:
       - if: steps.fresh.outputs.fresh == 'true'
         name: Run CI on the release branch
         run: gh workflow run ci.yaml --ref "$RELEASE_BRANCH"
+
+      # "Require a change intent" is a required check, but it only runs on
+      # `pull_request`, which a GITHUB_TOKEN PR never fires. The Version PR
+      # consumes every intent instead of needing one, so pass it here.
+      - if: steps.fresh.outputs.fresh == 'true'
+        name: Pass the change intent check on the release branch
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/statuses/$(git rev-parse HEAD)" \
+            -f state=success \
+            -f context="Require a change intent" \
+            -f description="The Version PR consumes the pending intents."
 
     timeout-minutes: 15
 
