@@ -1,8 +1,10 @@
 import { ESLint } from "eslint";
+import fsSync from "node:fs";
 import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
-import { describe, it } from "vitest";
+import process from "node:process";
+import { describe, it, vi } from "vitest";
 
 import { GLOB_EXCLUDE, isentinel } from "../src/index.ts";
 import type { IgnoresOption } from "../src/index.ts";
@@ -106,7 +108,7 @@ describe("ignores option", () => {
 	});
 
 	it("passes the preset's ESLint ignores to a function", async ({ expect }) => {
-		expect.assertions(2);
+		expect.assertions(3);
 
 		let received: Array<string> = [];
 		const result = await eslintIgnores((originals) => {
@@ -114,6 +116,7 @@ describe("ignores option", () => {
 			return [...originals.filter((pattern) => pattern !== "**/coverage"), "extra/**"];
 		});
 
+		expect(received).toContain("**/coverage");
 		expect(received).toStrictEqual([...GLOB_EXCLUDE]);
 		expect(result).toStrictEqual([
 			...GLOB_EXCLUDE.filter((pattern) => pattern !== "**/coverage"),
@@ -130,7 +133,7 @@ describe("ignores option", () => {
 	});
 
 	it("passes the preset's oxlint ignorePatterns to a function", ({ expect }) => {
-		expect.assertions(2);
+		expect.assertions(3);
 
 		let received: Array<string> = [];
 		const config = oxlintIsentinel({
@@ -141,10 +144,39 @@ describe("ignores option", () => {
 			},
 		});
 
+		expect(received).toContain("**/coverage");
 		expect(received).toStrictEqual([...GLOB_EXCLUDE]);
 		expect(config.ignorePatterns).toStrictEqual([
 			...GLOB_EXCLUDE.filter((pattern) => pattern !== "**/coverage"),
 			"extra/**",
 		]);
+	});
+
+	it("passes GLOB_EXCLUDE then the gitignore patterns to an oxlint function", ({
+		expect,
+		onTestFinished,
+	}) => {
+		expect.assertions(1);
+
+		const root = fsSync.mkdtempSync(path.join(os.tmpdir(), "isentinel-ignores-gitignore-"));
+		onTestFinished(() => {
+			vi.restoreAllMocks();
+			fsSync.rmSync(root, { force: true, recursive: true });
+		});
+		fsSync.mkdirSync(path.join(root, ".git"));
+		fsSync.writeFileSync(path.join(root, ".gitignore"), "*.log\n");
+		vi.spyOn(process, "cwd").mockReturnValue(root);
+
+		let received: Array<string> = [];
+		oxlintIsentinel({
+			...baseOptions,
+			gitignore: true,
+			ignores: (originals) => {
+				received = originals;
+				return originals;
+			},
+		});
+
+		expect(received).toStrictEqual([...GLOB_EXCLUDE, "*.log"]);
 	});
 });

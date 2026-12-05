@@ -13,8 +13,8 @@ import type { OxfmtConfig, OxfmtOverrideConfig } from "oxfmt";
 import { resolveFormattedLanguages, unformattedFilePatterns } from "../formatted-files.ts";
 import type { FormattedFilesOptions } from "../formatted-files.ts";
 import { GLOB_EXCLUDE, GLOB_JSON5, GLOB_MARKDOWN, GLOB_TOML, GLOB_YAML } from "../globs.ts";
-import { resolveIgnores } from "../ignores.ts";
-import type { IgnoresOption } from "../ignores.ts";
+import { resolveIgnores } from "../ignore-patterns.ts";
+import type { IgnoresOption } from "../ignore-patterns.ts";
 import { editorConfigOverrides, resolvePrettierSettings } from "../prettier-config.ts";
 import {
 	anchorOverrideGlobs,
@@ -26,7 +26,7 @@ import {
 	YAML_OXFMT_OPTIONS,
 } from "../rules/oxfmt.ts";
 
-export type { IgnoresOption } from "../ignores.ts";
+export type { IgnoresOption } from "../ignore-patterns.ts";
 export type { OxfmtConfig } from "oxfmt";
 
 /**

@@ -10,7 +10,7 @@ import type { DefaultsFor } from "type-fest";
 
 import { GLOB_EXCLUDE, GLOB_SRC } from "../globs.ts";
 import { isRecord } from "../guards.ts";
-import { resolveIgnores } from "../ignores.ts";
+import { resolveIgnores } from "../ignore-patterns.ts";
 import {
 	editorConfigOverrides,
 	resolvePrettierSettings,
