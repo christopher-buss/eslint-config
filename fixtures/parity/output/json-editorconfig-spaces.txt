@@ -41,9 +41,9 @@ indent_size = 2
 
 === sub/nested.json ===
 {
-	"nested": true,
-	"values": [1, 2, 3],
-	"more": { "a": "aaaaaaaaaaaaaaaaaaaa", "b": "bbbbbbbbbbbbbbbbbbbbbbbbb" }
+  "nested": true,
+  "values": [1, 2, 3],
+  "more": { "a": "aaaaaaaaaaaaaaaaaaaa", "b": "bbbbbbbbbbbbbbbbbbbbbbbbb" }
 }
 
 === ts.ts ===

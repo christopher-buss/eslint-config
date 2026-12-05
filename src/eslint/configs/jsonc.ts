@@ -123,7 +123,11 @@ export async function jsonc({
 			: layoutOverrides.map(({ excludeFiles, files: overrideFiles }, index) => {
 					return {
 						name: `isentinel/jsonc/oxfmt-override-${index}`,
-						files: overrideFiles,
+						files: files.flatMap((file) => {
+							return overrideFiles.map((glob) => {
+								return [glob, ...[file].flat()];
+							});
+						}),
 						ignores: excludeFiles,
 						rules: {
 							"jsonc/indent": "off",

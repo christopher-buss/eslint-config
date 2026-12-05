@@ -193,11 +193,11 @@ export function withOxfmtStyle(
 }
 
 /**
- * Turn the nearest `.editorconfig`'s sections into oxfmt overrides, the way
- * the `oxfmt/oxfmt` rule's config loader does: `[*]` is skipped (it feeds the
- * root options), and each other section becomes an override whose globs are
- * relative to `cwd`. A key set in the oxfmt config root wins over the
- * sections.
+ * Turn the nearest `.editorconfig`'s sections into ordered oxfmt overrides.
+ * Leading `[*]` sections feed the root options. Later `[*]` sections can
+ * override earlier file-specific sections. Globs are relative to `cwd` and
+ * patterns without a slash match at any depth. A key set in the oxfmt config
+ * root wins over the sections.
  *
  * @param options - The lookup options.
  * @param options.cwd - The config directory.
@@ -218,18 +218,23 @@ export function editorConfigOverrides({
 		}
 
 		const prefix = path.relative(cwd, directory).split(path.sep).join("/");
+		let hasOverrides = false;
 		return parseEditorConfig(contents).sections.flatMap(({ pattern, properties }) => {
 			const options = Object.fromEntries(
 				Object.entries(editorConfigToOxfmt(properties)).filter(
 					([key]) => !Object.hasOwn(root, key),
 				),
 			);
-			if (pattern === "*" || Object.keys(options).length === 0) {
+			if ((!hasOverrides && pattern === "*") || Object.keys(options).length === 0) {
 				return [];
 			}
 
+			hasOverrides = true;
+			const relativePattern = expandEditorConfigPattern(pattern);
 			const glob =
-				prefix === "" ? pattern : `${prefix}/${pattern.replace(LEADING_SLASH, "")}`;
+				prefix === ""
+					? relativePattern
+					: `${prefix}/${relativePattern.replace(LEADING_SLASH, "")}`;
 			return [{ files: [glob], options }];
 		});
 	}
@@ -453,6 +458,16 @@ function expandGlobToken(token: string): string {
 }
 
 /**
+ * Make EditorConfig's recursive matching explicit for patterns without a slash.
+ *
+ * @param pattern - The section pattern.
+ * @returns The pattern with an explicit recursive prefix where needed.
+ */
+function expandEditorConfigPattern(pattern: string): string {
+	return pattern.includes("/") ? pattern : `**/${pattern}`;
+}
+
+/**
  * Match an EditorConfig section pattern against a path relative to the
  * `.editorconfig` file. Supports the `*`, `**`, `?` and `{a,b}` constructs;
  * numeric ranges and character classes are rare enough in formatting sections
@@ -463,8 +478,7 @@ function expandGlobToken(token: string): string {
  * @returns Whether the section applies.
  */
 function matchesEditorConfigPattern(pattern: string, relativePath: string): boolean {
-	// A pattern without a slash applies at any depth.
-	const normalized = pattern.includes("/") ? pattern.replace(LEADING_SLASH, "") : `**/${pattern}`;
+	const normalized = expandEditorConfigPattern(pattern).replace(LEADING_SLASH, "");
 	const subject = relativePath.split(path.sep).join("/");
 
 	const source = normalized.replaceAll(GLOB_TOKEN, (token) => expandGlobToken(token));

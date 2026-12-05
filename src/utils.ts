@@ -17,6 +17,7 @@ import type { SetRequired, UndefinedOnPartial } from "type-fest";
 
 import type { TypeAwareSplitMode } from "./eslint/type-aware-split.ts";
 import type { OptionsConfig } from "./eslint/types.ts";
+import { expandBraces } from "./formatted-files.ts";
 import { GLOB_ROOT, GLOB_ROOT_EXCLUDE, GLOB_SRC_EXT } from "./globs.ts";
 import { isRecord, isStringArray } from "./guards.ts";
 import { editorConfigOverrides } from "./prettier-config.ts";
@@ -890,6 +891,27 @@ export function jsonLayoutOverrides(overrides: ReadonlyArray<unknown>): Array<Ov
 }
 
 /**
+ * The EditorConfig sections where oxfmt controls the quotes of JS/TS files.
+ *
+ * @param overrides - EditorConfig sections as oxfmt overrides.
+ * @param singleQuote - Whether the root formatter options use single quotes.
+ * @returns The scopes where the root quote rule can disagree with oxfmt.
+ */
+export function scriptQuoteOverrides(
+	overrides: ReadonlyArray<EditorConfigOverride>,
+	singleQuote: boolean,
+): Array<OverrideScope> {
+	return overrides
+		.filter((override) => {
+			return (
+				override.options["singleQuote"] === !singleQuote &&
+				overrideMatches(override, SCRIPT_EXTENSIONS)
+			);
+		})
+		.map(scopeOf);
+}
+
+/**
  * Warn, at most once per process, about factory options that do not reach
  * oxfmt when it runs on its own: it formats with `oxfmt.config.ts` alone.
  * Through `isentinel-lint` they do reach it, as oxfmt gets only the files
@@ -1180,7 +1202,12 @@ function overrideMatches(
 	const files: Array<unknown> = Array.isArray(override["files"])
 		? override["files"]
 		: [override["files"]];
-	return files.some((glob) => typeof glob === "string" && globMatchesExtension(glob, extensions));
+	return files.some((glob) => {
+		return (
+			typeof glob === "string" &&
+			expandBraces(glob).some((pattern) => globMatchesExtension(pattern, extensions))
+		);
+	});
 }
 
 async function importConfigModule(file: string): Promise<unknown> {
