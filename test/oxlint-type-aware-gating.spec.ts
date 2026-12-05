@@ -2,10 +2,10 @@ import { describe, it } from "vitest";
 
 import { dropOxlintCoveredRules } from "../src/eslint/oxlint-drop.ts";
 import type { TypedFlatConfigItem } from "../src/eslint/types.ts";
+import { typeAwareNativeOxlintRuleNames } from "../src/generated/oxlint-native.ts";
 import { GLOB_ROOT, GLOB_ROOT_EXCLUDE } from "../src/globs.ts";
 import { isentinel as oxlintIsentinel } from "../src/oxlint/index.ts";
 import type { OxlintConfig } from "../src/oxlint/index.ts";
-import { runsInTsgolint } from "../src/oxlint/routing.ts";
 import { anchorOxlintGlob } from "../src/oxlint/utils.ts";
 import { toSourceGlob } from "../src/utils.ts";
 import { effectiveOxlintRules, enabledOxlintRules } from "./oxlint-helpers.ts";
@@ -102,7 +102,7 @@ describe("oxlint root type-aware rules", () => {
 
 		const baseline = oxlintIsentinel(rootOptions);
 		const config = oxlintIsentinel({ ...rootOptions, typescript: { typeAwareRoot: false } });
-		const rootRules = [...enabledOxlintRules(baseline)].filter(runsInTsgolint);
+		const rootRules = enabledOxlintRules(baseline).intersection(typeAwareNativeOxlintRuleNames);
 		const rootOverride = config.overrides!.find(
 			({ rules = {} }) => rules[typeAwareRule] === "off",
 		);
@@ -113,13 +113,58 @@ describe("oxlint root type-aware rules", () => {
 			files: GLOB_ROOT.map(toSourceGlob).map(anchorOxlintGlob),
 		});
 		expect(rootOverride!.rules).toStrictEqual(
-			Object.fromEntries(rootRules.map((rule) => [rule, "off"])),
+			Object.fromEntries(Array.from(rootRules, (rule) => [rule, "off"])),
 		);
 		expect(rootFileRules.get(typeAwareRule)).toBe("off");
 		expect(rootFileRules.get("typescript/consistent-type-assertions")).toBe("enabled");
 		expect(
 			effectiveOxlintRules(config, "packages/example/src/index.ts").get(typeAwareRule),
 		).toBe("enabled");
+	});
+
+	it.for([
+		{ name: "scoped Roblox", roblox: { files: ["game/**/*.ts"] } },
+		{ name: "Roblox disabled", roblox: false as const },
+	])(
+		"should disable the extra non-Roblox tsgolint rules on root files with $name",
+		({ roblox }, { expect }) => {
+			expect.assertions(2);
+
+			const config = oxlintIsentinel({
+				...rootOptions,
+				roblox,
+				typescript: { typeAwareRoot: false },
+			});
+			const extraRules = [
+				"typescript/prefer-regexp-exec",
+				"typescript/prefer-string-starts-ends-with",
+				"typescript/related-getter-setter-pairs",
+				"typescript/require-array-sort-compare",
+			];
+			const rootFileRules = effectiveOxlintRules(config, rootFile);
+			const sourceFileRules = effectiveOxlintRules(config, "packages/example/src/index.ts");
+
+			expect(extraRules.map((rule) => rootFileRules.get(rule))).toStrictEqual(
+				extraRules.map(() => "off"),
+			);
+			expect(extraRules.map((rule) => sourceFileRules.get(rule))).toStrictEqual(
+				extraRules.map(() => "enabled"),
+			);
+		},
+	);
+
+	it("should skip the root override when type-aware linting is disabled", ({ expect }) => {
+		expect.assertions(1);
+
+		const options = {
+			...rootOptions,
+			options: { typeAware: false },
+			rules: { [typeAwareRule]: "error" },
+		} as const;
+		const baseline = oxlintIsentinel(options);
+		const config = oxlintIsentinel({ ...options, typescript: { typeAwareRoot: false } });
+
+		expect(config.overrides).toStrictEqual(baseline.overrides);
 	});
 
 	it("should respect custom root inclusions and exclusions", ({ expect }) => {
@@ -140,26 +185,41 @@ describe("oxlint root type-aware rules", () => {
 		expect(effectiveOxlintRules(config, rootFile).get(typeAwareRule)).toBe("enabled");
 	});
 
-	it("should let user rules re-enable type-aware linting on root files", ({ expect }) => {
+	it("should keep top-level type-aware rules disabled on root files", ({ expect }) => {
+		expect.assertions(2);
+
+		const rule = "typescript/no-floating-promises";
+		const config = oxlintIsentinel({
+			...rootOptions,
+			rules: { [rule]: ["error", { ignoreVoid: false }] },
+			typescript: { typeAwareRoot: false },
+		});
+
+		expect(effectiveOxlintRules(config, rootFile).get(rule)).toBe("off");
+		expect(effectiveOxlintRules(config, "packages/example/src/index.ts").get(rule)).toBe(
+			"enabled",
+		);
+	});
+
+	it("should let a user config re-enable type-aware linting on matching root files", ({
+		expect,
+	}) => {
 		expect.assertions(2);
 
 		const config = oxlintIsentinel(
 			{
 				...rootOptions,
-				rules: { [typeAwareRule]: "error" },
 				typescript: { typeAwareRoot: false },
 			},
 			{
 				name: "test/root-type-aware",
 				files: [rootFile],
-				rules: { "typescript/no-floating-promises": "error" },
+				rules: { [typeAwareRule]: "error" },
 			},
 		);
 
-		const rootFileRules = effectiveOxlintRules(config, rootFile);
-
-		expect(rootFileRules.get(typeAwareRule)).toBe("enabled");
-		expect(rootFileRules.get("typescript/no-floating-promises")).toBe("enabled");
+		expect(effectiveOxlintRules(config, rootFile).get(typeAwareRule)).toBe("enabled");
+		expect(effectiveOxlintRules(config, "vitest.config.ts").get(typeAwareRule)).toBe("off");
 	});
 });
 

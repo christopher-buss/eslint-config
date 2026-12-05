@@ -202,10 +202,14 @@ export interface OptionsTypeScriptTypeAwareRoot {
 	/**
 	 * Lint root files (the resolved `root` globs, by convention config files)
 	 * with type information. With `false`, the ESLint factory skips type-aware
-	 * configs for those files and avoids building their TypeScript programs.
+	 * configs (typescript, roblox, flawless, naming, react) for those files and
+	 * avoids building their TypeScript programs.
 	 * This can save time in monorepos where each project's root config files
-	 * form their own program. The oxlint factory disables the preset's tsgolint
-	 * rules for those files.
+	 * form their own program.
+	 *
+	 * When oxlint runs with type-aware linting enabled, the oxlint factory
+	 * disables tsgolint rules from the preset and top-level `rules` for those
+	 * files. User configs with `files` can turn rules back on.
 	 *
 	 * Files that `root` excludes (`GLOB_ROOT_EXCLUDE` and `!` patterns) stay
 	 * type aware.

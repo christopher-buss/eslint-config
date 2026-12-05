@@ -48,12 +48,14 @@ export default isentinel({
 ```
 
 > [!NOTE] In hybrid mode, give the oxlint factory the same structural and plugin
-> options you gave ESLint (`type`, `roblox`, `stylistic`, `root`, `react`,
-> `test`, ignores...). The react and jest families run in oxlint as jsPlugins
-> and vitest runs as native oxlint rules (bar two rules with no native port),
-> while ESLint keeps only their type-aware rules, so mirroring the options
-> avoids both coverage loss and double-linting. e18e is handled automatically
-> (both factories enable it for non-roblox projects).
+> options you gave ESLint (`type`, `roblox`, `stylistic`, `root`,
+> `typescript.typeAwareRoot`, `react`, `test`, ignores...). The react and jest
+> families run in oxlint as jsPlugins and vitest runs as native oxlint rules
+> (bar two rules with no native port), while ESLint keeps only their type-aware
+> rules, so mirroring the options avoids both coverage loss and double-linting.
+>
+> e18e is handled automatically (both factories enable it for non-roblox
+> projects).
 
 Then run both linters:
 
