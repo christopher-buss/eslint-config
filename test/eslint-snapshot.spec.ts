@@ -1,7 +1,7 @@
 import { describe, it } from "vitest";
 
-import { isentinel } from "../src/index.ts";
 import type { TypedFlatConfigItem } from "../src/index.ts";
+import { isentinel } from "../src/index.ts";
 import { serializeConfigs } from "./helpers.ts";
 import { snapshotFixtures } from "./snapshot-fixtures.ts";
 

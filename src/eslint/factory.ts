@@ -1,5 +1,5 @@
-import { FlatConfigComposer as FlatConfigComposerClass } from "eslint-flat-config-utils";
 import type { ResolvableFlatConfig } from "eslint-flat-config-utils";
+import { FlatConfigComposer as FlatConfigComposerClass } from "eslint-flat-config-utils";
 import { findUpSync } from "find-up-simple";
 
 import { resolveFormattedLanguages } from "../formatted-files.ts";
@@ -15,6 +15,7 @@ import {
 import { buildOxfmtOptions, migratePrettierOverrides } from "../rules/oxfmt.ts";
 import { mergeRestrictedDomImportRule } from "../rules/react.ts";
 import type { RuleOptions } from "../typegen.d.ts";
+import type { ResolvedOxfmtConfig } from "../utils.ts";
 import {
 	findWorkspaceRootSync,
 	getOverrides,
@@ -33,7 +34,6 @@ import {
 	warnScriptWidthOverrides,
 	warnStandaloneOptions,
 } from "../utils.ts";
-import type { ResolvedOxfmtConfig } from "../utils.ts";
 import {
 	comments,
 	disables,
@@ -76,8 +76,8 @@ import { packageJson } from "./configs/package-json.ts";
 import { spelling } from "./configs/spelling.ts";
 import type { OxlintHybridMode } from "./oxlint-drop.ts";
 import { defaultPluginRenaming } from "./plugin-renaming.ts";
-import { applyTypeAwareSplit } from "./type-aware-split.ts";
 import type { TypeAwareSplitMode } from "./type-aware-split.ts";
+import { applyTypeAwareSplit } from "./type-aware-split.ts";
 import type {
 	Awaitable,
 	ConfigNames,

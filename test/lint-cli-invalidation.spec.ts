@@ -9,8 +9,8 @@ import type { TestContext } from "vitest";
 import { describe, it } from "vitest";
 
 import { writeHybridStatus } from "../src/hybrid-status.ts";
-import { applyHashBust, CONFIG_DRIFT } from "../src/lint-cli/lib/cache/bust.ts";
 import type { BustOutcome } from "../src/lint-cli/lib/cache/bust.ts";
+import { applyHashBust, CONFIG_DRIFT } from "../src/lint-cli/lib/cache/bust.ts";
 import { computeConfigHash } from "../src/lint-cli/lib/cache/config-hash.ts";
 import {
 	ALL_CACHE_FILES,
@@ -20,8 +20,8 @@ import {
 import { normalizePath, openCache } from "../src/lint-cli/lib/cache/entries.ts";
 import { applyTypeAwareInvalidation } from "../src/lint-cli/lib/cache/invalidation.ts";
 import { parseArguments } from "../src/lint-cli/lib/cli/options.ts";
-import { resolveCacheKey } from "../src/lint-cli/lib/context.ts";
 import type { RunContext } from "../src/lint-cli/lib/context.ts";
+import { resolveCacheKey } from "../src/lint-cli/lib/context.ts";
 import type { CommandPlan } from "../src/lint-cli/lib/plan/compose.ts";
 import { plan } from "../src/lint-cli/lib/plan/plan.ts";
 import type { PassPlan } from "../src/lint-cli/lib/plan/sizing.ts";

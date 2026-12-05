@@ -17,8 +17,8 @@
  */
 import fs from "node:fs/promises";
 import process from "node:process";
-import { parsePnpmWorkspaceYaml } from "pnpm-workspace-yaml";
 import type { PnpmWorkspaceYaml } from "pnpm-workspace-yaml";
+import { parsePnpmWorkspaceYaml } from "pnpm-workspace-yaml";
 
 import { packageExtensions } from "../pnpm-plugin/extensions.mjs";
 import { isRecord } from "../src/guards.ts";

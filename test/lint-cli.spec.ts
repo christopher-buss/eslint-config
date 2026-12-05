@@ -11,6 +11,7 @@ import type { TestContext } from "vitest";
 import { describe, it, vi } from "vitest";
 
 import { isRecord } from "../src/guards.ts";
+import type { HybridStatus } from "../src/hybrid-status.ts";
 import {
 	HYBRID_STATUS_ENV,
 	hybridStatusPath,
@@ -18,9 +19,8 @@ import {
 	writeHybridStatus,
 	writeHybridStatusForCwd,
 } from "../src/hybrid-status.ts";
-import type { HybridStatus } from "../src/hybrid-status.ts";
-import { applyHashBust, PACKAGE_RESOLUTION } from "../src/lint-cli/lib/cache/bust.ts";
 import type { BustOutcome } from "../src/lint-cli/lib/cache/bust.ts";
+import { applyHashBust, PACKAGE_RESOLUTION } from "../src/lint-cli/lib/cache/bust.ts";
 import {
 	ALL_CACHE_FILES,
 	CACHE_FILE_DEFAULT,
@@ -44,12 +44,12 @@ import type {
 	LintCliOptions,
 } from "../src/lint-cli/lib/cli/types.ts";
 import { CliError } from "../src/lint-cli/lib/cli/types.ts";
-import { configChildEnvironment, resolveCacheKey } from "../src/lint-cli/lib/context.ts";
 import type { RunContext } from "../src/lint-cli/lib/context.ts";
+import { configChildEnvironment, resolveCacheKey } from "../src/lint-cli/lib/context.ts";
 import { execute, executeStaged } from "../src/lint-cli/lib/exec/execute.ts";
 import { formatCommandLine } from "../src/lint-cli/lib/exec/shell.ts";
-import { collectRepositoryFiles, oxlintTargets } from "../src/lint-cli/lib/files/collect.ts";
 import type { RepositoryFiles } from "../src/lint-cli/lib/files/collect.ts";
+import { collectRepositoryFiles, oxlintTargets } from "../src/lint-cli/lib/files/collect.ts";
 import { findWorkspaceRoot } from "../src/lint-cli/lib/files/workspace.ts";
 import {
 	HYBRID_UNKNOWN_WARNING,
@@ -66,16 +66,16 @@ import {
 	resolveWorkerLimits,
 	TYPED_MAX_WORKERS,
 } from "../src/lint-cli/lib/plan/concurrency.ts";
-import { collectFixTargets, planFixChild } from "../src/lint-cli/lib/plan/fix.ts";
 import type { FixInputs } from "../src/lint-cli/lib/plan/fix.ts";
+import { collectFixTargets, planFixChild } from "../src/lint-cli/lib/plan/fix.ts";
 import { resolveHeapBudget } from "../src/lint-cli/lib/plan/heap.ts";
+import type { PassDescriptor } from "../src/lint-cli/lib/plan/passes.ts";
 import {
 	FAST_PASS,
 	FULL_PASS,
 	maxWorkersFor,
 	TYPED_PASS,
 } from "../src/lint-cli/lib/plan/passes.ts";
-import type { PassDescriptor } from "../src/lint-cli/lib/plan/passes.ts";
 import { plan } from "../src/lint-cli/lib/plan/plan.ts";
 import type { PassPlan } from "../src/lint-cli/lib/plan/sizing.ts";
 import { runLint } from "../src/lint-cli/lib/run.ts";

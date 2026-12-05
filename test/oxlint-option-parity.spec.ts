@@ -1,13 +1,13 @@
 import { describe, it } from "vitest";
 
-import { isentinel } from "../src/index.ts";
 import type { TypedFlatConfigItem } from "../src/index.ts";
+import { isentinel } from "../src/index.ts";
+import type { OxlintConfig } from "../src/oxlint/index.ts";
 import {
 	isOxlintCovered,
 	isentinel as oxlintIsentinel,
 	translateRuleToOxlint,
 } from "../src/oxlint/index.ts";
-import type { OxlintConfig } from "../src/oxlint/index.ts";
 import { eslintConfigApplies, matchesPattern } from "./oxlint-helpers.ts";
 
 interface RuleEntry {

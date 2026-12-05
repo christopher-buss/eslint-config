@@ -1,8 +1,8 @@
 import { describe, it } from "vitest";
 
 import { isRecord } from "../src/guards.ts";
-import { isentinel } from "../src/index.ts";
 import type { TypedFlatConfigItem } from "../src/index.ts";
+import { isentinel } from "../src/index.ts";
 
 /**
  * Build the preset with type-aware linting on.

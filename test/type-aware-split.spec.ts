@@ -2,8 +2,8 @@ import process from "node:process";
 import { describe, it } from "vitest";
 
 import { isRecord } from "../src/guards.ts";
-import { isentinel } from "../src/index.ts";
 import type { TypedFlatConfigItem } from "../src/index.ts";
+import { isentinel } from "../src/index.ts";
 import type { Severity } from "./oxlint-helpers.ts";
 import { effectiveEslintRules } from "./oxlint-helpers.ts";
 

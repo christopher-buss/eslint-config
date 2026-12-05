@@ -1,7 +1,7 @@
 // cspell:words mtimes unparseable
 
-import { hybridStatusPath, readHybridStatus, writeHybridStatus } from "../../../hybrid-status.ts";
 import type { HybridStatus } from "../../../hybrid-status.ts";
+import { hybridStatusPath, readHybridStatus, writeHybridStatus } from "../../../hybrid-status.ts";
 import { configClosureFiles } from "../cache/config-hash.ts";
 import { maxMtimeMs } from "../cache/entries.ts";
 import type { RunContext } from "../context.ts";

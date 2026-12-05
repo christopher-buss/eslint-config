@@ -1,6 +1,6 @@
 import { GLOB_SRC } from "../../globs.ts";
-import { nodeRules } from "../../rules/node.ts";
 import type { NodeRuleOptions } from "../../rules/node.ts";
+import { nodeRules } from "../../rules/node.ts";
 import { ensurePackages, resolveNodeMajor } from "../../utils.ts";
 import { lazyPlugin } from "../lazy-plugin.ts";
 import type { OptionsFiles, TypedFlatConfigItem } from "../types.ts";

@@ -1,6 +1,6 @@
 import { GLOB_SRC } from "../../globs.ts";
-import { nodeRules } from "../../rules/node.ts";
 import type { NodeRuleOptions } from "../../rules/node.ts";
+import { nodeRules } from "../../rules/node.ts";
 import type { OptionsFiles } from "../../types.ts";
 import { resolveNodeMajor } from "../../utils.ts";
 import type { TypedOxlintConfigItem } from "../types.ts";

@@ -1,4 +1,5 @@
 import { GLOB_MARKDOWN_CODE, GLOB_SRC_EXTENSIONS } from "../globs.ts";
+import type { OxlintRoute } from "../oxlint/routing.ts";
 import {
 	isPresetRuleJsPlugin,
 	isPresetRuleOxlintCovered,
@@ -6,7 +7,6 @@ import {
 	routeTarget,
 	runsInTsgolint,
 } from "../oxlint/routing.ts";
-import type { OxlintRoute } from "../oxlint/routing.ts";
 import type { TypedFlatConfigItem } from "./types.ts";
 
 const HYBRID_FORMATTING_RULES = new Set(["oxfmt/oxfmt"]);

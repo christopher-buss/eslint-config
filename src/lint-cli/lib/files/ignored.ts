@@ -7,12 +7,12 @@ import process from "node:process";
 
 import { isRecord, isStringArray } from "../../../guards.ts";
 import { normalizePath } from "../cache/entries.ts";
-import { configChildEnvironment } from "../context.ts";
 import type { RunContext } from "../context.ts";
+import { configChildEnvironment } from "../context.ts";
 import { resolveIgnoredHelper } from "../exec/resolve.ts";
 import { readState, statePath, writeState } from "../state.ts";
-import { classifyIgnored } from "./ignored-predicate.ts";
 import type { IgnoredPayload, PredicateEntry } from "./ignored-predicate.ts";
+import { classifyIgnored } from "./ignored-predicate.ts";
 
 /** A target list split by whether ESLint would lint it. */
 interface Classification {

@@ -1,5 +1,5 @@
-import { spawnSync } from "node:child_process";
 import type { SpawnSyncReturns } from "node:child_process";
+import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -9,8 +9,8 @@ import type { TestContext } from "vitest";
 import { describe, it, vi } from "vitest";
 
 import { isSubdirectory } from "../src/anchors.ts";
-import { isentinel } from "../src/oxlint/index.ts";
 import type { OxlintConfig, OxlintFactoryOptions } from "../src/oxlint/index.ts";
+import { isentinel } from "../src/oxlint/index.ts";
 import { hasExplicitOxlintConfig } from "../src/oxlint/utils.ts";
 import { OXLINT_FIXTURES_TEMP, OXLINT_TIMEOUT, oxlintBinary } from "./oxlint-run.ts";
 
