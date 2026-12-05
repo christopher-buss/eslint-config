@@ -1,7 +1,7 @@
 import type { Linter } from "eslint";
 
 import { GLOB_MARKDOWN, GLOB_SRC, JSDOC_EXAMPLE_CONTAINER } from "../globs.ts";
-import { require } from "../utils.ts";
+import { loadModuleSync } from "../utils.ts";
 import type { TypedFlatConfigItem } from "./types.ts";
 
 const SEPARATOR = /[/\\]/u;
@@ -33,11 +33,10 @@ export function jsdocExamples(componentExtensions: ReadonlyArray<string>): Typed
 
 function loadProcessor(): Linter.Processor {
 	const { getJsdocProcessorPlugin } =
-		// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- ESLint's processor API is synchronous.
-		require("eslint-plugin-jsdoc") as typeof import("eslint-plugin-jsdoc");
-	const parser =
-		// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- Load the parser only for a source file with an example.
-		require("@typescript-eslint/parser") as typeof import("@typescript-eslint/parser");
+		loadModuleSync<typeof import("eslint-plugin-jsdoc")>("eslint-plugin-jsdoc");
+	const parser = loadModuleSync<typeof import("@typescript-eslint/parser")>(
+		"@typescript-eslint/parser",
+	);
 	const plugin = getJsdocProcessorPlugin({
 		// @ts-expect-error Upstream types omit the supported false option.
 		allowedLanguagesToProcess: false,

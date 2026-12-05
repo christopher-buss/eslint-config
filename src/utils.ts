@@ -38,6 +38,20 @@ type Parser = NonNullable<TypedFlatConfigItem["languageOptions"]>["parser"];
 export const require = createRequire(import.meta.url);
 
 /**
+ * Load a module synchronously, preserving its named and default exports.
+ *
+ * @template T - The type of the module's exports.
+ * @param specifier - The module to load.
+ * @returns The module's exports.
+ */
+// oxlint-disable-next-line typescript/no-unnecessary-type-parameters -- The caller supplies the type of the module's exports.
+export function loadModuleSync<T = unknown>(specifier: string): T {
+	const loaded: unknown = require(specifier);
+	// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- require() does not expose the type of the module's exports.
+	return loaded as T;
+}
+
+/**
  * Resolves the workspace root directory.
  *
  * The root is the directory containing `pnpm-workspace.yaml`. When no workspace
