@@ -14,6 +14,7 @@ import { isRecord } from "../src/guards.ts";
 import { isentinel } from "../src/index.ts";
 import { isentinelOxfmt } from "../src/oxfmt/index.ts";
 import { isentinel as oxlint } from "../src/oxlint/index.ts";
+import { effectiveOxlintRules } from "./oxlint-helpers.ts";
 
 const OXFMT_ENTRY = pathToFileURL(path.resolve(import.meta.dirname, "../src/oxfmt/index.ts")).href;
 
@@ -547,6 +548,82 @@ describe(".editorconfig sections", () => {
 
 		expect(ruleOptions(eslintRules, "oxfmt/oxfmt")).toMatchObject({ overrides: sections });
 		expect(ruleOptions(oxlintRules, "oxfmt/oxfmt")).toMatchObject({ overrides: sections });
+	});
+
+	it.for([
+		{
+			expected: '{\n    "first": 1,\n    "second": 2\n}\n',
+			file: "data.json",
+			rule: "jsonc/indent",
+			sections: [
+				"[*.json]",
+				"indent_style = space",
+				"indent_size = 2",
+				"[*]",
+				"indent_style = space",
+				"indent_size = 4",
+			],
+			source: '{\n"first":1,"second":2\n}\n',
+			title: "a later wildcard section wins over an earlier JSON section",
+		},
+		{
+			expected: '{\n  "first": 1,\n  "second": 2\n}\n',
+			file: "data.json",
+			rule: "jsonc/indent",
+			sections: ["[{data.json,other.json}]", "indent_style = space", "indent_size = 2"],
+			source: '{\n"first":1,"second":2\n}\n',
+			title: "JSON layout rules yield to brace alternatives with full filenames",
+		},
+		{
+			expected: "export const message = 'hello';\n",
+			file: "message.js",
+			rule: "style/quotes",
+			sections: ["[*.js]", "quote_type = single"],
+			source: 'export const message = "hello";\n',
+			title: "the JavaScript quote rule yields to a file-specific quote style",
+		},
+	])("$title", async ({ expected, file, rule, sections, source }, { expect, onTestFinished }) => {
+		expect.assertions(1);
+
+		const directory = useProject(onTestFinished, {
+			".editorconfig": ["root = true", ...sections].join("\n"),
+		});
+		const configs = await isentinel({ roblox: false, type: "package" });
+		const eslint = new ESLint({
+			cwd: directory,
+			fix: true,
+			overrideConfig: [...configs],
+			overrideConfigFile: true,
+		});
+		const results = await Promise.all(
+			[file, `sub/${file}`].map(async (filePath) => {
+				const [result] = await eslint.lintText(source, { filePath });
+				const config: unknown = await eslint.calculateConfigForFile(filePath);
+				return {
+					messages: result!.messages,
+					output: result!.output,
+					severity: severityOf(ruleEntry(config, "rules"), rule),
+				};
+			}),
+		);
+		const expectedResult = { messages: [], output: expected, severity: 0 };
+
+		expect(results).toStrictEqual([expectedResult, expectedResult]);
+	});
+
+	it("scopes Oxlint's quote disable to the files covered by the formatter override", ({
+		expect,
+		onTestFinished,
+	}) => {
+		expect.assertions(2);
+
+		useProject(onTestFinished, {
+			".editorconfig": "root = true\n[*.js]\nquote_type = single\n",
+		});
+		const config = oxlint({ name: "test/oxfmt-quotes", roblox: false, type: "package" });
+
+		expect(effectiveOxlintRules(config, "sub/message.js").get("style/quotes")).toBe("off");
+		expect(effectiveOxlintRules(config, "sub/message.ts").get("style/quotes")).toBe("enabled");
 	});
 
 	it("are named as the source of a JS/TS width warning in standalone mode", async ({

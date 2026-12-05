@@ -7,9 +7,9 @@ import { isRecord } from "../../guards.ts";
 import { EXTRA_FORMATTER_CONFLICTS } from "../../prettier-config.ts";
 import type { EditorConfigOverride } from "../../prettier-config.ts";
 import type { OptionsComponentExtensions, OptionsFiles, Rules } from "../../types.ts";
-import { renameRules } from "../../utils.ts";
+import { renameRules, scriptQuoteOverrides } from "../../utils.ts";
 import type { TypedOxlintConfigItem } from "../types.ts";
-import { resolveJsPluginSpecifier, splitOxlintRules } from "../utils.ts";
+import { createOxlintConfigs, resolveJsPluginSpecifier, splitOxlintRules } from "../utils.ts";
 
 const require = createRequire(import.meta.url);
 
@@ -148,8 +148,21 @@ export function oxlintOxfmt(
 		];
 	}
 
+	const quoteOverrides = scriptQuoteOverrides(
+		editorConfigOverrides,
+		oxfmtOptions["singleQuote"] === true,
+	);
 	return [
 		...createFragments("isentinel/oxfmt/javascript", jsFiles),
 		...createFragments("isentinel/oxfmt/typescript", tsFiles),
+		...quoteOverrides.flatMap(({ excludeFiles, files }, index) => {
+			return createOxlintConfigs({
+				name: `isentinel/oxfmt/quote-override-${index}`,
+				excludeFiles,
+				files,
+				keepUnmappedOff: true,
+				rules: { "style/quotes": "off" },
+			});
+		}),
 	];
 }

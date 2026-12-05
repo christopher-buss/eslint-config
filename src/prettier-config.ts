@@ -193,11 +193,11 @@ export function withOxfmtStyle(
 }
 
 /**
- * Turn the nearest `.editorconfig`'s sections into oxfmt overrides, the way
- * the `oxfmt/oxfmt` rule's config loader does: `[*]` is skipped (it feeds the
- * root options), and each other section becomes an override whose globs are
- * relative to `cwd`. Patterns without a slash match at any depth. A key set
- * in the oxfmt config root wins over the sections.
+ * Turn the nearest `.editorconfig`'s sections into ordered oxfmt overrides.
+ * Leading `[*]` sections feed the root options. Later `[*]` sections can
+ * override earlier file-specific sections. Globs are relative to `cwd` and
+ * patterns without a slash match at any depth. A key set in the oxfmt config
+ * root wins over the sections.
  *
  * @param options - The lookup options.
  * @param options.cwd - The config directory.
@@ -218,16 +218,18 @@ export function editorConfigOverrides({
 		}
 
 		const prefix = path.relative(cwd, directory).split(path.sep).join("/");
+		let hasOverrides = false;
 		return parseEditorConfig(contents).sections.flatMap(({ pattern, properties }) => {
 			const options = Object.fromEntries(
 				Object.entries(editorConfigToOxfmt(properties)).filter(
 					([key]) => !Object.hasOwn(root, key),
 				),
 			);
-			if (pattern === "*" || Object.keys(options).length === 0) {
+			if ((!hasOverrides && pattern === "*") || Object.keys(options).length === 0) {
 				return [];
 			}
 
+			hasOverrides = true;
 			const relativePattern = expandEditorConfigPattern(pattern);
 			const glob =
 				prefix === ""

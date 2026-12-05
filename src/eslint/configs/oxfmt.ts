@@ -2,7 +2,13 @@ import type { Options as PrettierOptions } from "prettier";
 import type { UndefinedOnPartial } from "type-fest";
 
 import { FORMATTED_FILES, resolveFormattedLanguages } from "../../formatted-files.ts";
-import { GLOB_JSDOC_EXAMPLE, GLOB_JSON5, GLOB_MARKDOWN } from "../../globs.ts";
+import {
+	GLOB_JSDOC_EXAMPLE,
+	GLOB_JSON5,
+	GLOB_MARKDOWN,
+	GLOB_MARKDOWN_CODE,
+	GLOB_SRC,
+} from "../../globs.ts";
 import { EXTRA_FORMATTER_CONFLICTS } from "../../prettier-config.ts";
 import type { EditorConfigOverride } from "../../prettier-config.ts";
 import {
@@ -13,7 +19,7 @@ import {
 	YAML_OXFMT_OPTIONS,
 } from "../../rules/oxfmt.ts";
 import type { OxfmtOptions } from "../../utils.ts";
-import { interopDefault, parserPlain, renameRules } from "../../utils.ts";
+import { interopDefault, parserPlain, renameRules, scriptQuoteOverrides } from "../../utils.ts";
 import { lazyPlugin } from "../lazy-plugin.ts";
 import { oxfmtCodeBlock } from "../oxfmt-code-block.ts";
 import { oxfmtSingleFix } from "../oxfmt-single-fix.ts";
@@ -182,6 +188,19 @@ export async function oxfmt(
 				...(enableOxlint ? {} : formatRule()),
 				"prefer-arrow-callback": "off",
 			},
+		});
+	}
+
+	const quoteOverrides = scriptQuoteOverrides(
+		editorConfigOverrides,
+		oxfmtOptions["singleQuote"] === true,
+	);
+	for (const [index, { excludeFiles, files }] of quoteOverrides.entries()) {
+		configs.push({
+			name: `isentinel/oxfmt/quote-override-${index}`,
+			files: files.map((glob) => [glob, GLOB_SRC]),
+			ignores: [...excludeFiles, GLOB_MARKDOWN_CODE, GLOB_JSDOC_EXAMPLE],
+			rules: { "style/quotes": "off" },
 		});
 	}
 
