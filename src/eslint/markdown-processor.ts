@@ -5,6 +5,7 @@ import type { Linter } from "eslint";
 const UNUSED_DIRECTIVE = /^Unused eslint-(?:disable|enable) directive/u;
 const DIRECTIVE_COMMENT = /^<!--\s*(?:eslint\b|global\s)/u;
 const SKIP_COMMENT = /^<!--\s*eslint-skip\s*-->/u;
+const QUOTED_RULE = /'([^']+)'/gu;
 const BOM = "\u{FEFF}";
 
 interface LineRange {
@@ -33,13 +34,15 @@ interface Pending {
  * every `<!-- eslint-* -->` comment but runs no JavaScript rules; a code-block
  * pass sees only the comments directly above its fence and runs no Markdown
  * rules. Left alone, either pass reports a directive the other one used as
- * unused, and `--fix` deletes it. A directive is unused only when no pass that
- * saw it used it, so:
+ * unused, and `--fix` deletes it. A rule in a directive is unused only when no
+ * pass that saw it used it, so for a comment attached to a code block, a report
+ * survives only if every rule it names is unused in both passes. When both
+ * passes report the same rules, one report is kept.
  *
- * - Code-block reports are dropped. The content pass saw the same comment, so
- *   it has already reported it if it did not use it.
- * - A content report for a comment attached to a code block survives only if
- *   that block reported it too.
+ * A pass that used none of a directive's rules reports the whole comment; one
+ * that used some reports each unused rule on its own, with a fix that removes
+ * just that rule. So a partly used directive keeps the per-rule reports, and
+ * their fixes never touch a rule either pass used.
  *
  * @param markdownPlugin - The (lazy) `@eslint/markdown` plugin.
  * @param name - The processor's `meta.name`.
@@ -66,24 +69,34 @@ export function markdownProcessor(
 			);
 			const contentMessages = messages[state.blockCount] ?? [];
 
-			const blockUnused = new Set<string>();
 			const kept: Array<Linter.LintMessage> = [];
-			for (const message of blockMessages) {
-				if (isUnusedDirective(message)) {
-					blockUnused.add(directiveKey(message));
-				} else {
-					kept.push(message);
-				}
+			const { attached } = state;
+			function isShared(message: Linter.LintMessage): boolean {
+				return isUnusedDirective(message) && isAttached(attached, message.line);
 			}
 
-			for (const message of contentMessages) {
-				if (
-					!isUnusedDirective(message) ||
-					!isAttached(state.attached, message.line) ||
-					blockUnused.has(directiveKey(message))
-				) {
-					kept.push(message);
+			const blockReports = blockMessages.filter(isShared);
+			const contentReports = contentMessages.filter(isShared);
+			kept.push(
+				...blockMessages.filter((message) => !isShared(message)),
+				...contentMessages.filter((message) => !isShared(message)),
+			);
+
+			const blockUnused = new Set(blockReports.flatMap(directiveKeys));
+			const contentUnused = new Set(contentReports.flatMap(directiveKeys));
+			const emitted = new Set<string>();
+			for (const message of [...contentReports, ...blockReports]) {
+				const keys = directiveKeys(message);
+				const id = keys.join("\n");
+				const isUnused = keys.every(
+					(key) => blockUnused.has(key) && contentUnused.has(key),
+				);
+				if (!isUnused || emitted.has(id)) {
+					continue;
 				}
+
+				emitted.add(id);
+				kept.push(message);
 			}
 
 			return kept;
@@ -104,8 +117,17 @@ function isUnusedDirective(message: Linter.LintMessage): boolean {
 	return message.ruleId === null && UNUSED_DIRECTIVE.test(message.message);
 }
 
-function directiveKey(message: Linter.LintMessage): string {
-	return `${message.line}\0${message.message}`;
+/**
+ * Keys each rule an unused-directive report names, so reports from different
+ * passes compare per rule. A report without a rule list covers every rule.
+ *
+ * @param message - An unused-directive report.
+ * @returns One key per named rule.
+ */
+function directiveKeys(message: Linter.LintMessage): Array<string> {
+	const kind = message.message.startsWith("Unused eslint-enable") ? "enable" : "disable";
+	const rules = Array.from(message.message.matchAll(QUOTED_RULE), ([, rule]) => rule);
+	return (rules.length > 0 ? rules : ["*"]).map((rule) => `${message.line}\0${kind}\0${rule}`);
 }
 
 function isAttached(ranges: ReadonlyArray<LineRange>, line: number): boolean {

@@ -127,4 +127,64 @@ describe("markdown directives across passes", () => {
 			"3:directive: Unused eslint-disable directive (no problems were reported from 'no-debugger').",
 		]);
 	});
+
+	it("reports a code directive inside the fence", async ({ expect }) => {
+		expect.assertions(1);
+
+		const { messages } = await lint(
+			markdown(
+				"# Title",
+				"",
+				"```ts",
+				"/* eslint-disable no-debugger -- Stale. */",
+				"export const answer = 42;",
+				"```",
+			),
+		);
+
+		expect(messages).toStrictEqual([
+			"4:directive: Unused eslint-disable directive (no problems were reported from 'no-debugger').",
+		]);
+	});
+
+	it("keeps a directive whose rules each pass uses in part", async ({ expect }) => {
+		expect.assertions(2);
+
+		const directive = "<!-- eslint-disable markdown/no-multiple-h1, no-debugger -->";
+		const source = markdown(
+			"# First",
+			"",
+			directive,
+			"",
+			"```ts",
+			"debugger;",
+			"```",
+			"",
+			"# Second",
+		);
+		const { messages, output } = await lint(source);
+
+		expect(messages).toStrictEqual([]);
+		expect(output).toContain(directive);
+	});
+
+	it("reports only the unused rule of a partly used directive", async ({ expect }) => {
+		expect.assertions(2);
+
+		const source = markdown(
+			"# Title",
+			"",
+			"<!-- eslint-disable markdown/no-multiple-h1, no-debugger -->",
+			"",
+			"```ts",
+			"debugger;",
+			"```",
+		);
+		const { messages, output } = await lint(source);
+
+		expect(messages).toStrictEqual([
+			"3:directive: Unused eslint-disable directive (no problems were reported from 'markdown/no-multiple-h1').",
+		]);
+		expect(output).toContain("<!-- eslint-disable no-debugger -->");
+	});
 });
