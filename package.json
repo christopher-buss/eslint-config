@@ -124,6 +124,7 @@
 		"globals": "catalog:prod",
 		"jiti": "catalog:prod",
 		"jsonc-eslint-parser": "catalog:prod",
+		"oxc-parser": "catalog:prod",
 		"oxfmt": "catalog:prod",
 		"oxlint-plugin-eslint": "catalog:prod",
 		"oxlint-plugin-oxlint-comments": "catalog:prod",
@@ -186,8 +187,8 @@
 		"eslint-plugin-react-naming-convention": "^5.10.0",
 		"eslint-plugin-react-x": "^5.10.0",
 		"eslint-plugin-testing-library": "^7.16.2",
-		"oxlint": ">=1.94.0",
-		"oxlint-tsgolint": ">=7.0.2007",
+		"oxlint": ">=1.96.0",
+		"oxlint-tsgolint": ">=7.0.2008",
 		"tsrs": ">=7.1.0-beta.tsrs2"
 	},
 	"peerDependenciesMeta": {

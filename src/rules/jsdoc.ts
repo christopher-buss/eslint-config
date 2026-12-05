@@ -65,6 +65,7 @@ export function jsdocRules({
 					],
 					"jsdoc/require-returns": ["warn", { exemptedBy: ["hidden"] }],
 					"jsdoc/require-template": "warn",
+					"jsdoc/require-template-description": "warn",
 				}
 			: {}),
 

@@ -63,6 +63,8 @@ export const staysInEslint: Readonly<Record<string, string>> = {
 		"Type-aware custom rule; oxlint jsPlugins have no type information",
 	"ts/no-shadow":
 		"Oxlint's native port does not check members of declare namespace / declare module blocks in .d.ts files (https://github.com/oxc-project/oxc/issues/27469)",
+	"ts/no-unsafe-class-instance-assignment":
+		"Enabling the rule in tsgolint 7.0.2009 causes false positives from no-unsafe-return (https://github.com/oxc-project/oxc/issues/30457)",
 	"type-aware jsPlugin rules":
 		"Rules whose meta.docs.requiresTypeChecking is true crash or silently no-op under oxlint's jsPlugin runtime (no type information): flawless/no-ignored-return, flawless/no-incompatible-assertion-types, sonar/no-redundant-optional, sonar/no-try-promise, sonar/prefer-immediate-return, unicorn/no-non-function-verb-prefix, eslint-plugin/no-property-in-node, jest/no-error-equal, jest/no-unnecessary-assertion, jest/unbound-method, jest/valid-expect-with-promise",
 	"unicorn/* (optionally type-aware)":
@@ -116,6 +118,8 @@ const KNOWN_INCOMPATIBLE_RULES: Readonly<Record<string, string>> = {
 	"style/jsx-function-call-newline": "Formatting-rule ownership remains with ESLint and oxfmt.",
 	"ts/no-shadow":
 		"Oxlint skips every member of a declare namespace or declare module in .d.ts files (https://github.com/oxc-project/oxc/issues/27469).",
+	"ts/no-unsafe-class-instance-assignment":
+		"Enabling the rule in tsgolint 7.0.2009 causes false positives from no-unsafe-return (https://github.com/oxc-project/oxc/issues/30457).",
 	"unicorn/no-missing-local-resource":
 		"The preset only enables this rule for Markdown virtual files, which Oxlint cannot lint.",
 	"unicorn/no-unsafe-string-replacement":

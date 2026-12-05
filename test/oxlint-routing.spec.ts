@@ -61,9 +61,9 @@ describe("generated Oxlint routing", () => {
 			kind: "js-plugin",
 			suppressedNativeName: "react/rules-of-hooks",
 		});
-		expect(resolveOxlintRule("vitest/valid-title")).toMatchObject({
+		expect(resolveOxlintRule("vitest/padding-around-all")).toMatchObject({
 			kind: "native",
-			oxlintName: "vitest/valid-title",
+			oxlintName: "vitest/padding-around-all",
 		});
 		expect(resolveOxlintRule("ts/no-unused-vars")).toMatchObject({
 			kind: "js-plugin",
@@ -73,7 +73,7 @@ describe("generated Oxlint routing", () => {
 		expect(translateRuleToOxlint("jest/unbound-method")).toBe("jest-js/unbound-method");
 	});
 
-	it.for(["ts/no-shadow", "vitest/prefer-each"])(
+	it.for(["ts/no-shadow", "ts/no-unsafe-class-instance-assignment", "vitest/prefer-each"])(
 		"keeps %s in ESLint while its native port misreports",
 		(rule, { expect }) => {
 			expect.assertions(1);

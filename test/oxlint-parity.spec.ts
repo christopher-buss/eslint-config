@@ -669,7 +669,7 @@ describe("oxlint jsdoc parity", () => {
 	// Variant coverage matters: the in-repo consumer uses neither jsdoc:full
 	// nor package mode, so this asymmetry only surfaced on a real project.
 	it("should enable the full jsdoc tier on both engines under jsdoc:full", async ({ expect }) => {
-		expect.assertions(5);
+		expect.assertions(6);
 
 		const { eslint, hybrid, oxlint } = await jsdocRuleSets({
 			...baseOptions,
@@ -683,10 +683,11 @@ describe("oxlint jsdoc parity", () => {
 		expect(hybrid).toStrictEqual(new Set());
 		expect(oxlint.has("jsdoc/require-returns")).toBe(true);
 		expect(oxlint.has("jsdoc-js/require-template")).toBe(true);
+		expect(oxlint.has("jsdoc/require-template-description")).toBe(true);
 	});
 
 	it("should omit the full jsdoc tier on both engines by default (game)", async ({ expect }) => {
-		expect.assertions(4);
+		expect.assertions(5);
 
 		const { eslint, oxlint } = await jsdocRuleSets({ ...baseOptions });
 
@@ -694,6 +695,7 @@ describe("oxlint jsdoc parity", () => {
 		expect(oxlint.has("jsdoc/require-param")).toBe(false);
 		expect(oxlint.has("jsdoc/require-returns")).toBe(false);
 		expect(oxlint.has("jsdoc-js/require-template")).toBe(false);
+		expect(oxlint.has("jsdoc/require-template-description")).toBe(false);
 	});
 });
 
