@@ -14,6 +14,10 @@ export function typescriptRules({ stylistic = true }: OptionsStylistic = {}): No
 	TypedFlatConfigItem["rules"]
 > {
 	return {
+		// Core dot-notation cannot see index signatures, so under
+		// `noPropertyAccessFromIndexSignature` it asks for access that tsc
+		// rejects (TS4111). Typed files get `ts/dot-notation` instead.
+		"dot-notation": "off",
 		"no-dupe-class-members": "off",
 		"no-empty-function": "off",
 		"no-loss-of-precision": "off",

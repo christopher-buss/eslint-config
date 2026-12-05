@@ -118,6 +118,29 @@ describe("typescript.ignoresTypeAware", () => {
 		expect(source.rules).toStrictEqual(expect.arrayContaining(TYPE_AWARE_RULES));
 	});
 
+	it("should not run core dot-notation on ignored TypeScript files", async ({
+		expect,
+		onTestFinished,
+	}) => {
+		expect.assertions(3);
+
+		const projectDirectory = await prepareProject(onTestFinished);
+		const eslint = await createEslint(projectDirectory, {
+			ignoresTypeAware: ["**/*.config.ts"],
+		});
+
+		const ignored = await resolveFile(
+			eslint,
+			path.join(projectDirectory, "src", "foo.config.ts"),
+		);
+		const source = await resolveFile(eslint, path.join(projectDirectory, "src", "foo.ts"));
+		const script = await resolveFile(eslint, path.join(projectDirectory, "src", "foo.js"));
+
+		expect(ignored.rules).not.toContain("dot-notation");
+		expect(source.rules).toContain("ts/dot-notation");
+		expect(script.rules).toContain("dot-notation");
+	});
+
 	it("should keep the default ignores after a user negation", async ({
 		expect,
 		onTestFinished,
