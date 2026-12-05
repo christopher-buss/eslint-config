@@ -158,9 +158,8 @@ keeps running in ESLint, notably:
   excluded manually. The jest family runs in oxlint via its real ESLint plugin
   as a jsPlugin under the `jest-js` prefix (oxlint reserves the native `jest`
   prefix; jest honors `settings.jest.globalPackage = @rbxts/jest-globals`); the
-  vitest family runs as native oxlint rules, except `vitest/padding-around-all`
-  and `vitest/prefer-vi-mocked` (no native port) which run via
-  `@vitest/eslint-plugin` as a jsPlugin.
+  vitest family uses native rules by default, with jsPlugin fallbacks via
+  `@vitest/eslint-plugin` for rules such as `vitest/prefer-vi-mocked`.
 - **Type-aware custom rules** — `roblox/*` type-aware rules,
   `sentinel/explicit-size-check`, `flawless/prefer-read-only-props`,
   `flawless/naming-convention` and `naming`; oxlint jsPlugins have no type

@@ -27,11 +27,10 @@ async function loadAndCollectDeadWarnings(
 
 	let messages: Array<string>;
 	try {
-		const composer = await isentinel(
+		await isentinel(
 			options as OptionsConfig & TypedFlatConfigItem & { namedConfigs?: false },
 			...userConfigs,
 		);
-		void [...composer];
 		messages = warn.mock.calls.map((call) => String(call[0]));
 	} finally {
 		warn.mockRestore();

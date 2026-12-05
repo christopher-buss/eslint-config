@@ -81,9 +81,9 @@ catalogs:
     eslint-plugin-react-naming-convention: 5.30.2
     eslint-plugin-react-x: 5.30.2
     eslint-plugin-testing-library: 7.16.2
-    oxlint: 1.94.0
-    oxlint-tsgolint: 7.0.2007
-    tsrs: 7.1.0-beta.tsrs2
+    oxlint: 1.96.0
+    oxlint-tsgolint: 7.0.2009
+    tsrs: 7.1.0-beta.tsrs9
   prod:
     "@antfu/install-pkg": 2.1.0
     "@clack/prompts": 1.9.0
@@ -94,7 +94,7 @@ catalogs:
     "@isentinel/dict-rbxts": latest
     "@isentinel/dict-roblox": latest
     "@isentinel/machine-budget": 0.2.1
-    "@oxlint/plugins": 1.94.0
+    "@oxlint/plugins": 1.96.0
     "@pobammer-ts/small-rules": 3.13.0
     "@stylistic/eslint-plugin": 6.0.1
     "@typescript-eslint/eslint-plugin": 8.73.0
@@ -130,8 +130,10 @@ catalogs:
     globals: 17.14.0
     jiti: 2.7.0
     jsonc-eslint-parser: 3.3.0
+    # Flawless uses this optional peer to check arrow-return fixes with oxfmt.
+    oxc-parser: 0.112.0
     oxfmt: 0.79.0
-    oxlint-plugin-eslint: 1.94.0
+    oxlint-plugin-eslint: 1.96.0
     oxlint-plugin-oxlint-comments: 0.1.0
     prettier: 3.10.1
     semver: 7.8.6

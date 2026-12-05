@@ -169,10 +169,10 @@ describe("oxlint overrides", () => {
 
 		const { warnings } = buildWithWarnings({
 			jsPlugins: false,
-			test: { vitest: { overrides: { "vitest/padding-around-all": "error" } } },
+			test: { vitest: { overrides: { "vitest/prefer-vi-mocked": "warn" } } },
 		});
 
-		expect(warnings.join("\n")).toContain("padding-around-all");
+		expect(warnings.join("\n")).toContain("prefer-vi-mocked");
 	});
 
 	it("should stay silent when the warning is turned off", ({ expect }) => {
