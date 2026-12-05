@@ -100,6 +100,11 @@ export type OxlintFactoryOptions = {
 	 * Unlike ESLint, oxlint has no per-override base path to set instead:
 	 * `basePath` is rejected outright by its schema, and the upstream
 	 * equivalent is unresolved (oxc-project/oxc#24276).
+	 *
+	 * It also decides how `options` is emitted. Oxlint rejects every `options`
+	 * key in a nested config, so a config whose directory is below the oxlint
+	 * run directory omits `options`. Its rules are still selected as for a root
+	 * config with the same inputs. Set this in every config of a workspace.
 	 */
 	configDirectory?: string;
 
@@ -126,6 +131,11 @@ export type OxlintFactoryOptions = {
 	 * `typeAware` defaults to `true` when `tsrs` or `oxlint-tsgolint` is
 	 * resolvable, so type-aware rules run without passing `--type-aware` on the
 	 * CLI. CLI flags take precedence over these values.
+	 *
+	 * Oxlint reads `options` only from the root config. Set it only in the
+	 * workspace-root config: when `configDirectory` is below the
+	 * workspace root (the `pnpm-workspace.yaml` folder), setting `options`
+	 * throws.
 	 */
 	options?: OxlintLinterOptions;
 
