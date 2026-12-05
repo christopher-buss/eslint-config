@@ -48,7 +48,7 @@ export default isentinel(
 		rules: {
 			// ESLint resolves formatters by file name, so this one cannot be
 			// renamed to match its default export.
-			"sonar/file-name-differ-from-class": "off",
+			"flawless/filename-match-default-export": "off",
 		},
 	},
 	{

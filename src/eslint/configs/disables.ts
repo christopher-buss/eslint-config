@@ -111,7 +111,6 @@ export function disables({
 				"no-restricted-syntax": "off",
 				"roblox/no-namespace-merging": "off",
 				"small-rules/prefer-class-properties": "off",
-				"sonar/file-name-differ-from-class": "off",
 				"sonar/no-duplicate-string": "off",
 				"unused-imports/no-unused-vars": "off",
 			},
@@ -150,9 +149,9 @@ export function disables({
 			files: [...root, `*.md/${GLOB_SRC}`],
 			ignores: rootExcludes,
 			rules: {
+				"flawless/filename-match-default-export": "off",
 				"import/no-default-export": "off",
 				"small-rules/require-async-suffix": "off",
-				"sonar/file-name-differ-from-class": "off",
 				"unicorn/filename-case": "off",
 				"unicorn/no-null": "off",
 			},

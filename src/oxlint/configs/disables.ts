@@ -108,7 +108,6 @@ export function oxlintDisables({
 					"oxc/no-barrel-file": "off",
 					"roblox/no-namespace-merging": "off",
 					"small-rules/prefer-class-properties": "off",
-					"sonar/file-name-differ-from-class": "off",
 					"sonar/no-duplicate-string": "off",
 					"unused-imports/no-unused-vars": "off",
 				},
@@ -157,9 +156,9 @@ export function oxlintDisables({
 				excludeFiles: rootExcludes,
 				files: [...root],
 				rules: {
+					"flawless/filename-match-default-export": "off",
 					"import/no-default-export": "off",
 					"small-rules/require-async-suffix": "off",
-					"sonar/file-name-differ-from-class": "off",
 					"unicorn/filename-case": "off",
 					"unicorn/no-null": "off",
 				},

@@ -1,7 +1,9 @@
+import { ESLint } from "eslint";
 import fs from "node:fs/promises";
 import path from "node:path";
 import { describe, it } from "vitest";
 
+import { isentinel } from "../src/index.ts";
 import { isentinel as oxlintIsentinel } from "../src/oxlint/index.ts";
 import {
 	OXLINT_FIXTURES_TEMP,
@@ -14,6 +16,69 @@ const PROJECT_ROOT = path.resolve(import.meta.dirname, "..");
 const FIXTURES_INPUT = path.resolve(PROJECT_ROOT, "fixtures", "input");
 
 describe("oxlint standalone fixtures", () => {
+	it(
+		"checks top-level default export names in both engines",
+		async ({ expect, onTestFinished }) => {
+			expect.assertions(2);
+
+			await fs.mkdir(OXLINT_FIXTURES_TEMP, { recursive: true });
+			const directory = await fs.mkdtemp(path.join(OXLINT_FIXTURES_TEMP, "filename-"));
+			onTestFinished(async () => {
+				await fs.rm(directory, { force: true, recursive: true });
+			});
+
+			await fs.mkdir(path.join(directory, "src"));
+			const fixtures = {
+				"foo.ts": "export default class Bar {}\n",
+				"src/ambient.d.ts":
+					'declare module "*.luau" { const content: string; export default content; }\n',
+				"src/declared.d.ts": "export default class Bar {}\n",
+				"src/foo.ts": "export default class Bar {}\n",
+			};
+			await Promise.all(
+				Object.entries(fixtures).map(async ([file, code]) => {
+					return fs.writeFile(path.join(directory, file), code);
+				}),
+			);
+
+			const options = {
+				name: "test/filename-match-default-export",
+				formatters: false,
+				gitignore: false,
+				isInEditor: false,
+				spellCheck: false,
+			} as const;
+			const oxlint = oxlintIsentinel({ ...options, options: { typeAware: false } });
+			await fs.writeFile(path.join(directory, ".oxlintrc.json"), JSON.stringify(oxlint));
+			const oxlintDiagnostics = runOxlint(directory, true).filter((message) => {
+				return message.endsWith(" flawless(filename-match-default-export)");
+			});
+
+			const eslintConfigs = await isentinel({ ...options, typescript: { typeAware: false } });
+			const eslint = new ESLint({
+				cwd: directory,
+				overrideConfig: [...eslintConfigs],
+				overrideConfigFile: true,
+			});
+			const eslintResults = await eslint.lintFiles(Object.keys(fixtures));
+			const eslintFiles = eslintResults
+				.filter((result) => {
+					return result.messages.some(
+						(message) => message.ruleId === "flawless/filename-match-default-export",
+					);
+				})
+				.map((result) => path.relative(directory, result.filePath).replaceAll("\\", "/"))
+				.sort();
+
+			expect(oxlintDiagnostics).toStrictEqual([
+				"src/declared.d.ts:1 flawless(filename-match-default-export)",
+				"src/foo.ts:1 flawless(filename-match-default-export)",
+			]);
+			expect(eslintFiles).toStrictEqual(["src/declared.d.ts", "src/foo.ts"]);
+		},
+		timeout,
+	);
+
 	it(
 		"should produce the expected diagnostics",
 		async ({ expect }) => {

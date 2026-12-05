@@ -1873,7 +1873,6 @@ exports[`oxlint config snapshots > minimal > should match the config snapshot 1`
         "sonar/bool-param-default": "error",
         "sonar/constructor-for-side-effects": "error",
         "sonar/destructuring-assignment-syntax": "error",
-        "sonar/file-name-differ-from-class": "error",
         "sonar/max-switch-cases": "error",
         "sonar/misplaced-loop-counter": "error",
         "sonar/no-collapsible-if": "error",
@@ -2574,6 +2573,7 @@ exports[`oxlint config snapshots > minimal > should match the config snapshot 1`
             "threshold": 15,
           },
         ],
+        "flawless/filename-match-default-export": "error",
         "flawless/no-export-default-arrow": "error",
         "flawless/no-floating-point-equality": "error",
       },
@@ -2792,7 +2792,6 @@ exports[`oxlint config snapshots > minimal > should match the config snapshot 1`
         "eslint-js/no-restricted-syntax": "off",
         "roblox/no-namespace-merging": "off",
         "small-rules/prefer-class-properties": "off",
-        "sonar/file-name-differ-from-class": "off",
         "sonar/no-duplicate-string": "off",
         "unused-imports/no-unused-vars": "off",
       },
@@ -2904,17 +2903,17 @@ exports[`oxlint config snapshots > minimal > should match the config snapshot 1`
       ],
       "jsPlugins": [
         {
+          "name": "flawless",
+          "specifier": "<pkg>:eslint-plugin-flawless",
+        },
+        {
           "name": "small-rules",
           "specifier": "<pkg>:@pobammer-ts/small-rules",
         },
-        {
-          "name": "sonar",
-          "specifier": "<pkg>:eslint-plugin-sonarjs",
-        },
       ],
       "rules": {
+        "flawless/filename-match-default-export": "off",
         "small-rules/require-async-suffix": "off",
-        "sonar/file-name-differ-from-class": "off",
       },
     },
     {
@@ -4920,7 +4919,6 @@ exports[`oxlint config snapshots > package > should match the config snapshot 1`
         "sonar/bool-param-default": "error",
         "sonar/constructor-for-side-effects": "error",
         "sonar/destructuring-assignment-syntax": "error",
-        "sonar/file-name-differ-from-class": "error",
         "sonar/max-switch-cases": "error",
         "sonar/misplaced-loop-counter": "error",
         "sonar/no-collapsible-if": "error",
@@ -6742,6 +6740,7 @@ exports[`oxlint config snapshots > package > should match the config snapshot 1`
             "threshold": 15,
           },
         ],
+        "flawless/filename-match-default-export": "error",
         "flawless/max-comment-length": [
           "error",
           {
@@ -7048,7 +7047,6 @@ exports[`oxlint config snapshots > package > should match the config snapshot 1`
         "eslint-js/no-restricted-syntax": "off",
         "roblox/no-namespace-merging": "off",
         "small-rules/prefer-class-properties": "off",
-        "sonar/file-name-differ-from-class": "off",
         "sonar/no-duplicate-string": "off",
         "unused-imports/no-unused-vars": "off",
       },
@@ -7160,17 +7158,17 @@ exports[`oxlint config snapshots > package > should match the config snapshot 1`
       ],
       "jsPlugins": [
         {
+          "name": "flawless",
+          "specifier": "<pkg>:eslint-plugin-flawless",
+        },
+        {
           "name": "small-rules",
           "specifier": "<pkg>:@pobammer-ts/small-rules",
         },
-        {
-          "name": "sonar",
-          "specifier": "<pkg>:eslint-plugin-sonarjs",
-        },
       ],
       "rules": {
+        "flawless/filename-match-default-export": "off",
         "small-rules/require-async-suffix": "off",
-        "sonar/file-name-differ-from-class": "off",
       },
     },
     {
@@ -9524,7 +9522,6 @@ exports[`oxlint config snapshots > roblox-game > should match the config snapsho
         "sonar/bool-param-default": "error",
         "sonar/constructor-for-side-effects": "error",
         "sonar/destructuring-assignment-syntax": "error",
-        "sonar/file-name-differ-from-class": "error",
         "sonar/max-switch-cases": "error",
         "sonar/misplaced-loop-counter": "error",
         "sonar/no-collapsible-if": "error",
@@ -10992,6 +10989,7 @@ exports[`oxlint config snapshots > roblox-game > should match the config snapsho
             "threshold": 15,
           },
         ],
+        "flawless/filename-match-default-export": "error",
         "flawless/max-lines-per-function": [
           "error",
           {
@@ -11284,7 +11282,6 @@ exports[`oxlint config snapshots > roblox-game > should match the config snapsho
         "eslint-js/no-restricted-syntax": "off",
         "roblox/no-namespace-merging": "off",
         "small-rules/prefer-class-properties": "off",
-        "sonar/file-name-differ-from-class": "off",
         "sonar/no-duplicate-string": "off",
         "unused-imports/no-unused-vars": "off",
       },
@@ -11396,17 +11393,17 @@ exports[`oxlint config snapshots > roblox-game > should match the config snapsho
       ],
       "jsPlugins": [
         {
+          "name": "flawless",
+          "specifier": "<pkg>:eslint-plugin-flawless",
+        },
+        {
           "name": "small-rules",
           "specifier": "<pkg>:@pobammer-ts/small-rules",
         },
-        {
-          "name": "sonar",
-          "specifier": "<pkg>:eslint-plugin-sonarjs",
-        },
       ],
       "rules": {
+        "flawless/filename-match-default-export": "off",
         "small-rules/require-async-suffix": "off",
-        "sonar/file-name-differ-from-class": "off",
       },
     },
     {
@@ -13763,7 +13760,6 @@ exports[`oxlint config snapshots > scoped-roblox > should match the config snaps
         "sonar/bool-param-default": "error",
         "sonar/constructor-for-side-effects": "error",
         "sonar/destructuring-assignment-syntax": "error",
-        "sonar/file-name-differ-from-class": "error",
         "sonar/max-switch-cases": "error",
         "sonar/misplaced-loop-counter": "error",
         "sonar/no-collapsible-if": "error",
@@ -16237,7 +16233,6 @@ exports[`oxlint config snapshots > scoped-roblox > should match the config snaps
         "sonar/bool-param-default": "error",
         "sonar/constructor-for-side-effects": "error",
         "sonar/destructuring-assignment-syntax": "error",
-        "sonar/file-name-differ-from-class": "error",
         "sonar/max-switch-cases": "error",
         "sonar/misplaced-loop-counter": "error",
         "sonar/no-collapsible-if": "error",
@@ -17800,6 +17795,7 @@ exports[`oxlint config snapshots > scoped-roblox > should match the config snaps
             "threshold": 15,
           },
         ],
+        "flawless/filename-match-default-export": "error",
         "flawless/max-comment-length": [
           "error",
           {
@@ -17860,6 +17856,7 @@ exports[`oxlint config snapshots > scoped-roblox > should match the config snaps
             "threshold": 15,
           },
         ],
+        "flawless/filename-match-default-export": "error",
         "flawless/max-comment-length": [
           "error",
           {
@@ -18166,7 +18163,6 @@ exports[`oxlint config snapshots > scoped-roblox > should match the config snaps
         "eslint-js/no-restricted-syntax": "off",
         "roblox/no-namespace-merging": "off",
         "small-rules/prefer-class-properties": "off",
-        "sonar/file-name-differ-from-class": "off",
         "sonar/no-duplicate-string": "off",
         "unused-imports/no-unused-vars": "off",
       },
@@ -18278,17 +18274,17 @@ exports[`oxlint config snapshots > scoped-roblox > should match the config snaps
       ],
       "jsPlugins": [
         {
+          "name": "flawless",
+          "specifier": "<pkg>:eslint-plugin-flawless",
+        },
+        {
           "name": "small-rules",
           "specifier": "<pkg>:@pobammer-ts/small-rules",
         },
-        {
-          "name": "sonar",
-          "specifier": "<pkg>:eslint-plugin-sonarjs",
-        },
       ],
       "rules": {
+        "flawless/filename-match-default-export": "off",
         "small-rules/require-async-suffix": "off",
-        "sonar/file-name-differ-from-class": "off",
       },
     },
     {
