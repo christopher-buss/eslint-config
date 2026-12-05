@@ -13,7 +13,11 @@ import type {
 	TypedFlatConfigItem,
 } from "../types.ts";
 
-export { MARKDOWN_PROCESSOR_NAME } from "../markdown-processor.ts";
+/**
+ * The plugin's own name for its processor, restated so it can be read without
+ * loading the plugin. `test/lazy-plugin.spec.ts` asserts the two match.
+ */
+export const MARKDOWN_PROCESSOR_NAME = "@eslint/markdown/markdown";
 
 export function markdown({
 	antiSlop = false,
@@ -41,7 +45,7 @@ export function markdown({
 			ignores: [GLOB_MARKDOWN_IN_MARKDOWN],
 			// Lints the code blocks and the Markdown file itself, and settles
 			// unused-directive reports across those passes.
-			processor: markdownProcessor(markdownPlugin),
+			processor: markdownProcessor(markdownPlugin, `${MARKDOWN_PROCESSOR_NAME}+content`),
 		},
 		{
 			name: "isentinel/markdown/parser",

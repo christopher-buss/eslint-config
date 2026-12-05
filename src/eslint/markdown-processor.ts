@@ -2,12 +2,6 @@ import type PluginMarkdown from "@eslint/markdown";
 
 import type { Linter } from "eslint";
 
-/**
- * The plugin's own name for its processor, restated so it can be read without
- * loading the plugin. `test/lazy-plugin.spec.ts` asserts the two match.
- */
-export const MARKDOWN_PROCESSOR_NAME = "@eslint/markdown/markdown";
-
 const UNUSED_DIRECTIVE = /^Unused eslint-(?:disable|enable) directive/u;
 const DIRECTIVE_COMMENT = /^<!--\s*(?:eslint\b|global\s)/u;
 const SKIP_COMMENT = /^<!--\s*eslint-skip\s*-->/u;
@@ -48,13 +42,17 @@ interface Pending {
  *   that block reported it too.
  *
  * @param markdownPlugin - The (lazy) `@eslint/markdown` plugin.
+ * @param name - The processor's `meta.name`.
  * @returns A processor for Markdown files.
  */
-export function markdownProcessor(markdownPlugin: typeof PluginMarkdown): Linter.Processor {
+export function markdownProcessor(
+	markdownPlugin: typeof PluginMarkdown,
+	name: string,
+): Linter.Processor {
 	const pending = new Map<string, Pending>();
 
 	return {
-		meta: { name: `${MARKDOWN_PROCESSOR_NAME}+content` },
+		meta: { name },
 		postprocess(messages, filename) {
 			const state = pending.get(filename);
 			pending.delete(filename);
