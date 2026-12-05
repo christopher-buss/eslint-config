@@ -995,6 +995,15 @@ is the directory to read `.prettierrc` and `.editorconfig` from (default
 `process.cwd()`). Pass `import.meta.dirname`, as the wizard does, so the result
 does not depend on where oxfmt runs.
 
+To remove a preset ignore pattern, pass `ignorePatterns` as a function. It gets
+the preset's patterns and returns the final list:
+
+```ts
+export default isentinelOxfmt({
+	ignorePatterns: (originals) => originals.filter((pattern) => pattern !== "**/coverage"),
+});
+```
+
 `isentinelOxfmt` takes `formatters` and `componentExts`, with the same meaning
 as in the factories, so oxfmt formats the same files the linter would. TOML is
 formatted with two-space indent; `formatters: { toml: false }` turns it off.

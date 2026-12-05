@@ -132,6 +132,32 @@ describe("isentinelOxfmt", () => {
 		});
 	});
 
+	it("passes the preset's ignore patterns to an ignorePatterns function", ({
+		expect,
+		onTestFinished,
+	}) => {
+		expect.assertions(2);
+
+		useProject(onTestFinished, {});
+		let received: Array<string> = [];
+		const config = isentinelOxfmt({
+			ignorePatterns: (originals) => {
+				received = originals;
+				return [
+					...originals.filter((pattern) => pattern !== "**/coverage"),
+					"**/.mise/locks/**",
+				];
+			},
+		});
+
+		expect(received).toStrictEqual([...unformattedFilePatterns(), ...GLOB_EXCLUDE]);
+		expect(config.ignorePatterns).toStrictEqual([
+			...unformattedFilePatterns(),
+			...GLOB_EXCLUDE.filter((pattern) => pattern !== "**/coverage"),
+			"**/.mise/locks/**",
+		]);
+	});
+
 	it("formats only the files ESLint mode formats", ({ expect }) => {
 		expect.assertions(5);
 
