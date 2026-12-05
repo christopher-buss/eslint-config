@@ -124,6 +124,7 @@
 		"globals": "catalog:prod",
 		"jiti": "catalog:prod",
 		"jsonc-eslint-parser": "catalog:prod",
+		"oxc-parser": "catalog:prod",
 		"oxfmt": "catalog:prod",
 		"oxlint-plugin-eslint": "catalog:prod",
 		"oxlint-plugin-oxlint-comments": "catalog:prod",
