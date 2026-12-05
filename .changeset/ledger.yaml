@@ -1,0 +1,5 @@
+"@isentinel/eslint-config@8.0.1":
+  dir: ""
+  intents:
+    - dependency-updates
+    - weak-socks-warn
