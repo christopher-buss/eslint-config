@@ -1,3 +1,4 @@
+import process from "node:process";
 import type {
 	DummyRuleMap,
 	ExternalPluginEntry,
@@ -8,6 +9,7 @@ import type {
 import { defineConfig } from "oxlint";
 import type { DefaultsFor } from "type-fest";
 
+import { isSubdirectory, workspaceRelativeDirectory } from "../anchors.ts";
 import { GLOB_EXCLUDE, GLOB_SRC } from "../globs.ts";
 import { isRecord } from "../guards.ts";
 import {
@@ -58,6 +60,7 @@ import { oxlintUnicorn } from "./configs/unicorn.ts";
 import { takeOverrideDiagnostics, warnDroppedOverrides } from "./override-diagnostics.ts";
 import type {
 	OxlintFactoryOptions,
+	OxlintLinterOptions,
 	OxlintPlugin,
 	OxlintSettings,
 	TypedOxlintConfigItem,
@@ -169,6 +172,15 @@ export function isentinel(
 	const needsComplementOverlay = enableRoblox && robloxScopedFiles !== undefined;
 
 	const typeAware = linterOptions?.typeAware ?? hasTypeAwareBackend();
+
+	const workspaceRoot = findWorkspaceRootSync();
+	const { configDirectory } = options;
+	assertOptionsInRootConfig(configDirectory, workspaceRoot, linterOptions);
+	// Oxlint rejects every `options` key in a nested config. A config below the
+	// run directory is nested, so it omits the key; rule selection above still
+	// uses `typeAware`, so its rules match a root config's.
+	const isNestedConfig =
+		configDirectory !== undefined && isSubdirectory(configDirectory, process.cwd());
 
 	let { defaultSeverity, isInEditor } = options;
 	isInEditor ??= isInEditorEnvironment();
@@ -431,10 +443,10 @@ export function isentinel(
 			: []),
 		oxlintComments({ prettierOptions: widthSettings, stylistic: stylisticOptions }),
 		oxlintDisables({
-			configDirectory: options.configDirectory,
+			configDirectory,
 			root: rootGlobs,
 			rootExcludes,
-			workspaceRoot: findWorkspaceRootSync(),
+			workspaceRoot,
 		}),
 	);
 
@@ -652,14 +664,42 @@ export function isentinel(
 		...(globals ? { globals } : {}),
 		ignorePatterns,
 		jsPlugins: [...jsPlugins.values()],
-		options: {
-			typeAware,
-			...linterOptions,
-		},
+		...(isNestedConfig ? {} : { options: { typeAware, ...linterOptions } }),
 		overrides,
 		plugins: [...globalPlugins],
 		settings: mergedSettings,
 	});
+}
+
+/**
+ * Throws when a package config sets `options`. Oxlint reads `options` only
+ * from the root config, so they must live in the workspace-root config.
+ *
+ * @param configDirectory - The directory of the config being built.
+ * @param workspaceRoot - The absolute workspace root.
+ * @param linterOptions - The `options` the caller passed.
+ * @throws {Error} When `configDirectory` is below the workspace root and
+ *   `options` is set.
+ */
+function assertOptionsInRootConfig(
+	configDirectory: string | undefined,
+	workspaceRoot: string,
+	linterOptions: OxlintLinterOptions | undefined,
+): void {
+	if (linterOptions === undefined || configDirectory === undefined) {
+		return;
+	}
+
+	const packageDirectory = workspaceRelativeDirectory(configDirectory, workspaceRoot);
+	if (packageDirectory === undefined) {
+		return;
+	}
+
+	throw new Error(
+		`isentinel(): \`options\` is set in the config in \`${packageDirectory}\`, ` +
+			"below the workspace root. Oxlint reads `options` only from the root config. " +
+			"Move `options` to the workspace-root config.",
+	);
 }
 
 /**

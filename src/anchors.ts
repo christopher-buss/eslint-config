@@ -35,6 +35,33 @@ export function hasAncestorDirectoryAnchor(pattern: string): boolean {
 }
 
 /**
+ * Whether a directory sits strictly inside another one.
+ *
+ * Pure path math, no file-system access. A sibling that shares a prefix
+ * (`pkg-b` against `pkg`) is not inside, and neither is a path on another
+ * drive, which `path.relative` returns as an absolute path.
+ *
+ * @param child - The absolute directory to test.
+ * @param parent - The absolute directory that may contain it.
+ * @param pathModule - The path implementation, for tests of the other
+ *   platform's rules.
+ * @returns Whether `child` is below `parent`, and not equal to it.
+ */
+export function isSubdirectory(
+	child: string,
+	parent: string,
+	pathModule: path.PlatformPath = path,
+): boolean {
+	const relative = pathModule.relative(parent, child);
+	if (relative === "" || pathModule.isAbsolute(relative)) {
+		return false;
+	}
+
+	const [firstSegment] = relative.split(pathModule.sep);
+	return firstSegment !== "..";
+}
+
+/**
  * Resolves a config directory to a workspace-root-relative path.
  *
  * Comparison has to happen in workspace-root-relative terms: matching against
@@ -50,12 +77,11 @@ export function workspaceRelativeDirectory(
 	configDirectory: string,
 	workspaceRoot: string,
 ): string | undefined {
-	const relative = path.relative(workspaceRoot, configDirectory);
-	if (relative === "" || relative.startsWith("..") || path.isAbsolute(relative)) {
+	if (!isSubdirectory(configDirectory, workspaceRoot)) {
 		return undefined;
 	}
 
-	return relative.split(path.sep).join("/");
+	return path.relative(workspaceRoot, configDirectory).split(path.sep).join("/");
 }
 
 /**

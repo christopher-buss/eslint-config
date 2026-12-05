@@ -963,6 +963,37 @@ pnpm i -D oxlint oxlint-tsgolint
 See [docs/oxlint.md](./docs/oxlint.md) for the per-rule mapping, what stays in
 ESLint and why, and migration notes.
 
+##### Nested configs
+
+In a pnpm workspace, a package can have its own `oxlint.config.ts`. Set
+`configDirectory: import.meta.dirname` in every config:
+
+```ts
+// oxlint.config.ts (workspace root)
+import { isentinel } from "@isentinel/eslint-config/oxlint";
+
+export default isentinel({
+	configDirectory: import.meta.dirname,
+	options: { maxWarnings: 0 },
+});
+```
+
+```ts
+// packages/ui/oxlint.config.ts
+import { isentinel } from "@isentinel/eslint-config/oxlint";
+
+export default isentinel({
+	configDirectory: import.meta.dirname,
+	react: true,
+});
+```
+
+Oxlint reads `options` only from the root config, so set `options` only in the
+workspace-root config. The factory throws when a config below the workspace root
+sets `options`. When oxlint runs inside a package, that package's config is the
+root: type-aware rules still run (the factory emits `typeAware` there), but the
+other options of the workspace-root config do not apply.
+
 #### Standalone oxfmt
 
 By default, oxfmt runs inside the linter as the `oxfmt/oxfmt` rule. To run it as
