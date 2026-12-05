@@ -130,6 +130,7 @@ export function markdown({
 			rules: {
 				"antfu/no-top-level-await": "off",
 				"antfu/top-level-function": "off",
+				"flawless/filename-match-default-export": "off",
 				"import/newline-after-import": "off",
 				"jsdoc/convert-to-jsdoc-comments": "off",
 				"no-alert": "off",
@@ -143,7 +144,6 @@ export function markdown({
 				"no-unused-labels": "off",
 				"no-unused-vars": "off",
 				"node/prefer-global/process": "off",
-				"sonar/file-name-differ-from-class": "off",
 				"sonar/no-dead-store": "off",
 				"sonar/no-unused-collection": "off",
 				"strict": "off",

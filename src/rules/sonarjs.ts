@@ -15,7 +15,7 @@ export function sonarjsRules({
 		"sonar/constructor-for-side-effects": "error",
 		"sonar/destructuring-assignment-syntax": "error",
 		"sonar/elseif-without-else": "off",
-		"sonar/file-name-differ-from-class": "error",
+		"sonar/file-name-differ-from-class": "off",
 		"sonar/fixme-tag": isInEditor ? "warn" : "off",
 		"sonar/max-switch-cases": "error",
 		"sonar/misplaced-loop-counter": "error",

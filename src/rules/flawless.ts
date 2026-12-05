@@ -64,6 +64,7 @@ export function flawlessRules({
 > {
 	return {
 		"flawless/cognitive-complexity": ["warn", { threshold: 15 }],
+		"flawless/filename-match-default-export": "error",
 		"flawless/no-export-default-arrow": "error",
 		"flawless/no-floating-point-equality": "error",
 
