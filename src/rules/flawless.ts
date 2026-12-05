@@ -131,7 +131,6 @@ function antiSlopRules({
 }: OptionsHasRoblox): NonNullable<TypedFlatConfigItem["rules"]> {
 	return {
 		...maxCommentLengthRules(),
-		"flawless/no-conditional-empty-object-spread": "error",
 		"flawless/no-em-dash": "error",
 		"flawless/no-known-value-widening": "error",
 		"flawless/no-object-parameters": "error",
@@ -183,6 +182,7 @@ function antiSlopTypeAwareRules({
 	roblox = true,
 }: OptionsHasRoblox): NonNullable<TypedFlatConfigItem["rules"]> {
 	return {
+		"flawless/no-conditional-empty-object-spread": "error",
 		"flawless/no-materialized-filter-map": ["error", { iteratorHelpers: !roblox }],
 		"flawless/no-unknown-returns": "error",
 

@@ -839,6 +839,9 @@ export default isentinel({
 });
 ```
 
+The preset checks conditional empty-object spreads through ESLint on TypeScript
+files with type information.
+
 #### Naming Conventions
 
 Enable the opinionated `flawless/naming-convention` rules with `naming: true`,
