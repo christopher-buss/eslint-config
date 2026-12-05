@@ -1,0 +1,89 @@
+# Fails a PR that changes a shipped file without recording a change intent
+# under .changeset/. PRs that touch nothing shipped (docs, CI, tests, scripts)
+# pass without one. For a deliberately non-releasing change, record a decline:
+# `pnpm change --bump none @isentinel/eslint-config`.
+#
+# Renovate PRs are exempt: the release workflow records one intent for every
+# published dependency that moved since the last release
+# (scripts/dependency-intent.ts). The Version PR is exempt because it consumes
+# every pending intent.
+
+name: Changeset Check
+
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  changeset:
+    name: Require a change intent
+    if: >-
+      github.event.pull_request.user.login != 'renovate[bot]' &&
+      !startsWith(github.head_ref, 'changeset-release/')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      # The checkout is the PR's merge commit, so its first parent is the base
+      # this PR is tested against.
+      - name: Verify a change intent is present
+        run: |
+          set -euo pipefail
+          base=$(git rev-parse HEAD^1)
+
+          if git diff --name-only "$base" HEAD | grep -qxF "$RESERVED"; then
+            echo "::error::$RESERVED is reserved for the release workflow;" \
+              "record the intent under another name."
+            exit 1
+          fi
+
+          shipped=$(
+            git diff --name-only "$base" HEAD \
+              | grep -E "$SHIPPED" \
+              | grep -vE "$NOT_SHIPPED" || true
+          )
+          if [ -z "$shipped" ]; then
+            echo "No shipped file changed; no change intent needed."
+            exit 0
+          fi
+
+          # Only the intents this PR adds or modifies count. Intents already on
+          # main belong to earlier PRs.
+          mapfile -t intents < <(
+            git diff --name-only --diff-filter=AM "$base" HEAD -- .changeset \
+              | grep -E '^\.changeset/[^/]+\.md$' \
+              | grep -vxF '.changeset/README.md' || true
+          )
+          for intent in "${intents[@]}"; do
+            # Package names live in the frontmatter. `sed` stops at its closing
+            # `---`, so a body line cannot satisfy the gate. The two packages
+            # form one fixed group, so an intent for either releases both.
+            if sed -n '2,/^---$/p' "$intent" | grep -qE "$PACKAGES"; then
+              echo "Covered by $intent."
+              exit 0
+            fi
+          done
+
+          echo "::error::Shipped files changed with no change intent."
+          echo "$shipped"
+          echo "Record one with 'pnpm change', or decline a release with" \
+            "'pnpm change --bump none @isentinel/eslint-config'."
+          exit 1
+        env:
+          NOT_SHIPPED: '\.(spec|test)(-d)?\.ts$'
+          PACKAGES: '^"?@isentinel/(eslint-config|pnpm-plugin-eslint-config)"?:'
+          RESERVED: .changeset/dependency-updates.md
+          # bin/, src/, tsdown.config.ts, either manifest and the plugin's .mjs.
+          SHIPPED: >-
+            ^(bin/|src/|tsdown\.config\.ts$|(pnpm-plugin/)?package\.json$|pnpm-plugin/[^/]+\.mjs$)
+    timeout-minutes: 10
