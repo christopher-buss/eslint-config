@@ -130,7 +130,7 @@ catalogs:
     jiti: 2.7.0
     jsonc-eslint-parser: 3.3.2
     # Flawless uses this optional peer to check arrow-return fixes with oxfmt.
-    oxc-parser: 0.112.0
+    oxc-parser: 0.161.0
     oxfmt: 0.81.0
     oxlint-plugin-eslint: 1.96.0
     oxlint-plugin-oxlint-comments: 0.1.0
