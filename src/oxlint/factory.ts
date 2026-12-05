@@ -68,6 +68,7 @@ import type {
 import {
 	anchorOxlintGlob,
 	createOxlintConfigs,
+	hasExplicitOxlintConfig,
 	isUnscopedFragment,
 	jsPluginKey,
 	namedNativePlugins,
@@ -182,8 +183,11 @@ export function isentinel(
 	// `process.cwd()`. Oxlint rejects every `options` key in a nested config. A
 	// config below the run directory is nested, so it omits the key; rule
 	// selection above still uses `typeAware`, so its rules match a root config's.
+	// An explicit `-c` config is the only config oxlint loads, so it is the root.
 	const isNestedConfig =
-		configDirectory !== undefined && isSubdirectory(configDirectory, process.cwd());
+		configDirectory !== undefined &&
+		isSubdirectory(configDirectory, process.cwd()) &&
+		!hasExplicitOxlintConfig();
 
 	let { defaultSeverity, isInEditor } = options;
 	isInEditor ??= isInEditorEnvironment();

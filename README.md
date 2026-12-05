@@ -990,9 +990,10 @@ export default isentinel({
 
 Oxlint reads `options` only from the root config, so set `options` only in the
 workspace-root config. The factory throws when a config below the workspace root
-sets `options`. When oxlint runs inside a package, that package's config is the
-root: type-aware rules still run (the factory emits `typeAware` there), but the
-other options of the workspace-root config do not apply.
+sets `options`. When oxlint runs inside a package, or gets the package config
+with `-c`, that package's config is the root: type-aware rules still run (the
+factory emits `typeAware` there), but the other options of the workspace-root
+config do not apply.
 
 #### Standalone oxfmt
 

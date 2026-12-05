@@ -1,3 +1,4 @@
+import path from "node:path";
 import process from "node:process";
 import { pathToFileURL } from "node:url";
 import type { ExternalPluginEntry, OxlintOverride } from "oxlint";
@@ -23,6 +24,29 @@ import type { OxlintPlugin, TypedOxlintConfigItem } from "./types.ts";
 const NATIVE_PLUGINS: ReadonlySet<string> = new Set(
 	Array.from(oxlintNativeRuleNames, (rule) => rulePluginPrefix(rule)),
 );
+
+/**
+ * Whether the running oxlint process got an explicit config (`-c` or
+ * `--config`).
+ *
+ * Oxlint loads a JS config in its own process, so its CLI arguments are
+ * visible here. With an explicit config oxlint loads that file alone and skips
+ * nested lookup, so the file is the root config wherever it lives. Outside an
+ * oxlint process this is `false`.
+ *
+ * @param argv - The process arguments.
+ * @returns Whether oxlint runs with an explicit config file.
+ */
+export function hasExplicitOxlintConfig(argv: ReadonlyArray<string> = process.argv): boolean {
+	const [, bin = "", ...args] = argv;
+	if (path.parse(bin).name !== "oxlint") {
+		return false;
+	}
+
+	return args.some((argument) => {
+		return argument === "-c" || argument === "--config" || argument.startsWith("--config=");
+	});
+}
 
 /**
  * Whether a rule's plugin prefix names a plugin oxlint implements natively.

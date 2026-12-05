@@ -11,6 +11,7 @@ import { describe, it, vi } from "vitest";
 import { isSubdirectory } from "../src/anchors.ts";
 import { isentinel } from "../src/oxlint/index.ts";
 import type { OxlintConfig, OxlintFactoryOptions } from "../src/oxlint/index.ts";
+import { hasExplicitOxlintConfig } from "../src/oxlint/utils.ts";
 import { OXLINT_FIXTURES_TEMP, OXLINT_TIMEOUT, oxlintBinary } from "./oxlint-run.ts";
 
 const isWindows = os.platform() === "win32";
@@ -50,11 +51,18 @@ function createWorkspace(parent: string, onTestFinished: TestContext["onTestFini
 	return { packageDirectory, root };
 }
 
-function build(cwd: string, options: OxlintFactoryOptions): OxlintConfig {
+function build(
+	cwd: string,
+	options: OxlintFactoryOptions,
+	argv: Array<string> = process.argv,
+): OxlintConfig {
 	const spy = vi.spyOn(process, "cwd").mockReturnValue(cwd);
+	const originalArgv = process.argv;
+	process.argv = argv;
 	try {
 		return isentinel(options);
 	} finally {
+		process.argv = originalArgv;
 		spy.mockRestore();
 	}
 }
@@ -128,6 +136,27 @@ describe(isSubdirectory, () => {
 	});
 });
 
+describe(hasExplicitOxlintConfig, () => {
+	const bin = path.join("node_modules", "oxlint", "bin", "oxlint");
+
+	it("is true for -c, --config and --config= in an oxlint process", ({ expect }) => {
+		expect.assertions(3);
+
+		expect(hasExplicitOxlintConfig(["node", bin, "-c", "a.ts"])).toBe(true);
+		expect(hasExplicitOxlintConfig(["node", bin, "--config", "a.ts"])).toBe(true);
+		expect(hasExplicitOxlintConfig(["node", bin, "--config=a.ts"])).toBe(true);
+	});
+
+	it("is false without a config flag or outside oxlint", ({ expect }) => {
+		expect.assertions(2);
+
+		expect(hasExplicitOxlintConfig(["node", bin, "--fix", "."])).toBe(false);
+		expect(hasExplicitOxlintConfig(["node", "vitest.mjs", "-c", "vitest.config.ts"])).toBe(
+			false,
+		);
+	});
+});
+
 describe("oxlint nested config", () => {
 	it("omits options in a config below the run directory", ({ expect, onTestFinished }) => {
 		expect.assertions(1);
@@ -136,6 +165,23 @@ describe("oxlint nested config", () => {
 		const config = build(root, { ...baseOptions, configDirectory: packageDirectory });
 
 		expect(config).not.toHaveProperty("options");
+	});
+
+	it("emits options in a package config passed to oxlint with -c", ({
+		expect,
+		onTestFinished,
+	}) => {
+		expect.assertions(1);
+
+		const { packageDirectory, root } = createWorkspace(os.tmpdir(), onTestFinished);
+		const config = build(root, { ...baseOptions, configDirectory: packageDirectory }, [
+			"node",
+			path.join(root, "node_modules", "oxlint", "bin", "oxlint"),
+			"-c",
+			"packages/ui/oxlint.config.ts",
+		]);
+
+		expect(config).toHaveProperty("options");
 	});
 
 	it("selects the same rules as the same config run as root", ({ expect, onTestFinished }) => {
