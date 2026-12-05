@@ -97,7 +97,6 @@
 		"eslint-config-flat-gitignore": "catalog:prod",
 		"eslint-config-prettier": "catalog:prod",
 		"eslint-flat-config-utils": "catalog:prod",
-		"eslint-merge-processors": "catalog:prod",
 		"eslint-plugin-antfu": "catalog:prod",
 		"eslint-plugin-better-max-params": "catalog:prod",
 		"eslint-plugin-comment-length": "catalog:prod",
