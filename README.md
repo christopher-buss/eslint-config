@@ -1106,6 +1106,14 @@ path, do not reach code blocks; the config's `ignorePatterns` do. The lint rules
 in a code block use the same widths as in a source file. ESLint does not format
 code blocks in files it ignores.
 
+Fenced `ts` and `typescript` code in JSDoc `@example` tags uses the same rules
+as TypeScript code blocks in Markdown, including formatting when enabled.
+Diagnostics point to the example in the source file, and `--fix` writes fixes
+back into the comment. A single `@example` can contain prose and multiple
+fences. JSDoc example linting works with `markdown: false`, and its formatting
+works with `formatters: { markdown: false }`. Set `jsdoc: { examples: false }`
+to disable example linting.
+
 The stylistic `indent` and `quotes`, and the JSON bracket spacing, follow the
 oxfmt options (`useTabs`, `tabWidth`, `singleQuote`, `bracketSpacing`) unless
 you set them in `stylistic`.

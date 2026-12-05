@@ -338,12 +338,18 @@ export interface OptionsUnicorn {
 	 * @example
 	 *
 	 * ```ts
-	 * nameReplacements: {
-	 * 	// Add: flag `props` and suggest `properties`.
-	 * 	props: { properties: true },
-	 * 	// Remove: stop flagging `dist`.
-	 * 	dist: false,
-	 * };
+	 * import isentinel from "@isentinel/eslint-config";
+	 *
+	 * export default isentinel({
+	 * 	unicorn: {
+	 * 		nameReplacements: {
+	 * 			// Remove: stop flagging `dist`.
+	 * 			dist: false,
+	 * 			// Add: flag `props` and suggest `properties`.
+	 * 			props: { properties: true },
+	 * 		},
+	 * 	},
+	 * });
 	 * ```
 	 */
 	nameReplacements?: NonNullable<
@@ -658,8 +664,12 @@ export interface OptionsConfig extends OptionsComponentExtensions, OptionsProjec
 	 * @example
 	 *
 	 * ```ts
-	 * root: ["places/**", "!*"];
-	 * // Adds `places/**` and stops matching files at the repository root.
+	 * import isentinel from "@isentinel/eslint-config";
+	 *
+	 * export default isentinel({
+	 * 	// Adds `places/**` and stops matching files at the repository root.
+	 * 	root: ["places/**", "!*"],
+	 * });
 	 * ```
 	 *
 	 * @default undefined

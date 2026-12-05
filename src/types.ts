@@ -10,6 +10,13 @@ export type Awaitable<T> = Promise<T> | T;
 
 export interface JsdocOptions {
 	/**
+	 * Lint fenced TypeScript in `@example` tags.
+	 *
+	 * @default true
+	 */
+	examples?: boolean;
+
+	/**
 	 * By default we have different rules enabled for different project types.
 	 * This option allows you to enable the package rules regardless of the
 	 * project type.

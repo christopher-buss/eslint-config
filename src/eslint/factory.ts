@@ -386,16 +386,6 @@ export async function isentinel(
 		);
 	}
 
-	if (enableJsdoc !== false) {
-		configs.push(
-			jsdoc({
-				...resolveSubOptions(options, "jsdoc"),
-				stylistic: stylisticOptions,
-				type: projectType,
-			}),
-		);
-	}
-
 	if (enableE18e !== false && hasComplement) {
 		configs.push(
 			e18e({
@@ -559,6 +549,19 @@ export async function isentinel(
 		if (stylisticOptions !== false) {
 			configs.push(sortMiseToml());
 		}
+	}
+
+	if (enableJsdoc !== false) {
+		configs.push(
+			jsdoc({
+				...resolveSubOptions(options, "jsdoc"),
+				// Example snippets run in the fast ESLint pass.
+				...(typeAwareOnly ? { examples: false } : {}),
+				componentExts: componentExtensions,
+				stylistic: stylisticOptions,
+				type: projectType,
+			}),
+		);
 	}
 
 	if (enableMarkdown !== false && !typeAwareOnly) {

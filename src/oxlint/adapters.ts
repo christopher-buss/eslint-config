@@ -1,3 +1,5 @@
+import { JSDOC_CODE_BLOCK_CONFIG, MARKDOWN_CODE_BLOCK_CONFIG } from "../code-blocks.ts";
+
 /**
  * Static naming and package adapters shared by Oxlint code generation and the
  * runtime resolver. Keeping these independent of generated capabilities avoids
@@ -60,7 +62,7 @@ export const oxlintJsPlugins: Readonly<Record<string, string>> = {
 /**
  * Whether a preset config is a pruning view rather than a rule declaration.
  *
- * The formatter-compatibility layer and the Markdown relaxations switch off
+ * The formatter-compatibility layer and the code block relaxations switch off
  * rules that other modules turned on. Treating their hundreds of standalone
  * `"off"` entries as declarations would make the preset look like it owns
  * rules it merely silences, so both the capability generator and the tests
@@ -71,7 +73,11 @@ export const oxlintJsPlugins: Readonly<Record<string, string>> = {
  * @returns Whether the config only prunes rules other configs declare.
  */
 export function isPruningViewConfig(name: string | undefined): boolean {
-	return name === "isentinel/markdown/disables" || name?.startsWith("isentinel/oxfmt/") === true;
+	return (
+		name === MARKDOWN_CODE_BLOCK_CONFIG ||
+		name === JSDOC_CODE_BLOCK_CONFIG ||
+		name?.startsWith("isentinel/oxfmt/") === true
+	);
 }
 
 /**

@@ -2,6 +2,7 @@ import {
 	GLOB_BIN,
 	GLOB_BUILD_CONFIGS,
 	GLOB_DTS,
+	GLOB_JSDOC_EXAMPLE,
 	GLOB_JSX,
 	GLOB_ROOT_EXCLUDE,
 	GLOB_SRC,
@@ -146,7 +147,7 @@ export function disables({
 		},
 		{
 			name: "isentinel/disables/root",
-			files: [...root, `*.md/${GLOB_SRC}`],
+			files: [...root, `*.md/${GLOB_SRC}`, `*.${GLOB_SRC_EXT}/${GLOB_JSDOC_EXAMPLE}`],
 			ignores: rootExcludes,
 			rules: {
 				"flawless/filename-match-default-export": "off",

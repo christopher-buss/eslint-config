@@ -2,7 +2,7 @@ import type { Options as PrettierOptions } from "prettier";
 import type { UndefinedOnPartial } from "type-fest";
 
 import { FORMATTED_FILES, resolveFormattedLanguages } from "../../formatted-files.ts";
-import { GLOB_JSON5, GLOB_MARKDOWN } from "../../globs.ts";
+import { GLOB_JSDOC_EXAMPLE, GLOB_JSON5, GLOB_MARKDOWN } from "../../globs.ts";
 import { EXTRA_FORMATTER_CONFLICTS } from "../../prettier-config.ts";
 import type { EditorConfigOverride } from "../../prettier-config.ts";
 import {
@@ -15,7 +15,7 @@ import {
 import type { OxfmtOptions } from "../../utils.ts";
 import { interopDefault, parserPlain, renameRules } from "../../utils.ts";
 import { lazyPlugin } from "../lazy-plugin.ts";
-import { oxfmtMarkdownCode } from "../oxfmt-markdown-code.ts";
+import { oxfmtCodeBlock } from "../oxfmt-code-block.ts";
 import { oxfmtSingleFix } from "../oxfmt-single-fix.ts";
 import { defaultPluginRenaming } from "../plugin-renaming.ts";
 import type {
@@ -134,7 +134,7 @@ export async function oxfmt(
 	}
 
 	const pluginOxfmt = lazyPlugin("eslint-plugin-oxfmt", (plugin) => {
-		return oxfmtSingleFix(oxfmtMarkdownCode(plugin));
+		return oxfmtSingleFix(oxfmtCodeBlock(plugin));
 	});
 	const configPrettier = await interopDefault(import("eslint-config-prettier/flat"));
 
@@ -257,11 +257,18 @@ export async function oxfmt(
 	} else {
 		// The script blocks above match code blocks too: Markdown that is not
 		// formatted keeps its code blocks as they are.
-		configs.push({
-			name: "isentinel/oxfmt/markdown-code",
-			files: codeBlocks.flatMap((block) => block.files),
-			rules: { "oxfmt/oxfmt": "off" },
-		});
+		configs.push(
+			{
+				name: "isentinel/oxfmt/markdown-code",
+				files: codeBlocks.flatMap((block) => block.files),
+				rules: { "oxfmt/oxfmt": "off" },
+			},
+			{
+				name: "isentinel/oxfmt/jsdoc-examples",
+				files: [GLOB_JSDOC_EXAMPLE],
+				rules: codeBlockRule(),
+			},
+		);
 	}
 
 	return configs;

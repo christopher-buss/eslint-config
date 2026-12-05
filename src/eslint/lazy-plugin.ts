@@ -2,7 +2,7 @@ import { findPackageJSON } from "node:module";
 import { pathToFileURL } from "node:url";
 
 import { isRecord } from "../guards.ts";
-import { require } from "../utils.ts";
+import { loadModuleSync, require } from "../utils.ts";
 import type { TypedFlatConfigItem } from "./types.ts";
 
 type Plugin = NonNullable<TypedFlatConfigItem["plugins"]>[string];
@@ -212,7 +212,7 @@ function readIdentity(specifier: string): PluginIdentity | undefined {
 function hydrate(specifier: string, transform?: (plugin: object) => object): object {
 	hydrated.add(specifier);
 
-	const resolved: unknown = require(specifier);
+	const resolved = loadModuleSync(specifier);
 	const exported = isRecord(resolved) && "default" in resolved ? resolved["default"] : resolved;
 	if (!isRecord(exported)) {
 		throw new TypeError(`Plugin "${specifier}" did not resolve to an object`);
