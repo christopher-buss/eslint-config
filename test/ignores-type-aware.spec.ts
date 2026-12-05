@@ -9,9 +9,10 @@ import { isRecord } from "../src/guards.ts";
 import type { OptionsConfig } from "../src/index.ts";
 import { isentinel } from "../src/index.ts";
 
-/** One type-aware rule from each type-aware config block. */
+/** Representative rules from the type-aware config blocks. */
 const TYPE_AWARE_RULES = [
 	"flawless/naming-convention",
+	"flawless/no-conditional-empty-object-spread",
 	"flawless/no-ignored-return",
 	"roblox/size-method",
 	"ts/no-floating-promises",
@@ -53,6 +54,7 @@ async function createEslint(
 ): Promise<ESLint> {
 	const composer = await isentinel({
 		name: "test/ignores-type-aware",
+		antiSlop: true,
 		gitignore: false,
 		isInEditor: false,
 		naming,

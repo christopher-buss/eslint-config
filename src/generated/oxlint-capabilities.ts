@@ -128,6 +128,7 @@ export const jsPluginRuleNames: ReadonlySet<string> = new Set([
 	"eslint-plugin/unique-test-case-names",
 	"flawless/arrow-return-style",
 	"flawless/cognitive-complexity",
+	"flawless/filename-match-default-export",
 	"flawless/jsx-shorthand-boolean",
 	"flawless/jsx-shorthand-fragment",
 	"flawless/max-comment-length",
@@ -1976,6 +1977,7 @@ export const jsPluginRuleNames: ReadonlySet<string> = new Set([
 export const typeAwareJsPluginRuleNames: ReadonlySet<string> = new Set([
 	"eslint-plugin/no-property-in-node",
 	"flawless/naming-convention",
+	"flawless/no-conditional-empty-object-spread",
 	"flawless/no-ignored-return",
 	"flawless/no-incompatible-assertion-types",
 	"flawless/no-materialized-filter-map",
