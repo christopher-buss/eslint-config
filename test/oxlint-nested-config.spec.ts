@@ -39,7 +39,7 @@ interface Workspace {
  */
 function createWorkspace(parent: string, onTestFinished: TestContext["onTestFinished"]): Workspace {
 	fs.mkdirSync(parent, { recursive: true });
-	const root = fs.realpathSync(fs.mkdtempSync(path.join(parent, "nested-")));
+	const root = fs.realpathSync(fs.mkdtempSync(path.join(parent, "isentinel-nested-config-")));
 	onTestFinished(() => {
 		fs.rmSync(root, { force: true, recursive: true });
 	});
@@ -195,15 +195,18 @@ describe("oxlint nested config end to end", () => {
 	it(
 		"runs a root and a package config together without a config error",
 		({ expect, onTestFinished }) => {
-			expect.assertions(2);
+			expect.assertions(3);
 
 			const { packageDirectory, root } = createOxlintWorkspace(onTestFinished);
 			writeConfig(packageDirectory, "");
 			const result = runOxlint(root);
 			const output = `${result.stdout}\n${result.stderr}`;
 
-			expect(output).not.toContain("Failed to parse oxlint configuration file");
-			expect(result.status, output).toBeLessThanOrEqual(1);
+			// Oxlint exits 1 on both a config error and diagnostics, so check
+			// the output: no nested-config error, and a JSON report.
+			expect(output).not.toContain("only supported in the root config");
+			expect(output).not.toContain("Failed to");
+			expect(() => JSON.parse(result.stdout) as unknown, output).not.toThrow();
 		},
 		OXLINT_TIMEOUT,
 	);

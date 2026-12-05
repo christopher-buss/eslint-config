@@ -176,9 +176,12 @@ export function isentinel(
 	const workspaceRoot = findWorkspaceRootSync();
 	const { configDirectory } = options;
 	assertOptionsInRootConfig(configDirectory, workspaceRoot, linterOptions);
-	// Oxlint rejects every `options` key in a nested config. A config below the
-	// run directory is nested, so it omits the key; rule selection above still
-	// uses `typeAware`, so its rules match a root config's.
+	// Two different roots on purpose. The assertion uses the workspace root, so
+	// it gives the same answer from any run directory. Oxlint itself picks the
+	// nearest config at or above the run directory as root, so emission follows
+	// `process.cwd()`. Oxlint rejects every `options` key in a nested config. A
+	// config below the run directory is nested, so it omits the key; rule
+	// selection above still uses `typeAware`, so its rules match a root config's.
 	const isNestedConfig =
 		configDirectory !== undefined && isSubdirectory(configDirectory, process.cwd());
 
@@ -696,7 +699,7 @@ function assertOptionsInRootConfig(
 	}
 
 	throw new Error(
-		`isentinel(): \`options\` is set in the config in \`${packageDirectory}\`, ` +
+		`[@isentinel/eslint-config] \`options\` is set in the config in \`${packageDirectory}\`, ` +
 			"below the workspace root. Oxlint reads `options` only from the root config. " +
 			"Move `options` to the workspace-root config.",
 	);
