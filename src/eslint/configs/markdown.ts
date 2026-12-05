@@ -3,9 +3,9 @@ import type PluginMarkdown from "@eslint/markdown";
 import type { Linter } from "eslint";
 import { mergeProcessors, processorPassThrough } from "eslint-merge-processors";
 
+import { codeBlockOptions, MARKDOWN_CODE_BLOCK_CONFIG } from "../../code-blocks.ts";
 import { GLOB_MARKDOWN, GLOB_MARKDOWN_BLOCKS, GLOB_MARKDOWN_IN_MARKDOWN } from "../../globs.ts";
 import type { FlawlessRuleOptions } from "../../rules/flawless.ts";
-import { codeBlockOptions } from "../code-blocks.ts";
 import { lazyPlugin } from "../lazy-plugin.ts";
 import type {
 	OptionsComponentExtensions,
@@ -116,7 +116,7 @@ export function markdown({
 			},
 		},
 		{
-			name: "isentinel/markdown/disables",
+			name: MARKDOWN_CODE_BLOCK_CONFIG,
 			files: [
 				GLOB_MARKDOWN_BLOCKS,
 				...componentExtensions.map((extension) => `${GLOB_MARKDOWN}/**/*.${extension}`),

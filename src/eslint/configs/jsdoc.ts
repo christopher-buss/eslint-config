@@ -1,7 +1,7 @@
-import { GLOB_SRC } from "../../globs.ts";
+import { codeBlockOptions, JSDOC_CODE_BLOCK_CONFIG } from "../../code-blocks.ts";
+import { GLOB_JSDOC_EXAMPLE, GLOB_SRC } from "../../globs.ts";
 import { jsdocRules } from "../../rules/jsdoc.ts";
-import { codeBlockOptions } from "../code-blocks.ts";
-import { GLOB_JSDOC_EXAMPLE, jsdocExamples } from "../jsdoc-examples.ts";
+import { jsdocExamples } from "../jsdoc-examples.ts";
 import { lazyPlugin } from "../lazy-plugin.ts";
 import type {
 	JsdocOptions,
@@ -39,7 +39,7 @@ export function jsdoc({
 			? [
 					jsdocExamples(componentExtensions),
 					{
-						name: "isentinel/jsdoc/examples/disables",
+						name: JSDOC_CODE_BLOCK_CONFIG,
 						files: [GLOB_JSDOC_EXAMPLE],
 						...codeBlockOptions(),
 					},

@@ -9,7 +9,11 @@ import type { OxfmtOptions } from "./utils.ts";
 export type Awaitable<T> = Promise<T> | T;
 
 export interface JsdocOptions {
-	/** Lint fenced TypeScript in `@example` tags. Defaults to true. */
+	/**
+	 * Lint fenced TypeScript in `@example` tags.
+	 *
+	 * @default true
+	 */
 	examples?: boolean;
 
 	/**

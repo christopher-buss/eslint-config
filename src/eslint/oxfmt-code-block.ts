@@ -3,7 +3,7 @@ import type { Rule } from "eslint";
 import { isJsdocExampleFile } from "./jsdoc-examples.ts";
 
 /**
- * Wrap eslint-plugin-oxfmt so `oxfmt/oxfmt` formats Markdown code blocks.
+ * Let `oxfmt/oxfmt` format code blocks in Markdown and JSDoc examples.
  *
  * The rule skips every virtual file, so a code block is formatted only by
  * the formatter of the file it is in. Oxfmt formats Markdown code blocks at
@@ -14,23 +14,23 @@ import { isJsdocExampleFile } from "./jsdoc-examples.ts";
  * @param plugin - The loaded plugin.
  * @returns The plugin with the wrapped rule.
  */
-export function oxfmtMarkdownCode(plugin: object): object {
+export function oxfmtCodeBlock(plugin: object): object {
 	const { rules } = plugin as { rules?: Record<string, Rule.RuleModule> };
 	const rule = rules?.["oxfmt"];
 	if (rule === undefined) {
 		return plugin;
 	}
 
-	return { ...plugin, rules: { ...rules, oxfmt: markdownCodeRule(rule) } };
+	return { ...plugin, rules: { ...rules, oxfmt: codeBlockRule(rule) } };
 }
 
 /**
- * Whether a file is a code block of a Markdown file.
+ * Whether a virtual file holds code from Markdown or a JSDoc example.
  *
  * @param context - The rule context.
  * @returns Whether the file is a Markdown code block.
  */
-function isMarkdownCodeBlock({ filename, physicalFilename }: Rule.RuleContext): boolean {
+function isDocumentationCodeBlock({ filename, physicalFilename }: Rule.RuleContext): boolean {
 	// As `GLOB_MARKDOWN`, case-sensitive.
 	return (
 		filename !== physicalFilename &&
@@ -38,11 +38,11 @@ function isMarkdownCodeBlock({ filename, physicalFilename }: Rule.RuleContext): 
 	);
 }
 
-function markdownCodeRule(rule: Rule.RuleModule): Rule.RuleModule {
+function codeBlockRule(rule: Rule.RuleModule): Rule.RuleModule {
 	return {
 		...rule,
 		create(context) {
-			if (!isMarkdownCodeBlock(context)) {
+			if (!isDocumentationCodeBlock(context)) {
 				return rule.create(context);
 			}
 

@@ -1,18 +1,16 @@
 import type { Linter } from "eslint";
 
-import { GLOB_MARKDOWN, GLOB_SRC } from "../globs.ts";
+import { GLOB_MARKDOWN, GLOB_SRC, JSDOC_EXAMPLE_CONTAINER } from "../globs.ts";
 import { require } from "../utils.ts";
 import type { TypedFlatConfigItem } from "./types.ts";
 
-const EXAMPLE_CONTAINER = "isentinel-jsdoc-example.md";
 const SEPARATOR = /[/\\]/u;
-const TYPESCRIPT_FENCE = /^\s*```(?:ts|typescript)[\t ]*\r?\n([\s\S]+?\r?\n)```\s*$/iu;
-
-export const GLOB_JSDOC_EXAMPLE = `**/*_${EXAMPLE_CONTAINER}/example.ts`;
+const TYPESCRIPT_FENCE =
+	/^[\t ]*```(?:ts|typescript)[\t ]*\r?\n((?:(?![\t ]*```[\t ]*\r?$)[^\r\n]*\r?\n)+)^[\t ]*```[\t ]*(?=\r?$)/gimu;
 
 export function isJsdocExampleFile(filename: string): boolean {
 	const container = filename.split(SEPARATOR).at(-2);
-	return container?.endsWith(`_${EXAMPLE_CONTAINER}`) === true;
+	return container?.endsWith(`_${JSDOC_EXAMPLE_CONTAINER}`) === true;
 }
 
 /**
@@ -41,9 +39,11 @@ function loadProcessor(): Linter.Processor {
 		// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- Load the parser only for a source file with an example.
 		require("@typescript-eslint/parser") as typeof import("@typescript-eslint/parser");
 	const plugin = getJsdocProcessorPlugin({
+		// @ts-expect-error Upstream types omit the supported false option.
+		allowedLanguagesToProcess: false,
 		exampleCodeRegex: TYPESCRIPT_FENCE,
 		fixExamples: true,
-		matchingFileName: `${EXAMPLE_CONTAINER}/example.ts`,
+		matchingFileName: `${JSDOC_EXAMPLE_CONTAINER}/example.ts`,
 		parser: {
 			parseForESLint(text: string, options: Parameters<typeof parser.parseForESLint>[1]) {
 				try {

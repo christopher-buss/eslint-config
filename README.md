@@ -1077,8 +1077,10 @@ code blocks in files it ignores.
 Fenced `ts` and `typescript` code in JSDoc `@example` tags uses the same rules
 as TypeScript code blocks in Markdown, including formatting when enabled.
 Diagnostics point to the example in the source file, and `--fix` writes fixes
-back into the comment. JSDoc example linting works with `markdown: false`. Set
-`jsdoc: { examples: false }` to disable example linting.
+back into the comment. A single `@example` can contain prose and multiple
+fences. JSDoc example linting works with `markdown: false`, and its formatting
+works with `formatters: { markdown: false }`. Set `jsdoc: { examples: false }`
+to disable example linting.
 
 The stylistic `indent` and `quotes`, and the JSON bracket spacing, follow the
 oxfmt options (`useTabs`, `tabWidth`, `singleQuote`, `bracketSpacing`) unless

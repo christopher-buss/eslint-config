@@ -1,5 +1,8 @@
 import type { TypedFlatConfigItem } from "./types.ts";
 
+export const MARKDOWN_CODE_BLOCK_CONFIG = "isentinel/markdown/disables";
+export const JSDOC_CODE_BLOCK_CONFIG = "isentinel/jsdoc/examples/disables";
+
 /**
  * Shared parser settings and rule relaxations for documentation code blocks.
  *

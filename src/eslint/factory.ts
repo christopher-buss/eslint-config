@@ -555,6 +555,7 @@ export async function isentinel(
 		configs.push(
 			jsdoc({
 				...resolveSubOptions(options, "jsdoc"),
+				// Example snippets run in the fast ESLint pass.
 				...(typeAwareOnly ? { examples: false } : {}),
 				componentExts: componentExtensions,
 				stylistic: stylisticOptions,

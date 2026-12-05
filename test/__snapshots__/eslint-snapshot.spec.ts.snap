@@ -1380,6 +1380,7 @@ exports[`config snapshots > minimal > should match the config snapshot 1`] = `
       "apps/*/*/*",
       "libs/*/*/*",
       "*.md/**/*.{,c,m}[jt]s{,x}",
+      "*.{,c,m}[jt]s{,x}/**/*_isentinel-jsdoc-example.md/example.ts",
     ],
     "ignores": [
       "{packages,apps,libs}/*/{src,test,tests}/*",
@@ -3231,6 +3232,7 @@ exports[`config snapshots > package > should match the config snapshot 1`] = `
       "apps/*/*/*",
       "libs/*/*/*",
       "*.md/**/*.{,c,m}[jt]s{,x}",
+      "*.{,c,m}[jt]s{,x}/**/*_isentinel-jsdoc-example.md/example.ts",
     ],
     "ignores": [
       "{packages,apps,libs}/*/{src,test,tests}/*",
@@ -5917,6 +5919,7 @@ exports[`config snapshots > roblox-game > should match the config snapshot 1`] =
       "apps/*/*/*",
       "libs/*/*/*",
       "*.md/**/*.{,c,m}[jt]s{,x}",
+      "*.{,c,m}[jt]s{,x}/**/*_isentinel-jsdoc-example.md/example.ts",
     ],
     "ignores": [
       "{packages,apps,libs}/*/{src,test,tests}/*",
@@ -9265,6 +9268,7 @@ exports[`config snapshots > scoped-roblox > should match the config snapshot 1`]
       "apps/*/*/*",
       "libs/*/*/*",
       "*.md/**/*.{,c,m}[jt]s{,x}",
+      "*.{,c,m}[jt]s{,x}/**/*_isentinel-jsdoc-example.md/example.ts",
     ],
     "ignores": [
       "{packages,apps,libs}/*/{src,test,tests}/*",

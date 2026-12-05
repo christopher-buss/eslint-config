@@ -87,6 +87,9 @@ export const GLOB_MARKDOWN_IN_MARKDOWN = "**/*.md/*.md";
 export const GLOB_MARKDOWN_CODE: string = `${GLOB_MARKDOWN}/${GLOB_SRC}`;
 export const GLOB_MARKDOWN_BLOCKS: string = `${GLOB_MARKDOWN}/**/*.{${GLOB_SRC_EXT},json,json5,jsonc,y{,a}ml,{c,le,sc}ss,htm{,l},toml,{g,graph}ql}`;
 
+export const JSDOC_EXAMPLE_CONTAINER = "isentinel-jsdoc-example.md";
+export const GLOB_JSDOC_EXAMPLE = `**/*_${JSDOC_EXAMPLE_CONTAINER}/example.ts`;
+
 export const GLOB_YAML = "**/*.y{,a}ml";
 export const GLOB_TOML = "**/*.toml";
 export const GLOB_MISE = [
