@@ -614,6 +614,7 @@ export function renameRules(
  *
  * ```ts
  * import { renamePluginInConfigs } from "@antfu/eslint-config";
+ *
  * import someConfigs from "./some-configs";
  *
  * export default renamePluginInConfigs(someConfigs, {

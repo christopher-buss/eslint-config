@@ -9,6 +9,9 @@ import type { OxfmtOptions } from "./utils.ts";
 export type Awaitable<T> = Promise<T> | T;
 
 export interface JsdocOptions {
+	/** Lint fenced TypeScript in `@example` tags. Defaults to true. */
+	examples?: boolean;
+
 	/**
 	 * By default we have different rules enabled for different project types.
 	 * This option allows you to enable the package rules regardless of the

@@ -1,5 +1,7 @@
 import type { Rule } from "eslint";
 
+import { isJsdocExampleFile } from "./jsdoc-examples.ts";
+
 /**
  * Wrap eslint-plugin-oxfmt so `oxfmt/oxfmt` formats Markdown code blocks.
  *
@@ -30,7 +32,10 @@ export function oxfmtMarkdownCode(plugin: object): object {
  */
 function isMarkdownCodeBlock({ filename, physicalFilename }: Rule.RuleContext): boolean {
 	// As `GLOB_MARKDOWN`, case-sensitive.
-	return filename !== physicalFilename && physicalFilename.endsWith(".md");
+	return (
+		filename !== physicalFilename &&
+		(physicalFilename.endsWith(".md") || isJsdocExampleFile(filename))
+	);
 }
 
 function markdownCodeRule(rule: Rule.RuleModule): Rule.RuleModule {
