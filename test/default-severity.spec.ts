@@ -1,8 +1,8 @@
 import { describe, it, vi } from "vitest";
 
 import { isentinel } from "../src/index.ts";
-import { isentinel as oxlintIsentinel } from "../src/oxlint/index.ts";
 import type { OxlintFactoryOptions } from "../src/oxlint/index.ts";
+import { isentinel as oxlintIsentinel } from "../src/oxlint/index.ts";
 import { snapshotFixtures } from "./snapshot-fixtures.ts";
 
 interface Case {

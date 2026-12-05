@@ -1,6 +1,6 @@
 import { GLOB_JSON, GLOB_JSON5, GLOB_JSONC, GLOB_TSCONFIG } from "../../globs.ts";
-import { interopDefault, resolveWithDefaults } from "../../utils.ts";
 import type { OverrideScope } from "../../utils.ts";
+import { interopDefault, resolveWithDefaults } from "../../utils.ts";
 import { lazyPlugin } from "../lazy-plugin.ts";
 import type {
 	OptionsFiles,

@@ -13,8 +13,8 @@ import { execute, executeStaged, resetCancellation } from "./exec/execute.ts";
 import { formatCommandLine } from "./exec/shell.ts";
 import { composeOxfmtCommand } from "./plan/command.ts";
 import { compose, composePasses } from "./plan/compose.ts";
-import { plan } from "./plan/plan.ts";
 import type { StagedPlan } from "./plan/plan.ts";
+import { plan } from "./plan/plan.ts";
 import type { PassPlan } from "./plan/sizing.ts";
 
 /** The process seams of {@link runLint}, injected in tests. */

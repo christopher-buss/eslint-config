@@ -6,8 +6,8 @@ import path from "node:path";
 import process from "node:process";
 import { describe, it, vi } from "vitest";
 
-import { GLOB_EXCLUDE, isentinel } from "../src/index.ts";
 import type { IgnoresOption } from "../src/index.ts";
+import { GLOB_EXCLUDE, isentinel } from "../src/index.ts";
 import { toPosix } from "../src/lint-cli/lib/paths.ts";
 import { isentinel as oxlintIsentinel } from "../src/oxlint/index.ts";
 

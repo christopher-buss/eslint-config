@@ -6,8 +6,8 @@ import type { TestContext } from "vitest";
 import { describe, it } from "vitest";
 
 import { isRecord } from "../src/guards.ts";
-import { isentinel } from "../src/index.ts";
 import type { OptionsConfig, TypedFlatConfigItem } from "../src/index.ts";
+import { isentinel } from "../src/index.ts";
 
 type TypescriptOptions = NonNullable<OptionsConfig["typescript"]>;
 

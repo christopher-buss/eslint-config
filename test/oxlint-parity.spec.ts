@@ -3,6 +3,7 @@ import { describe, it } from "vitest";
 import { oxlintNativeRuleNames } from "../src/generated/oxlint-native.ts";
 import { isRecord } from "../src/guards.ts";
 import { isentinel } from "../src/index.ts";
+import type { OxlintConfig } from "../src/oxlint/index.ts";
 import {
 	isOxlintCovered,
 	isentinel as oxlintIsentinel,
@@ -10,7 +11,6 @@ import {
 	oxlintRuleMapping,
 	translateRuleToOxlint,
 } from "../src/oxlint/index.ts";
-import type { OxlintConfig } from "../src/oxlint/index.ts";
 import { isPackageInstalled } from "../src/resolve-package.ts";
 import type { Severity } from "./oxlint-helpers.ts";
 import {

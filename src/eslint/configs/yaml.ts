@@ -1,6 +1,6 @@
 import { GLOB_YAML } from "../../globs.ts";
-import { maxCommentLengthRules } from "../../rules/flawless.ts";
 import type { FlawlessRuleOptions } from "../../rules/flawless.ts";
+import { maxCommentLengthRules } from "../../rules/flawless.ts";
 import { interopDefault } from "../../utils.ts";
 import { lazyPlugin } from "../lazy-plugin.ts";
 import type {

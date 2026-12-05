@@ -16,8 +16,8 @@ import { writeHybridStatus } from "../src/hybrid-status.ts";
 import { parseArguments } from "../src/lint-cli/lib/cli/options.ts";
 import { CliError } from "../src/lint-cli/lib/cli/types.ts";
 import { executeStaged } from "../src/lint-cli/lib/exec/execute.ts";
-import { runLint } from "../src/lint-cli/lib/run.ts";
 import type { RunLintOptions } from "../src/lint-cli/lib/run.ts";
+import { runLint } from "../src/lint-cli/lib/run.ts";
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const CLI_ENTRY = path.join(REPO_ROOT, "src", "lint-cli", "index.ts");

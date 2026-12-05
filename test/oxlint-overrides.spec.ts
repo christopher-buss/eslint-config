@@ -3,12 +3,12 @@ import os from "node:os";
 import path from "node:path";
 import { describe, it, vi } from "vitest";
 
-import { isentinel as oxlintIsentinel } from "../src/oxlint/index.ts";
 import type {
 	OxlintConfig,
 	OxlintFactoryOptions,
 	TypedOxlintConfigItem,
 } from "../src/oxlint/index.ts";
+import { isentinel as oxlintIsentinel } from "../src/oxlint/index.ts";
 import { effectiveOxlintRules, nativePluginOptIn } from "./oxlint-helpers.ts";
 import { OXLINT_TIMEOUT, runOxlint } from "./oxlint-run.ts";
 

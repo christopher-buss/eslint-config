@@ -3,15 +3,15 @@ import process from "node:process";
 import { describe, it } from "vitest";
 
 import { isRecord } from "../src/guards.ts";
-import { isentinel } from "../src/index.ts";
 import type { TypedFlatConfigItem } from "../src/index.ts";
+import { isentinel } from "../src/index.ts";
+import type { OxlintConfig } from "../src/oxlint/index.ts";
 import {
 	isOxlintCovered,
 	isentinel as oxlintIsentinel,
 	oxlintRuleMapping,
 	translateRuleToOxlint,
 } from "../src/oxlint/index.ts";
-import type { OxlintConfig } from "../src/oxlint/index.ts";
 import { redactMachinePaths } from "./helpers.ts";
 import {
 	effectiveEslintRules,

@@ -13,6 +13,7 @@ import { parseArguments } from "../../src/lint-cli/lib/cli/options.ts";
 import { resolveRunContext } from "../../src/lint-cli/lib/context.ts";
 import { composeOxfmtCommand } from "../../src/lint-cli/lib/plan/command.ts";
 import { plan } from "../../src/lint-cli/lib/plan/plan.ts";
+import type { Mode, Scenario, Tree } from "./project.ts";
 import {
 	changedFiles,
 	prepareProject,
@@ -21,7 +22,6 @@ import {
 	stripConfigFiles,
 	toPosix,
 } from "./project.ts";
-import type { Mode, Scenario, Tree } from "./project.ts";
 
 const ESLINT_BIN = binary("eslint", "bin/eslint.js");
 const OXFMT_BIN = binary("oxfmt", "bin/oxfmt");

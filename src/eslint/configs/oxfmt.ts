@@ -9,8 +9,8 @@ import {
 	GLOB_MARKDOWN_CODE,
 	GLOB_SRC,
 } from "../../globs.ts";
-import { EXTRA_FORMATTER_CONFLICTS } from "../../prettier-config.ts";
 import type { EditorConfigOverride } from "../../prettier-config.ts";
+import { EXTRA_FORMATTER_CONFLICTS } from "../../prettier-config.ts";
 import {
 	buildOxfmtOptions,
 	JSON5_OXFMT_OPTIONS,

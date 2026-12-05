@@ -1,5 +1,5 @@
-import { ESLint } from "eslint";
 import type { Linter } from "eslint";
+import { ESLint } from "eslint";
 import fs from "node:fs/promises";
 import path from "node:path";
 import { describe, it } from "vitest";

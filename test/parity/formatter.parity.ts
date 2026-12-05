@@ -8,13 +8,13 @@
 
 import path from "node:path";
 import process from "node:process";
-import { describe, it } from "vitest";
 import type { ExpectStatic } from "vitest";
+import { describe, it } from "vitest";
 
-import { runMode } from "./harness.ts";
 import type { ModeResult } from "./harness.ts";
-import { changedFiles, PARITY_FIXTURES, serializeTree } from "./project.ts";
+import { runMode } from "./harness.ts";
 import type { Scenario } from "./project.ts";
+import { changedFiles, PARITY_FIXTURES, serializeTree } from "./project.ts";
 import { scenarios } from "./scenarios.ts";
 
 /** The prefix of every warning the preset prints. */

@@ -3,7 +3,6 @@ import path from "node:path";
 import { describe, it } from "vitest";
 
 import { GLOB_SRC } from "../src/globs.ts";
-import { isentinel as oxlintIsentinel } from "../src/oxlint/index.ts";
 import type {
 	OxlintConfig,
 	OxlintFactoryOptions,
@@ -11,6 +10,7 @@ import type {
 	RuleCategories,
 	TypedOxlintConfigItem,
 } from "../src/oxlint/index.ts";
+import { isentinel as oxlintIsentinel } from "../src/oxlint/index.ts";
 import { OXLINT_FIXTURES_TEMP, runOxlint, OXLINT_TIMEOUT as timeout } from "./oxlint-run.ts";
 
 /**

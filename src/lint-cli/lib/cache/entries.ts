@@ -1,5 +1,5 @@
-import fileEntryCache from "file-entry-cache";
 import type { FileEntryCache } from "file-entry-cache";
+import fileEntryCache from "file-entry-cache";
 import fs from "node:fs";
 import path from "node:path";
 import process from "node:process";

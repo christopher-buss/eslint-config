@@ -1,11 +1,11 @@
 import { parseArguments } from "../src/lint-cli/lib/cli/options.ts";
-import { resolveRunContext } from "../src/lint-cli/lib/context.ts";
 import type { RunContext } from "../src/lint-cli/lib/context.ts";
-import { compose, composePasses } from "../src/lint-cli/lib/plan/compose.ts";
+import { resolveRunContext } from "../src/lint-cli/lib/context.ts";
 import type { CommandPlan } from "../src/lint-cli/lib/plan/compose.ts";
+import { compose, composePasses } from "../src/lint-cli/lib/plan/compose.ts";
 import type { MemoryFacts } from "../src/lint-cli/lib/plan/heap.ts";
-import { plan } from "../src/lint-cli/lib/plan/plan.ts";
 import type { StagedPlan } from "../src/lint-cli/lib/plan/plan.ts";
+import { plan } from "../src/lint-cli/lib/plan/plan.ts";
 import type { PassPlan } from "../src/lint-cli/lib/plan/sizing.ts";
 
 /** How a fixture run differs from the defaults. */

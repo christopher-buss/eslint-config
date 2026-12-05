@@ -7,8 +7,8 @@ import process from "node:process";
 import type * as TypeScript from "typescript";
 
 import type { TypeAwareMode } from "../cli/types.ts";
-import { CACHE_KEY_LENGTH } from "../context.ts";
 import type { RunContext } from "../context.ts";
+import { CACHE_KEY_LENGTH } from "../context.ts";
 import { toPosix } from "../paths.ts";
 import { stateDirectory, statePath, writeState } from "../state.ts";
 import { isBuildInfoUnchanged } from "./buildinfo.ts";

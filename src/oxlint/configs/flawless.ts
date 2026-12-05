@@ -1,6 +1,6 @@
 import { GLOB_SRC } from "../../globs.ts";
-import { flawlessRules } from "../../rules/flawless.ts";
 import type { FlawlessRuleOptions } from "../../rules/flawless.ts";
+import { flawlessRules } from "../../rules/flawless.ts";
 import type { OptionsStylistic } from "../../types.ts";
 import type { TypedOxlintConfigItem } from "../types.ts";
 import { createOxlintConfigs } from "../utils.ts";

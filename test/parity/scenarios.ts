@@ -6,8 +6,8 @@
 import fs from "node:fs";
 import path from "node:path";
 
-import { PARITY_FIXTURES } from "./project.ts";
 import type { Scenario } from "./project.ts";
+import { PARITY_FIXTURES } from "./project.ts";
 
 const PACKAGE = '{ roblox: false, type: "package" }';
 

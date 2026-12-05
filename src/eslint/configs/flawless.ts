@@ -1,10 +1,10 @@
 import { GLOB_DTS, GLOB_MARKDOWN, GLOB_SRC, GLOB_TS, GLOB_TSX } from "../../globs.ts";
+import type { FlawlessRuleOptions } from "../../rules/flawless.ts";
 import {
 	flawlessRules,
 	flawlessTypeAwareJsxRules,
 	flawlessTypeAwareRules,
 } from "../../rules/flawless.ts";
-import type { FlawlessRuleOptions } from "../../rules/flawless.ts";
 import { getTsConfig, mergeTypeAwareIgnores, typeAwareComplement } from "../../utils.ts";
 import { lazyPlugin } from "../lazy-plugin.ts";
 import type {

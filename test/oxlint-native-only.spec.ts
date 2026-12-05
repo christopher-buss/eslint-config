@@ -1,8 +1,8 @@
 import { describe, it } from "vitest";
 
 import { isentinel } from "../src/index.ts";
-import { isentinel as oxlintIsentinel, oxlintRuleMapping } from "../src/oxlint/index.ts";
 import type { OxlintConfig } from "../src/oxlint/index.ts";
+import { isentinel as oxlintIsentinel, oxlintRuleMapping } from "../src/oxlint/index.ts";
 import {
 	isPresetRuleJsPlugin,
 	resolveOxlintRule,
