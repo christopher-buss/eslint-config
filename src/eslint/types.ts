@@ -201,11 +201,11 @@ export interface OptionsTypeScriptWithTypes {
 export interface OptionsTypeScriptTypeAwareRoot {
 	/**
 	 * Lint root files (the resolved `root` globs, by convention config files)
-	 * with type information. Set to `false` to add the root source globs to the
-	 * type-aware ignores of every type-aware config (typescript, roblox,
-	 * flawless, naming, react), so root files get no type-aware rules and no
-	 * TypeScript program. In a monorepo each project's root config files form
-	 * a program of their own, and building one per project is slow.
+	 * with type information. With `false`, the ESLint factory skips type-aware
+	 * configs for those files and avoids building their TypeScript programs.
+	 * This can save time in monorepos where each project's root config files
+	 * form their own program. The oxlint factory disables the preset's tsgolint
+	 * rules for those files.
 	 *
 	 * Files that `root` excludes (`GLOB_ROOT_EXCLUDE` and `!` patterns) stay
 	 * type aware.

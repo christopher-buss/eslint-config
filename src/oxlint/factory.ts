@@ -32,6 +32,7 @@ import {
 	resolveOxfmtConfigOptionsSync,
 	resolveRootGlobs,
 	resolveSubOptions,
+	toSourceGlob,
 	warnStandaloneOptions,
 } from "../utils.ts";
 import { oxlintComments } from "./configs/comments.ts";
@@ -59,6 +60,7 @@ import { oxlintTest } from "./configs/test.ts";
 import { oxlintTypescript } from "./configs/typescript.ts";
 import { oxlintUnicorn } from "./configs/unicorn.ts";
 import { takeOverrideDiagnostics, warnDroppedOverrides } from "./override-diagnostics.ts";
+import { runsInTsgolint } from "./routing.ts";
 import type {
 	OxlintFactoryOptions,
 	OxlintLinterOptions,
@@ -70,6 +72,7 @@ import {
 	anchorOxlintGlob,
 	createOxlintConfigs,
 	hasExplicitOxlintConfig,
+	isOffEntry,
 	isUnscopedFragment,
 	jsPluginKey,
 	namedNativePlugins,
@@ -150,6 +153,7 @@ export function isentinel(
 	const { excludes: rootExcludes, files: rootGlobs } = resolveRootGlobs(customRootGlobs);
 	const enableRoblox = options.roblox !== false;
 	const reactOptions = resolveSubOptions(options, "react");
+	const typescriptOptions = resolveSubOptions(options, "typescript");
 	const testingLibrarySettings = options.settings?.["testing-library"];
 	const configuredDomPackage =
 		isRecord(testingLibrarySettings) && typeof testingLibrarySettings["domPackage"] === "string"
@@ -262,7 +266,7 @@ export function isentinel(
 		oxlintPromise(),
 		oxlintSonarjs({ isInEditor, roblox: enableRoblox }),
 		oxlintTypescript({
-			...resolveSubOptions(options, "typescript"),
+			...typescriptOptions,
 			...getOverrides(options, "typescript"),
 			componentExts: componentExtensions,
 			roblox: enableRoblox,
@@ -317,7 +321,7 @@ export function isentinel(
 			}),
 			oxlintSonarjs({ excludeFiles: robloxScopedFiles, isInEditor, roblox: false }),
 			oxlintTypescript({
-				...resolveSubOptions(options, "typescript"),
+				...typescriptOptions,
 				...getOverrides(options, "typescript"),
 				componentExts: componentExtensions,
 				excludeFiles: robloxScopedFiles,
@@ -577,6 +581,27 @@ export function isentinel(
 		}
 
 		mergeFragment(fragment);
+	}
+
+	if (typeAware && typescriptOptions.typeAwareRoot === false && rootGlobs.length > 0) {
+		const rootRules: Record<string, "off"> = {};
+		for (const override of overrides) {
+			const entries = Object.entries(override.rules ?? {});
+			for (const [rule, entry] of entries) {
+				if (entry !== undefined && !isOffEntry(entry) && runsInTsgolint(rule)) {
+					rootRules[rule] = "off";
+				}
+			}
+		}
+
+		if (Object.keys(rootRules).length > 0) {
+			mergeFragment({
+				name: "isentinel/typescript/type-aware-root",
+				excludeFiles: rootExcludes,
+				files: rootGlobs.map(toSourceGlob),
+				rules: rootRules,
+			});
+		}
 	}
 
 	if (Object.keys(rules).length > 0) {
