@@ -4,6 +4,7 @@ canparse
 changelogithub
 claudecode
 commondir
+commonmark
 cves
 diffable
 dprint

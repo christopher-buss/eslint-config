@@ -1,12 +1,10 @@
 import type PluginMarkdown from "@eslint/markdown";
 
-import type { Linter } from "eslint";
-import { mergeProcessors, processorPassThrough } from "eslint-merge-processors";
-
 import { codeBlockOptions, MARKDOWN_CODE_BLOCK_CONFIG } from "../../code-blocks.ts";
 import { GLOB_MARKDOWN, GLOB_MARKDOWN_BLOCKS, GLOB_MARKDOWN_IN_MARKDOWN } from "../../globs.ts";
 import type { FlawlessRuleOptions } from "../../rules/flawless.ts";
 import { lazyPlugin } from "../lazy-plugin.ts";
+import { markdownProcessor } from "../markdown-processor.ts";
 import type {
 	OptionsComponentExtensions,
 	OptionsFiles,
@@ -15,11 +13,7 @@ import type {
 	TypedFlatConfigItem,
 } from "../types.ts";
 
-/**
- * The plugin's own name for its processor, restated so it can be read without
- * loading the plugin. `test/lazy-plugin.spec.ts` asserts the two match.
- */
-export const MARKDOWN_PROCESSOR_NAME = "@eslint/markdown/markdown";
+export { MARKDOWN_PROCESSOR_NAME } from "../markdown-processor.ts";
 
 export function markdown({
 	antiSlop = false,
@@ -34,20 +28,6 @@ export function markdown({
 	OptionsProjectType = {}): Array<TypedFlatConfigItem> {
 	const markdownPlugin = lazyPlugin<typeof PluginMarkdown>("@eslint/markdown");
 
-	// `mergeProcessors` reads `meta.name` off each member to build its own id,
-	// so handing it the plugin's processor directly would load the plugin at
-	// composition time. Only the name matters: `mergeProcessors` hardcodes
-	// `supportsAutofix` on the result and forwards nothing else.
-	const markdownProcessor: Linter.Processor = {
-		meta: { name: MARKDOWN_PROCESSOR_NAME },
-		postprocess: (messages, filename) => {
-			return markdownPlugin.processors.markdown.postprocess(messages, filename);
-		},
-		preprocess: (text, filename) => {
-			return markdownPlugin.processors.markdown.preprocess(text, filename);
-		},
-	};
-
 	return [
 		{
 			name: "isentinel/markdown/setup",
@@ -59,11 +39,9 @@ export function markdown({
 			name: "isentinel/markdown/processor",
 			files,
 			ignores: [GLOB_MARKDOWN_IN_MARKDOWN],
-			// `eslint-plugin-markdown` only creates virtual files for code
-			// blocks, but not the markdown file itself.
-			// We use `eslint-merge-processors` to add a pass-through processor
-			// for the markdown file itself.
-			processor: mergeProcessors([markdownProcessor, processorPassThrough]),
+			// Lints the code blocks and the Markdown file itself, and settles
+			// unused-directive reports across those passes.
+			processor: markdownProcessor(markdownPlugin),
 		},
 		{
 			name: "isentinel/markdown/parser",
