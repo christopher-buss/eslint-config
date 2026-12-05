@@ -192,6 +192,17 @@ export function isUnscopedFragment(
 }
 
 /**
+ * Whether a rule entry turns its rule off.
+ *
+ * @param entry - A severity, or a severity followed by options.
+ * @returns Whether the severity is `"off"` or `0`.
+ */
+export function isOffEntry(entry: unknown): boolean {
+	const severity: unknown = Array.isArray(entry) ? entry[0] : entry;
+	return severity === "off" || severity === 0;
+}
+
+/**
  * Move file-scoped native plugins from the top level onto the overrides that
  * use them, mutating the overrides in place.
  *
@@ -572,17 +583,6 @@ export function namedNativePlugins(
 function rulePluginPrefix(rule: string): string {
 	const slashIndex = rule.indexOf("/");
 	return slashIndex === -1 ? "eslint" : rule.slice(0, slashIndex);
-}
-
-/**
- * Whether a rule entry turns its rule off.
- *
- * @param entry - A severity, or a severity followed by options.
- * @returns Whether the severity is `"off"` or `0`.
- */
-function isOffEntry(entry: unknown): boolean {
-	const severity: unknown = Array.isArray(entry) ? entry[0] : entry;
-	return severity === "off" || severity === 0;
 }
 
 /**
