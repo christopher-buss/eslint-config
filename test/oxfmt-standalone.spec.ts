@@ -518,8 +518,8 @@ describe(".editorconfig sections", () => {
 		const { overrides } = isentinelOxfmt({ tabWidth: 4 });
 
 		expect(overrides!.slice(-2)).toStrictEqual([
-			{ files: ["./*.json"], options: { printWidth: 40 } },
-			{ files: ["./*.md"], options: { printWidth: 60 } },
+			{ files: ["**/*.json"], options: { printWidth: 40 } },
+			{ files: ["**/*.md"], options: { printWidth: 60 } },
 		]);
 	});
 
@@ -531,8 +531,8 @@ describe(".editorconfig sections", () => {
 
 		useProject(onTestFinished, { ".editorconfig": editorconfig });
 		const sections = [
-			{ files: ["*.json"], options: { printWidth: 40 } },
-			{ files: ["*.md"], options: { printWidth: 60, tabWidth: 3 } },
+			{ files: ["**/*.json"], options: { printWidth: 40 } },
+			{ files: ["**/*.md"], options: { printWidth: 60, tabWidth: 3 } },
 		];
 
 		const configs = await isentinel({ name: "test/oxfmt", roblox: false, type: "package" });
