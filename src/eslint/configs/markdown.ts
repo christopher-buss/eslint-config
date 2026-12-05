@@ -5,6 +5,7 @@ import { mergeProcessors, processorPassThrough } from "eslint-merge-processors";
 
 import { GLOB_MARKDOWN, GLOB_MARKDOWN_BLOCKS, GLOB_MARKDOWN_IN_MARKDOWN } from "../../globs.ts";
 import type { FlawlessRuleOptions } from "../../rules/flawless.ts";
+import { codeBlockOptions } from "../code-blocks.ts";
 import { lazyPlugin } from "../lazy-plugin.ts";
 import type {
 	OptionsComponentExtensions,
@@ -120,56 +121,7 @@ export function markdown({
 				GLOB_MARKDOWN_BLOCKS,
 				...componentExtensions.map((extension) => `${GLOB_MARKDOWN}/**/*.${extension}`),
 			],
-			languageOptions: {
-				parserOptions: {
-					ecmaFeatures: {
-						impliedStrict: true,
-					},
-				},
-			},
-			rules: {
-				"antfu/no-top-level-await": "off",
-				"antfu/top-level-function": "off",
-				"flawless/filename-match-default-export": "off",
-				"import/newline-after-import": "off",
-				"jsdoc/convert-to-jsdoc-comments": "off",
-				"no-alert": "off",
-				"no-console": "off",
-				"no-inline-comments": "off",
-				"no-labels": "off",
-				"no-lone-blocks": "off",
-				"no-restricted-syntax": "off",
-				"no-undef": "off",
-				"no-unused-expressions": "off",
-				"no-unused-labels": "off",
-				"no-unused-vars": "off",
-				"node/prefer-global/process": "off",
-				"sonar/no-dead-store": "off",
-				"sonar/no-unused-collection": "off",
-				"strict": "off",
-				"style/comma-dangle": "off",
-				"style/eol-last": "off",
-				"style/indent": "off",
-				"style/padded-blocks": "off",
-				"ts/consistent-type-imports": "off",
-				"ts/no-namespace": "off",
-				"ts/no-redeclare": "off",
-				"ts/no-require-imports": "off",
-				"ts/no-unused-vars": "off",
-				"ts/no-use-before-define": "off",
-				"unicode-bom": "off",
-				"unused-imports/no-unused-imports": "off",
-				"unused-imports/no-unused-vars": "off",
-
-				...overrides,
-			},
-			settings: {
-				// Code blocks have no type information, and under `typecheck`
-				// `vitest/valid-title` asks for it.
-				vitest: {
-					typecheck: false,
-				},
-			},
+			...codeBlockOptions(overrides),
 		},
 	];
 }

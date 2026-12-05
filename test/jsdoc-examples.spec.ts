@@ -26,11 +26,13 @@ const example = [
 async function createLinter({
 	examples = true,
 	fix = false,
+	markdown = true,
 	oxlint = false,
 	stylistic = true,
 }: {
 	examples?: boolean;
 	fix?: boolean;
+	markdown?: boolean;
 	oxlint?: boolean;
 	stylistic?: boolean;
 } = {}): Promise<ESLint> {
@@ -41,6 +43,7 @@ async function createLinter({
 				gitignore: false,
 				isInEditor: false,
 				...(examples ? {} : { jsdoc: { examples: false } }),
+				markdown,
 				oxlint,
 				pnpm: false,
 				roblox: false,
@@ -108,6 +111,25 @@ describe("jsdoc TypeScript examples", () => {
 		expect(result!.output).toBe(example.replace("var value", "const value"));
 	});
 
+	it.for([false, true])(
+		"still applies the fence rules when markdown is disabled with oxlint=%s",
+		async (oxlint, { expect }) => {
+			expect.assertions(4);
+
+			const withMarkdown = await createLinter({ oxlint });
+			const withoutMarkdown = await createLinter({ fix: true, markdown: false, oxlint });
+			const [result] = await withoutMarkdown.lintText(example, { filePath: HOST });
+			const exampleConfig = await resolvedFence(withoutMarkdown, EXAMPLE_BLOCK);
+			const fenceConfig = await resolvedFence(withMarkdown, MARKDOWN_BLOCK);
+			const markdownConfig = await resolvedConfig(withoutMarkdown, "src/readme.md");
+
+			expect(exampleConfig).toStrictEqual(fenceConfig);
+			expect(markdownConfig["processor"]).toBeUndefined();
+			expect(result!.messages).toStrictEqual([]);
+			expect(result!.output).toBe(example.replace("var value", "const value"));
+		},
+	);
+
 	it("fixes an example in a source file containing JSX", async ({ expect }) => {
 		expect.assertions(2);
 
@@ -120,13 +142,15 @@ describe("jsdoc TypeScript examples", () => {
 	});
 
 	it("can disable just the example processor", async ({ expect }) => {
-		expect.assertions(2);
+		expect.assertions(3);
 
 		const eslint = await createLinter({ examples: false });
 		const [result] = await eslint.lintText(example, { filePath: HOST });
 		const config = await resolvedConfig(eslint, HOST);
+		const markdownConfig = await resolvedConfig(eslint, "src/readme.md");
 
 		expect(result!.messages).toStrictEqual([]);
 		expect(config["processor"]).toBeUndefined();
+		expect(markdownConfig["processor"]).toBeDefined();
 	});
 });

@@ -8,6 +8,8 @@ const EXAMPLE_CONTAINER = "isentinel-jsdoc-example.md";
 const SEPARATOR = /[/\\]/u;
 const TYPESCRIPT_FENCE = /^\s*```(?:ts|typescript)[\t ]*\r?\n([\s\S]+?\r?\n)```\s*$/iu;
 
+export const GLOB_JSDOC_EXAMPLE = `**/*_${EXAMPLE_CONTAINER}/example.ts`;
+
 export function isJsdocExampleFile(filename: string): boolean {
 	const container = filename.split(SEPARATOR).at(-2);
 	return container?.endsWith(`_${EXAMPLE_CONTAINER}`) === true;

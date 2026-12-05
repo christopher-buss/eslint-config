@@ -74,7 +74,6 @@ import {
 import { jsx } from "./configs/jsx.ts";
 import { packageJson } from "./configs/package-json.ts";
 import { spelling } from "./configs/spelling.ts";
-import { jsdocExamples } from "./jsdoc-examples.ts";
 import type { OxlintHybridMode } from "./oxlint-drop.ts";
 import { defaultPluginRenaming } from "./plugin-renaming.ts";
 import { applyTypeAwareSplit } from "./type-aware-split.ts";
@@ -387,16 +386,6 @@ export async function isentinel(
 		);
 	}
 
-	if (enableJsdoc !== false) {
-		configs.push(
-			jsdoc({
-				...resolveSubOptions(options, "jsdoc"),
-				stylistic: stylisticOptions,
-				type: projectType,
-			}),
-		);
-	}
-
 	if (enableE18e !== false && hasComplement) {
 		configs.push(
 			e18e({
@@ -562,6 +551,18 @@ export async function isentinel(
 		}
 	}
 
+	if (enableJsdoc !== false) {
+		configs.push(
+			jsdoc({
+				...resolveSubOptions(options, "jsdoc"),
+				...(typeAwareOnly ? { examples: false } : {}),
+				componentExts: componentExtensions,
+				stylistic: stylisticOptions,
+				type: projectType,
+			}),
+		);
+	}
+
 	if (enableMarkdown !== false && !typeAwareOnly) {
 		configs.push(
 			markdown({
@@ -571,9 +572,6 @@ export async function isentinel(
 				type: projectType,
 			}),
 		);
-		if (enableJsdoc !== false && resolveSubOptions(options, "jsdoc").examples !== false) {
-			configs.push([jsdocExamples(componentExtensions)]);
-		}
 	}
 
 	// Composed in "only" mode too, with its rules stripped by the split: the
