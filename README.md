@@ -996,10 +996,13 @@ is the directory to read `.prettierrc` and `.editorconfig` from (default
 does not depend on where oxfmt runs.
 
 To remove a preset ignore pattern, pass `ignorePatterns` as a function. It gets
-the preset's patterns and returns the final list:
+the preset's patterns and returns the final list. The list starts with the
+patterns that keep oxfmt to the files the linter formats (`"*"`, `"!*/"`,
+`"!**/*.ts"`, ...), so keep those unless you want oxfmt to format other files:
 
 ```ts
 export default isentinelOxfmt({
+	cwd: import.meta.dirname,
 	ignorePatterns: (originals) => originals.filter((pattern) => pattern !== "**/coverage"),
 });
 ```

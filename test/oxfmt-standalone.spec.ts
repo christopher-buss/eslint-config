@@ -136,7 +136,7 @@ describe("isentinelOxfmt", () => {
 		expect,
 		onTestFinished,
 	}) => {
-		expect.assertions(2);
+		expect.assertions(4);
 
 		useProject(onTestFinished, {});
 		let received: Array<string> = [];
@@ -151,6 +151,8 @@ describe("isentinelOxfmt", () => {
 		});
 
 		expect(received).toStrictEqual([...unformattedFilePatterns(), ...GLOB_EXCLUDE]);
+		expect(received).toContain("**/coverage");
+		expect(config.ignorePatterns).not.toContain("**/coverage");
 		expect(config.ignorePatterns).toStrictEqual([
 			...unformattedFilePatterns(),
 			...GLOB_EXCLUDE.filter((pattern) => pattern !== "**/coverage"),
