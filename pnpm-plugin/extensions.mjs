@@ -163,12 +163,6 @@ export const packageExtensions = [
 		},
 	},
 	{
-		name: "eslint-plugin-sentinel",
-		peerDependencies: {
-			"@typescript-eslint/utils": "*",
-		},
-	},
-	{
 		name: "eslint-plugin-sonarjs",
 		dependencies: {
 			"@eslint/core": "^1",
