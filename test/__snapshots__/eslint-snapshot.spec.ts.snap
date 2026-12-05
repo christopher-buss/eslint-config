@@ -539,6 +539,7 @@ exports[`config snapshots > minimal > should match the config snapshot 1`] = `
     "name": "isentinel/typescript/rules",
     "rules": [
       "-constructor-super",
+      "-dot-notation",
       "-getter-return",
       "-no-array-constructor",
       "-no-class-assign",
@@ -1949,6 +1950,7 @@ exports[`config snapshots > package > should match the config snapshot 1`] = `
     "name": "isentinel/typescript/rules",
     "rules": [
       "-constructor-super",
+      "-dot-notation",
       "-getter-return",
       "-no-array-constructor",
       "-no-class-assign",
@@ -4667,6 +4669,7 @@ exports[`config snapshots > roblox-game > should match the config snapshot 1`] =
     "name": "isentinel/typescript/rules",
     "rules": [
       "-constructor-super",
+      "-dot-notation",
       "-getter-return",
       "-no-array-constructor",
       "-no-class-assign",
@@ -7559,6 +7562,7 @@ exports[`config snapshots > scoped-roblox > should match the config snapshot 1`]
     "name": "isentinel/typescript/rules",
     "rules": [
       "-constructor-super",
+      "-dot-notation",
       "-getter-return",
       "-no-array-constructor",
       "-no-class-assign",
