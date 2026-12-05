@@ -56,7 +56,6 @@ catalogs:
     "@types/picomatch": 4.0.3
     "@types/semver": 7.8.0
     "@types/yargs": 17.0.35
-    bumpp: 12.3.0
     eslint-plugin-yml: 3.10.1
     eslint-typegen: 2.3.2
     parse-gitignore-ts: 1.0.0
@@ -262,3 +261,15 @@ packageExtensions:
 peerDependencyRules:
   allowedVersions:
     eslint-plugin-jest-extended>eslint: "10"
+
+# Native pnpm versioning: `pnpm change` records intents in .changeset/ and
+# `pnpm version -r` consumes them (see .changeset/README.md).
+versioning:
+  # Keep CHANGELOG.md committed rather than composed into the tarball.
+  changelog:
+    storage: repository
+
+  # Consumers pin the plugin by exact version, and the version bump is the only
+  # signal that its table changed, so it always ships with the preset.
+  fixed:
+    - ["@isentinel/eslint-config", "@isentinel/pnpm-plugin-eslint-config"]

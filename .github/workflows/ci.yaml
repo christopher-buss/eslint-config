@@ -9,6 +9,10 @@ on:
     branches:
       - main
 
+  # The release workflow dispatches CI on the Version PR branch: pushes made
+  # with GITHUB_TOKEN start no workflows of their own.
+  workflow_dispatch:
+
 jobs:
   build:
     runs-on: ubuntu-latest

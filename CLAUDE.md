@@ -25,7 +25,7 @@ pnpm typecheck  # Type checking
 pnpm gen        # Generate types + version constants (see Type Generation)
 pnpm watch      # Watch mode
 pnpm dev        # View rules in browser inspector
-pnpm release    # Bump version and publish (uses bumpp; see Releasing)
+pnpm change     # Record a change intent (see Releasing)
 ```
 
 ## Workflow
@@ -47,15 +47,23 @@ This is a two-package workspace: the preset, and
 `@isentinel/pnpm-plugin-eslint-config` in `pnpm-plugin/` (see
 `pnpm-plugin/extensions.mjs`).
 
-`pnpm release` runs `bumpp -r`, which sets **both** manifests to the same new
-version, so the plugin tracks the preset. Pushing the resulting `v*` tag runs
-`.github/workflows/release.yaml`, which publishes with
-`pnpm -r publish --access public`. The preset builds through its own `prepack`;
-the plugin ships its `.mjs` files as they are.
+Releases use pnpm's native versioning (see `.changeset/README.md`). A PR that
+changes a shipped file records a change intent with `pnpm change`;
+`.github/workflows/changeset-check.yaml` enforces it. Renovate PRs are exempt:
+on each push to `main`, `scripts/dependency-intent.ts` records one `patch`
+intent for every published dependency that moved since the last `v*` tag.
 
-The `-r` matters: `pnpm publish` skips any package whose version is already on
-the registry, so bumping only the root would publish the preset, silently skip
-the plugin, and leave consumers on the old table.
+`.github/workflows/release.yaml` then applies `pnpm version -r` and opens the
+`chore: release v<x.y.z>` Version PR. Merging it tags `v<x.y.z>` and publishes
+with `pnpm -r publish --access public`. The preset builds through its own
+`prepack`; the plugin ships its `.mjs` files as they are. Never bump versions by
+hand.
+
+The two packages form one `fixed` group (`versioning` in `pnpm-workspace.yaml`),
+so both always get the same version. The `-r` matters too: `pnpm publish` skips
+any package whose version is already on the registry, so bumping only the root
+would publish the preset, silently skip the plugin, and leave consumers on the
+old table.
 
 Consumers pin the plugin as a config dependency at an exact version plus an
 integrity hash, so they pick up a new table by running
