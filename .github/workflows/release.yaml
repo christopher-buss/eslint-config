@@ -1,18 +1,202 @@
+# Release pipeline, driven by pnpm's native versioning (.changeset/README.md).
+#
+# Each push to main does two things:
+#
+#   Publish: if the current version has no `v<version>` tag (a Version PR just
+#   merged), tag it and publish through the reusable release workflow.
+#
+#   Version: record an intent for any published dependency that moved since
+#   the last release. If the pending intents then form a release plan, apply
+#   `pnpm version -r`, force-push the result to `changeset-release/main` and
+#   open or refresh the Version PR.
+#
+# A `v*` tag pushed by hand, or a dispatch on one, publishes it as before. The
+# publish job stays in this file because npm trusted publishing names it.
+#
+# Requires the repository setting "Allow GitHub Actions to create and approve
+# pull requests".
+
 name: Release
 
 on:
   push:
-    tags:
-      - "v*"
+    branches: [main]
+    tags: ["v*"]
+
+  workflow_dispatch:
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
 
 jobs:
-  release:
+  publish:
+    name: Publish
     permissions:
       contents: write
       id-token: write
+    needs: version
+    if: >-
+      !cancelled() && !failure() &&
+      (startsWith(github.ref, 'refs/tags/v') || needs.version.outputs.tag != '')
     uses: sxzz/workflows/.github/workflows/release.yml@80e37cd3ce8d7134be245dad263f10d2b51e0af1 # v1.3.0
     with:
       publish: true
+
+  version:
+    name: Version or tag
+    permissions:
+      actions: write
+      contents: write
+      pull-requests: write
+      statuses: write
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.tag.outputs.tag }}
+    env:
+      GH_TOKEN: ${{ github.token }}
+      RELEASE_BRANCH: changeset-release/main
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          ref: ${{ github.sha }}
+
+      - name: Install node and pnpm
+        uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
+        with:
+          install_args: node pnpm
+
+      - name: Install
+        run: pnpm install --frozen-lockfile --ignore-scripts
+
+      # ---- Publish mode -------------------------------------------------
+      # An untagged version is a merged Version PR. Tag it before anything
+      # else: an intent that landed on main beside it must not bump past a
+      # version that was never published. The output gates the publish job,
+      # so a push to main that releases nothing publishes nothing. A tag
+      # pushed with GITHUB_TOKEN starts no tag-triggered run, so there is no
+      # second publish.
+      - id: tag
+        name: Tag an unreleased version
+        run: |
+          set -euo pipefail
+          git fetch --tags --force origin
+          tag="v$(jq -r .version package.json)"
+          if git rev-parse -q --verify "refs/tags/$tag" >/dev/null; then
+            echo "$tag is already tagged."
+          else
+            git tag "$tag"
+            git push origin "refs/tags/$tag"
+            echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          fi
+
+      # ---- Version mode -------------------------------------------------
+      # Renovate PRs carry no intent of their own. Writes nothing when no
+      # published dependency moved, or when the current version is untagged
+      # (a merged Version PR waiting to be published).
+      - name: Record dependency updates
+        run: node scripts/dependency-intent.ts
+
+      # An intent that only declines a release (`--bump none`) forms no plan;
+      # the next real release consumes it.
+      - id: plan
+        name: Detect a pending release plan
+        run: |
+          set -euo pipefail
+          plan=$(pnpm version -r --dry-run)
+          echo "$plan"
+          if grep -qx 'Release plan:' <<< "$plan"; then
+            echo "pending=true" >> "$GITHUB_OUTPUT"
+          elif grep -q '^No pending changes\.' <<< "$plan"; then
+            echo "pending=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "::error::Unrecognised 'pnpm version -r --dry-run' output;" \
+              "expected a release plan or 'No pending changes.'"
+            exit 1
+          fi
+
+      # `pnpm version -r` does not know about jsr.json, which bumpp used to
+      # keep in step.
+      - if: steps.plan.outputs.pending == 'true'
+        name: Apply version bump
+        run: |
+          set -euo pipefail
+          pnpm version -r --no-git-checks
+          version=$(jq -r .version package.json)
+          sed -i -E "s/(\"version\": )\"[^\"]*\"/\1\"$version\"/" jsr.json
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+
+      # A run for an older main commit must not replace the Version PR that a
+      # newer run builds from main's tip.
+      - id: fresh
+        if: steps.plan.outputs.pending == 'true'
+        name: Skip a stale run
+        run: |
+          set -euo pipefail
+          main_sha=$(git ls-remote --exit-code origin refs/heads/main | cut -f1)
+          if [ "$main_sha" = "$GITHUB_SHA" ]; then
+            echo "fresh=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::main has advanced; the newer run owns the Version PR."
+          fi
+
+      - if: steps.fresh.outputs.fresh == 'true'
+        name: Push the release branch
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -C "$RELEASE_BRANCH"
+          git add .changeset jsr.json package.json pnpm-plugin/package.json \
+            CHANGELOG.md pnpm-plugin/CHANGELOG.md
+          git commit -m "chore: release v$VERSION"
+          git push --force origin "HEAD:refs/heads/$RELEASE_BRANCH"
+
+      - if: steps.fresh.outputs.fresh == 'true'
+        name: Open or refresh the Version PR
+        run: |
+          set -euo pipefail
+          title="chore: release v$VERSION"
+          number=$(gh pr list --head "$RELEASE_BRANCH" --state open \
+            --json number --jq '.[0].number // empty')
+          if [ -n "$number" ]; then
+            gh pr edit "$number" --title "$title"
+            echo "Refreshed Version PR #$number."
+          else
+            gh pr create --head "$RELEASE_BRANCH" --base main --title "$title" \
+              --body "$(cat <<'EOF'
+          Automated version bump from the pending change intents.
+
+          Review the bumped versions and the `CHANGELOG.md` entries. Merging
+          this PR tags the release and publishes both packages to npm. To hold
+          a release, leave this PR open: it refreshes as more changes land on
+          `main`.
+
+          🤖 Generated by the `release` workflow.
+          EOF
+          )"
+          fi
+
+      # Pushes and PRs made with GITHUB_TOKEN start no workflows.
+      - if: steps.fresh.outputs.fresh == 'true'
+        name: Run CI on the release branch
+        run: gh workflow run ci.yaml --ref "$RELEASE_BRANCH"
+
+      # "Require a change intent" is a required check, but it only runs on
+      # `pull_request`, which a GITHUB_TOKEN PR never fires. The Version PR
+      # consumes every intent instead of needing one, so pass it here.
+      - if: steps.fresh.outputs.fresh == 'true'
+        name: Pass the change intent check on the release branch
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/statuses/$(git rev-parse HEAD)" \
+            -f state=success \
+            -f context="Require a change intent" \
+            -f description="The Version PR consumes the pending intents."
+
+    timeout-minutes: 15
 
 # See https://github.com/jsr-io/jsr-npm/issues/132
 #   release-jsr:
