@@ -998,6 +998,7 @@ export const jsPluginRuleNames: ReadonlySet<string> = new Set([
 	"sonar/jsx-no-leaked-render",
 	"sonar/label-position",
 	"sonar/link-with-target-blank",
+	"sonar/links-identical-texts-different-targets",
 	"sonar/max-lines",
 	"sonar/max-lines-per-function",
 	"sonar/max-switch-cases",
