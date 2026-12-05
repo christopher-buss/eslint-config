@@ -4,8 +4,10 @@ import os from "node:os";
 import path from "node:path";
 import { describe, it } from "vitest";
 
-import { isentinel } from "../src/index.ts";
+import { GLOB_EXCLUDE, isentinel } from "../src/index.ts";
+import type { IgnoresOption } from "../src/index.ts";
 import { toPosix } from "../src/lint-cli/lib/paths.ts";
+import { isentinel as oxlintIsentinel } from "../src/oxlint/index.ts";
 
 /**
  * Build a temporary project containing a `.claude` directory, and an ESLint
@@ -77,5 +79,72 @@ describe("ignores", () => {
 			.filter((file) => file.startsWith(".claude/"));
 
 		expect(linted).toStrictEqual([".claude/settings.json"]);
+	});
+});
+
+describe("ignores option", () => {
+	const baseOptions = {
+		name: "test/ignores-option",
+		gitignore: false,
+		isInEditor: false,
+		pnpm: false,
+		spellCheck: false,
+	} as const;
+
+	async function eslintIgnores(ignores: IgnoresOption): Promise<Array<string> | undefined> {
+		const configs = await isentinel({ ...baseOptions, ignores });
+		return configs.find((config) => config.name === "isentinel/ignores")?.ignores;
+	}
+
+	it("appends an array to the preset's ESLint ignores", async ({ expect }) => {
+		expect.assertions(1);
+
+		await expect(eslintIgnores(["generated/**"])).resolves.toStrictEqual([
+			...GLOB_EXCLUDE,
+			"generated/**",
+		]);
+	});
+
+	it("passes the preset's ESLint ignores to a function", async ({ expect }) => {
+		expect.assertions(2);
+
+		let received: Array<string> = [];
+		const result = await eslintIgnores((originals) => {
+			received = originals;
+			return [...originals.filter((pattern) => pattern !== "**/coverage"), "extra/**"];
+		});
+
+		expect(received).toStrictEqual([...GLOB_EXCLUDE]);
+		expect(result).toStrictEqual([
+			...GLOB_EXCLUDE.filter((pattern) => pattern !== "**/coverage"),
+			"extra/**",
+		]);
+	});
+
+	it("appends an array to the preset's oxlint ignorePatterns", ({ expect }) => {
+		expect.assertions(1);
+
+		const config = oxlintIsentinel({ ...baseOptions, ignores: ["generated/**"] });
+
+		expect(config.ignorePatterns).toStrictEqual([...GLOB_EXCLUDE, "generated/**"]);
+	});
+
+	it("passes the preset's oxlint ignorePatterns to a function", ({ expect }) => {
+		expect.assertions(2);
+
+		let received: Array<string> = [];
+		const config = oxlintIsentinel({
+			...baseOptions,
+			ignores: (originals) => {
+				received = originals;
+				return [...originals.filter((pattern) => pattern !== "**/coverage"), "extra/**"];
+			},
+		});
+
+		expect(received).toStrictEqual([...GLOB_EXCLUDE]);
+		expect(config.ignorePatterns).toStrictEqual([
+			...GLOB_EXCLUDE.filter((pattern) => pattern !== "**/coverage"),
+			"extra/**",
+		]);
 	});
 });

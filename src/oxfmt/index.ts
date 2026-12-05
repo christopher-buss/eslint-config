@@ -13,6 +13,8 @@ import type { OxfmtConfig, OxfmtOverrideConfig } from "oxfmt";
 import { resolveFormattedLanguages, unformattedFilePatterns } from "../formatted-files.ts";
 import type { FormattedFilesOptions } from "../formatted-files.ts";
 import { GLOB_EXCLUDE, GLOB_JSON5, GLOB_MARKDOWN, GLOB_TOML, GLOB_YAML } from "../globs.ts";
+import { resolveIgnores } from "../ignores.ts";
+import type { IgnoresOption } from "../ignores.ts";
 import { editorConfigOverrides, resolvePrettierSettings } from "../prettier-config.ts";
 import {
 	anchorOverrideGlobs,
@@ -24,6 +26,7 @@ import {
 	YAML_OXFMT_OPTIONS,
 } from "../rules/oxfmt.ts";
 
+export type { IgnoresOption } from "../ignores.ts";
 export type { OxfmtConfig } from "oxfmt";
 
 /**
@@ -39,7 +42,7 @@ export type IsentinelOxfmtOptions = FormattedFilesOptions & {
 	 * Patterns to append to the preset's ignore patterns, or a function
 	 * that gets the preset's patterns and returns the final list.
 	 */
-	ignorePatterns?: ((originals: Array<string>) => Array<string>) | Array<string>;
+	ignorePatterns?: IgnoresOption;
 } & { [K in keyof OxfmtConfig as K extends "ignorePatterns" ? never : K]: OxfmtConfig[K] };
 
 /**
@@ -76,7 +79,7 @@ export function isentinelOxfmt({
 	componentExts,
 	cwd,
 	formatters,
-	ignorePatterns = [],
+	ignorePatterns,
 	overrides = [],
 	...rest
 }: IsentinelOxfmtOptions = {}): OxfmtConfig {
@@ -96,10 +99,7 @@ export function isentinelOxfmt({
 	return {
 		...base,
 		...rest,
-		ignorePatterns:
-			typeof ignorePatterns === "function"
-				? ignorePatterns(presetIgnores)
-				: [...presetIgnores, ...ignorePatterns],
+		ignorePatterns: resolveIgnores(presetIgnores, ignorePatterns),
 		overrides: [
 			...(languages.markdown
 				? [

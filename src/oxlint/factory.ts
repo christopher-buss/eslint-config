@@ -10,6 +10,7 @@ import type { DefaultsFor } from "type-fest";
 
 import { GLOB_EXCLUDE, GLOB_SRC } from "../globs.ts";
 import { isRecord } from "../guards.ts";
+import { resolveIgnores } from "../ignores.ts";
 import {
 	editorConfigOverrides,
 	resolvePrettierSettings,
@@ -462,10 +463,7 @@ export function isentinel(
 	const mergedSettings: OxlintSettings = {};
 
 	const gitignorePatterns = enableGitignore !== false ? oxlintGitignore() : [];
-	const ignorePatterns =
-		typeof ignores === "function"
-			? ignores([...GLOB_EXCLUDE, ...gitignorePatterns])
-			: [...GLOB_EXCLUDE, ...gitignorePatterns, ...(ignores ?? [])];
+	const ignorePatterns = resolveIgnores([...GLOB_EXCLUDE, ...gitignorePatterns], ignores);
 
 	/**
 	 * Merge a fragment into the accumulated overrides.

@@ -1,5 +1,6 @@
 import { buildOxlintRuleMapping } from "./routing.ts";
 
+export type { IgnoresOption } from "../ignores.ts";
 export * from "./factory.ts";
 export { isentinel as default } from "./factory.ts";
 export {

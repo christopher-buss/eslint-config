@@ -3,6 +3,7 @@ import type { ParserOptions } from "@typescript-eslint/parser";
 import type { FlatGitignoreOptions } from "eslint-config-flat-gitignore";
 import type { SetRequired } from "type-fest";
 
+import type { IgnoresOption } from "../ignores.ts";
 import type { RuleOptions } from "../typegen.d.ts";
 import type {
 	JsdocOptions,
@@ -35,6 +36,7 @@ export interface OptionsFilesTypeAware extends OptionsFiles {
 }
 
 // Re-export all shared types so ESLint consumers can import from one place
+export type { IgnoresOption } from "../ignores.ts";
 export type * from "../types.ts";
 
 /**
@@ -484,7 +486,7 @@ export interface OptionsConfig extends OptionsComponentExtensions, OptionsProjec
 	 *
 	 * @default [ ] - no additional ignores
 	 */
-	ignores?: ((originals: Array<string>) => Array<string>) | Array<string>;
+	ignores?: IgnoresOption;
 
 	/**
 	 * Control to disable some rules in editors.

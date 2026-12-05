@@ -1,16 +1,13 @@
 import { GLOB_EXCLUDE } from "../../globs.ts";
+import type { IgnoresOption } from "../../ignores.ts";
+import { resolveIgnores } from "../../ignores.ts";
 import type { TypedFlatConfigItem } from "../types.ts";
 
-export function ignores(
-	userIgnores: ((originals: Array<string>) => Array<string>) | Array<string> = [],
-): Array<TypedFlatConfigItem> {
+export function ignores(userIgnores: IgnoresOption = []): Array<TypedFlatConfigItem> {
 	return [
 		{
 			name: "isentinel/ignores",
-			ignores:
-				typeof userIgnores === "function"
-					? userIgnores([...GLOB_EXCLUDE])
-					: [...GLOB_EXCLUDE, ...userIgnores],
+			ignores: resolveIgnores(GLOB_EXCLUDE, userIgnores),
 		},
 	];
 }
