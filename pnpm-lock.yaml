@@ -434,9 +434,6 @@ catalogs:
     jsonc-eslint-parser:
       specifier: 3.3.0
       version: 3.3.0
-    oxc-parser:
-      specifier: 0.112.0
-      version: 0.112.0
     oxfmt:
       specifier: 0.79.0
       version: 0.79.0
@@ -553,7 +550,7 @@ importers:
         version: 2.3.0(eslint@10.15.0(jiti@2.7.0)(supports-color@10.2.2))
       eslint-plugin-flawless:
         specifier: catalog:prod
-        version: 1.19.0(eslint@10.15.0(jiti@2.7.0)(supports-color@10.2.2))(oxc-parser@0.112.0(@emnapi/core@2.0.0-beta.2)(@emnapi/runtime@2.0.0-beta.2))(oxfmt@0.79.0)(oxlint@1.94.0(oxlint-tsgolint@7.0.2007))(supports-color@10.2.2)(typescript@6.0.3)
+        version: 1.19.0(eslint@10.15.0(jiti@2.7.0)(supports-color@10.2.2))(oxc-parser@0.112.0(@emnapi/core@1.11.2)(@emnapi/runtime@1.11.2))(oxfmt@0.79.0)(oxlint@1.94.0(oxlint-tsgolint@7.0.2007))(supports-color@10.2.2)(typescript@6.0.3)
       eslint-plugin-format-lua:
         specifier: catalog:prod
         version: 2.0.0(eslint@10.15.0(jiti@2.7.0)(supports-color@10.2.2))
@@ -614,9 +611,6 @@ importers:
       jsonc-eslint-parser:
         specifier: catalog:prod
         version: 3.3.0(eslint@10.15.0(jiti@2.7.0)(supports-color@10.2.2))
-      oxc-parser:
-        specifier: catalog:prod
-        version: 0.112.0(@emnapi/core@2.0.0-beta.2)(@emnapi/runtime@2.0.0-beta.2)
       oxfmt:
         specifier: catalog:prod
         version: 0.79.0
@@ -5359,9 +5353,9 @@ snapshots:
   '@oxc-parser/binding-openharmony-arm64@0.112.0':
     optional: true
 
-  '@oxc-parser/binding-wasm32-wasi@0.112.0(@emnapi/core@2.0.0-beta.2)(@emnapi/runtime@2.0.0-beta.2)':
+  '@oxc-parser/binding-wasm32-wasi@0.112.0(@emnapi/core@1.11.2)(@emnapi/runtime@1.11.2)':
     dependencies:
-      '@napi-rs/wasm-runtime': 1.2.6(@emnapi/core@2.0.0-beta.2)(@emnapi/runtime@2.0.0-beta.2)
+      '@napi-rs/wasm-runtime': 1.2.6(@emnapi/core@1.11.2)(@emnapi/runtime@1.11.2)
     transitivePeerDependencies:
       - '@emnapi/core'
       - '@emnapi/runtime'
@@ -5376,7 +5370,8 @@ snapshots:
   '@oxc-parser/binding-win32-x64-msvc@0.112.0':
     optional: true
 
-  '@oxc-project/types@0.112.0': {}
+  '@oxc-project/types@0.112.0':
+    optional: true
 
   '@oxc-project/types@0.139.0': {}
 
@@ -6402,7 +6397,7 @@ snapshots:
       eslint: 10.15.0(jiti@2.7.0)(supports-color@10.2.2)
       estraverse: 5.3.0
 
-  eslint-plugin-flawless@1.19.0(eslint@10.15.0(jiti@2.7.0)(supports-color@10.2.2))(oxc-parser@0.112.0(@emnapi/core@2.0.0-beta.2)(@emnapi/runtime@2.0.0-beta.2))(oxfmt@0.79.0)(oxlint@1.94.0(oxlint-tsgolint@7.0.2007))(supports-color@10.2.2)(typescript@6.0.3):
+  eslint-plugin-flawless@1.19.0(eslint@10.15.0(jiti@2.7.0)(supports-color@10.2.2))(oxc-parser@0.112.0(@emnapi/core@1.11.2)(@emnapi/runtime@1.11.2))(oxfmt@0.79.0)(oxlint@1.94.0(oxlint-tsgolint@7.0.2007))(supports-color@10.2.2)(typescript@6.0.3):
     dependencies:
       '@eslint-react/core': 5.30.2(eslint@10.15.0(jiti@2.7.0)(supports-color@10.2.2))(supports-color@10.2.2)(typescript@6.0.3)
       '@oxlint/plugins': 1.94.0
@@ -6415,7 +6410,7 @@ snapshots:
       toml-eslint-parser: 1.0.3(eslint@10.15.0(jiti@2.7.0)(supports-color@10.2.2))
       typescript: 6.0.3
     optionalDependencies:
-      oxc-parser: 0.112.0(@emnapi/core@2.0.0-beta.2)(@emnapi/runtime@2.0.0-beta.2)
+      oxc-parser: 0.112.0(@emnapi/core@1.11.2)(@emnapi/runtime@1.11.2)
       oxfmt: 0.79.0
       oxlint: 1.94.0(oxlint-tsgolint@7.0.2007)
     transitivePeerDependencies:
@@ -7551,7 +7546,7 @@ snapshots:
       type-check: 0.4.0
       word-wrap: 1.2.5
 
-  oxc-parser@0.112.0(@emnapi/core@2.0.0-beta.2)(@emnapi/runtime@2.0.0-beta.2):
+  oxc-parser@0.112.0(@emnapi/core@1.11.2)(@emnapi/runtime@1.11.2):
     dependencies:
       '@oxc-project/types': 0.112.0
     optionalDependencies:
@@ -7571,13 +7566,14 @@ snapshots:
       '@oxc-parser/binding-linux-x64-gnu': 0.112.0
       '@oxc-parser/binding-linux-x64-musl': 0.112.0
       '@oxc-parser/binding-openharmony-arm64': 0.112.0
-      '@oxc-parser/binding-wasm32-wasi': 0.112.0(@emnapi/core@2.0.0-beta.2)(@emnapi/runtime@2.0.0-beta.2)
+      '@oxc-parser/binding-wasm32-wasi': 0.112.0(@emnapi/core@1.11.2)(@emnapi/runtime@1.11.2)
       '@oxc-parser/binding-win32-arm64-msvc': 0.112.0
       '@oxc-parser/binding-win32-ia32-msvc': 0.112.0
       '@oxc-parser/binding-win32-x64-msvc': 0.112.0
     transitivePeerDependencies:
       - '@emnapi/core'
       - '@emnapi/runtime'
+    optional: true
 
   oxc-resolver@11.24.2:
     optionalDependencies:

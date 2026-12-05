@@ -128,10 +128,6 @@ export default defineConfig([
 		format: ["esm"],
 		outDir: "node_modules/.cache/tsdown-unused",
 		publint: false,
-		unused: {
-			// Flawless loads this peer inside its arrow-return-style worker.
-			ignore: ["oxc-parser"],
-			level: "warning",
-		},
+		unused: { level: "warning" },
 	},
 ]);
