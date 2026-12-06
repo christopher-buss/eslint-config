@@ -1,4 +1,5 @@
 import type { PassHeap } from "../plan/heap.ts";
+import type { EslintArgs } from "./eslint-args.ts";
 
 /**
  * Which type-aware ESLint cache/builder a pass targets. `"off"` is the
@@ -36,8 +37,8 @@ export interface LintCliOptions {
 	concurrency: "off" | number | undefined;
 	/** Run only ESLint. */
 	eslint: boolean;
-	/** Extra arguments forwarded verbatim to ESLint. */
-	eslintArgs: Array<string>;
+	/** The ESLint arguments from `--eslint-args` or `--eslint -- <args>`. */
+	eslintArgs: EslintArgs;
 	/**
 	 * The `--files0-from` source: a file path, or `-` for stdin. While set and
 	 * unread, {@link LintCliOptions.paths} is empty rather than `["."]`; the

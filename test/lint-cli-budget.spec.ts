@@ -8,6 +8,7 @@ import process from "node:process";
 import type { TestContext } from "vitest";
 import { describe, it, vi } from "vitest";
 
+import { NO_ESLINT_ARGS } from "../src/lint-cli/lib/cli/eslint-args.ts";
 import type {
 	ChildCommand,
 	ComposeContext,
@@ -125,7 +126,7 @@ function options(overrides: Partial<LintCliOptions> = {}): LintCliOptions {
 		cache: true,
 		concurrency: undefined,
 		eslint: false,
-		eslintArgs: [],
+		eslintArgs: NO_ESLINT_ARGS,
 		filesFrom: undefined,
 		fix: false,
 		oxfmt: true,
@@ -610,20 +611,6 @@ describe("worker demands on composed children", () => {
 			".",
 		]);
 	});
-
-	it.for([["--concurrency", "8"], ["--concurrency=8"]])(
-		"should lease nothing for ESLint when the user forwards %s",
-		(eslintArgs, { expect }) => {
-			expect.assertions(1);
-
-			const command = composeEslintCommand(
-				options({ eslintArgs }),
-				baseContext({ concurrency: 4, eslintLabel: "fast" }),
-			);
-
-			expect(command.workers).toBeUndefined();
-		},
-	);
 
 	it("should lease nothing for oxlint without a thread count", ({ expect }) => {
 		expect.assertions(1);

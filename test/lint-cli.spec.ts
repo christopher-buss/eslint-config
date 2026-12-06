@@ -36,6 +36,7 @@ import {
 	sweepStaleCaches,
 } from "../src/lint-cli/lib/cache/entries.ts";
 import { computePackageJsonHash } from "../src/lint-cli/lib/cache/package-hash.ts";
+import { NO_ESLINT_ARGS } from "../src/lint-cli/lib/cli/eslint-args.ts";
 import { parseArguments } from "../src/lint-cli/lib/cli/options.ts";
 import { splitArgs } from "../src/lint-cli/lib/cli/split-args.ts";
 import type {
@@ -105,7 +106,7 @@ function options(overrides: Partial<LintCliOptions> = {}): LintCliOptions {
 		cache: true,
 		concurrency: undefined,
 		eslint: false,
-		eslintArgs: [],
+		eslintArgs: NO_ESLINT_ARGS,
 		filesFrom: undefined,
 		fix: false,
 		oxfmt: true,
@@ -254,8 +255,8 @@ describe(parseArguments, () => {
 			"all",
 		]);
 		expect(
-			parseArguments(["--eslint", "--", "--max-warnings", "0"], {}).eslintArgs,
-		).toStrictEqual(["--max-warnings", "0"]);
+			parseArguments(["--eslint", "--", "--max-warnings", "0"], {}).eslintArgs.maxWarnings,
+		).toBe(0);
 	});
 
 	it("should split dash-prefixed per-tool extra args", ({ expect }) => {
@@ -266,7 +267,7 @@ describe(parseArguments, () => {
 			{},
 		);
 
-		expect(parsed.eslintArgs).toStrictEqual(["--max-warnings", "0"]);
+		expect(parsed.eslintArgs.maxWarnings).toBe(0);
 		expect(parsed.oxlintArgs).toStrictEqual(["--quiet"]);
 	});
 

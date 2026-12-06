@@ -1,5 +1,6 @@
 import { HYBRID_STATUS_ENV } from "../../../hybrid-status.ts";
 import { QUIET_WARNINGS_ENV } from "../../../quiet-warnings.ts";
+import { renderEslintArgs } from "../cli/eslint-args.ts";
 import type {
 	ChildCommand,
 	ComposeContext,
@@ -25,8 +26,6 @@ const ESLINT_COST_PASS: Partial<Record<ToolLabel, string>> = {
 	fast: "eslint-fast",
 	typed: "eslint-typed",
 };
-
-const ESLINT_CONCURRENCY_FLAG = /^--concurrency(?:=|$)/;
 
 /**
  * Compose the oxlint child command.
@@ -137,11 +136,13 @@ export function composeEslintCommand(
 
 	args.push("--no-warn-ignored", "--concurrency", String(context.concurrency));
 
-	if (options.cache && context.ci) {
-		args.push("--cache-strategy", "content");
+	const { eslintArgs } = options;
+	const cacheStrategy = eslintArgs.cacheStrategy ?? (context.ci ? "content" : undefined);
+	if (cacheStrategy !== undefined && options.cache) {
+		args.push("--cache-strategy", cacheStrategy);
 	}
 
-	if (options.agents) {
+	if (eslintArgs.format === undefined && options.agents) {
 		args.push("--format", context.agentsFormatterPath);
 	}
 
@@ -149,7 +150,7 @@ export function composeEslintCommand(
 		args.push("--fix");
 	}
 
-	args.push(...options.eslintArgs, ...pathArguments(context.paths));
+	args.push(...renderEslintArgs(eslintArgs), ...pathArguments(context.paths));
 
 	// Always control ESLINT_TYPE_AWARE explicitly: set it for the fast/typed
 	// passes, and set it to `undefined` for the full pass so an inherited value
@@ -178,11 +179,7 @@ export function composeEslintCommand(
 		env: environment,
 		label: context.eslintLabel,
 		watchHeap: context.heap?.watch ?? false,
-		// A `--concurrency` in `--eslint-args` comes after the planned one, so
-		// ESLint runs with it and no grant could change it: lease nothing.
-		...(options.eslintArgs.some((argument) => ESLINT_CONCURRENCY_FLAG.test(argument))
-			? {}
-			: { workers: eslintDemand(context) }),
+		workers: eslintDemand(context),
 	};
 }
 
