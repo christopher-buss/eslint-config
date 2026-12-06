@@ -17,6 +17,38 @@ import type { TypedOxlintConfigItem } from "../types.ts";
 import { createOxlintConfigs } from "../utils.ts";
 
 /**
+ * Which test frameworks the test config enables. An explicit `jest` or
+ * `vitest` wins; otherwise roblox projects and games get Jest, and other
+ * packages get Vitest.
+ *
+ * @param options - The test framework, project type and roblox options.
+ * @returns Whether Jest and Vitest are enabled, and their options.
+ */
+export function resolveTestFrameworks({
+	jest = false,
+	roblox: isRoblox = true,
+	type = "game",
+	vitest = false,
+}: OptionsHasRoblox & OptionsProjectType & OptionsTestFramework): {
+	enableJest: boolean;
+	enableVitest: boolean;
+	jestOptions: OptionsJest;
+	vitestOptions: OptionsVitest;
+} {
+	const vitestOptions: OptionsVitest = typeof vitest === "object" ? vitest : {};
+	const vitestEnabled = vitest === true || typeof vitest === "object";
+	const jestOptions: OptionsJest = typeof jest === "object" ? jest : {};
+	const jestEnabled = jest === true || typeof jest === "object";
+
+	return {
+		enableJest: jestEnabled || (!vitestEnabled && (type === "game" || isRoblox)),
+		enableVitest: vitestEnabled || (!jestEnabled && type === "package" && !isRoblox),
+		jestOptions,
+		vitestOptions,
+	};
+}
+
+/**
  * Test rules for standalone oxlint.
  *
  * Jest runs through `eslint-plugin-jest` as a jsPlugin: the native oxlint
@@ -45,12 +77,12 @@ export function oxlintTest({
 	OptionsProjectType &
 	OptionsStylistic &
 	OptionsTestFramework = {}): Array<TypedOxlintConfigItem> {
-	const vitestOptions: OptionsVitest = typeof vitest === "object" ? vitest : {};
-	const vitestEnabled = vitest === true || typeof vitest === "object";
-	const jestOptions: OptionsJest = typeof jest === "object" ? jest : {};
-	const jestEnabled = jest === true || typeof jest === "object";
-	const enableJest = jestEnabled || (!vitestEnabled && (type === "game" || isRoblox));
-	const enableVitest = vitestEnabled || (!jestEnabled && type === "package" && !isRoblox);
+	const { enableJest, enableVitest, jestOptions, vitestOptions } = resolveTestFrameworks({
+		jest,
+		roblox: isRoblox,
+		type,
+		vitest,
+	});
 
 	const configs: Array<TypedOxlintConfigItem> = [];
 

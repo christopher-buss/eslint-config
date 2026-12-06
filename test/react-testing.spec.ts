@@ -126,7 +126,9 @@ function getOxlintTestingConfig() {
 	};
 }
 
-function getLastOxlintRestrictedImports(config: ReturnType<typeof oxlintIsentinel>): unknown {
+function getLastOxlintRestrictedImports(
+	config: Awaited<ReturnType<typeof oxlintIsentinel>>,
+): unknown {
 	return [
 		config.rules?.["no-restricted-imports"],
 		...(config.overrides ?? []).map((override) => override.rules?.["no-restricted-imports"]),
@@ -270,10 +272,10 @@ describe("dom import restriction composition", () => {
 		);
 	});
 
-	it("composes the native oxlint rule in native-only mode", ({ expect }) => {
+	it("composes the native oxlint rule in native-only mode", async ({ expect }) => {
 		expect.assertions(1);
 
-		const config = oxlintIsentinel({
+		const config = await oxlintIsentinel({
 			name: "test/react-restrictions",
 			formatters: false,
 			gitignore: false,

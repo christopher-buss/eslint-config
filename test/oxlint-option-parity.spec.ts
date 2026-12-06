@@ -220,7 +220,7 @@ describe("oxlint per-file option parity", () => {
 			const eslintOnly = [
 				...(await isentinel({ name: "test/options-eslint", ...variant.options })),
 			];
-			const oxlintConfig = oxlintIsentinel({
+			const oxlintConfig = await oxlintIsentinel({
 				name: "test/options-oxlint",
 				...variant.options,
 			});

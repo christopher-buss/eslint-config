@@ -156,7 +156,7 @@ describe("factory parity", () => {
 		)!.rules;
 
 		// Emitted overrides carry no name, so the rule itself is the anchor.
-		const oxlintConfig = oxlint({ name: "test/parity", roblox: false, type: "package" });
+		const oxlintConfig = await oxlint({ name: "test/parity", roblox: false, type: "package" });
 		const oxlintRules = oxlintConfig.overrides!.find(
 			(override) => override.rules!["flawless/arrow-return-style"] !== undefined,
 		)!.rules;

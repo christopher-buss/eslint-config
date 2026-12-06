@@ -162,17 +162,17 @@ function addHit(hits: Map<string, Array<Hit>>, identifier: string, hit: Hit): vo
  * @param targets - Absolute paths to lint.
  * @returns Hits keyed by normalized oxlint identifier.
  */
-function runOxlint(
+async function runOxlint(
 	scratch: string,
 	options: Parameters<typeof oxlintIsentinel>[0],
 	targets: Array<string>,
-): Map<string, Array<Hit>> {
+): Promise<Map<string, Array<Hit>>> {
 	// The scratch directory holds no tsconfig, so a type-aware run would fail
 	// in tsgolint before producing a single diagnostic. The audit only covers
 	// rules that need no type information (see `nativeRules`), so turning it
 	// off costs no coverage — it mirrors the `typeAware: false` the ESLint side
 	// already uses.
-	const config = oxlintIsentinel(options);
+	const config = await oxlintIsentinel(options);
 	config.options = { ...config.options, typeAware: false };
 	fs.writeFileSync(path.join(scratch, ".oxlintrc.json"), JSON.stringify(config, undefined, "\t"));
 
@@ -303,7 +303,7 @@ async function auditVariant(
 	rules: Array<string>,
 	corpus: Corpus,
 ): Promise<Array<string>> {
-	const oxlint = runOxlint(corpus.scratch, variant.oxlintOptions, corpus.targets);
+	const oxlint = await runOxlint(corpus.scratch, variant.oxlintOptions, corpus.targets);
 	const eslint = await runEslint(variant.eslintOptions, corpus.globs);
 
 	const divergent: Array<string> = [];

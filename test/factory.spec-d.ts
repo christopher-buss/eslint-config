@@ -1,8 +1,9 @@
 import { composer as createComposer } from "eslint-flat-config-utils";
-import { describe, it } from "vitest";
+import { describe, expectTypeOf, it } from "vitest";
 
 import type { NamedOptionsConfig, OptionsConfig } from "../src/eslint/index.ts";
 import { isentinel } from "../src/eslint/index.ts";
+import type { OxlintConfig } from "../src/oxlint/index.ts";
 import { isentinel as oxlint } from "../src/oxlint/index.ts";
 
 const composer = createComposer();
@@ -81,7 +82,9 @@ describe("isentinel (eslint) named configs", () => {
 
 describe("isentinel (oxlint) signature", () => {
 	it("accepts rule overrides, including ones that match the default", () => {
-		void oxlint({ name: "x", rules: { "no-alert": "error" } });
-		void oxlint();
+		expectTypeOf(oxlint({ name: "x", rules: { "no-alert": "error" } })).toEqualTypeOf<
+			Promise<OxlintConfig>
+		>();
+		expectTypeOf(oxlint()).toEqualTypeOf<Promise<OxlintConfig>>();
 	});
 });

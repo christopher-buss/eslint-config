@@ -162,7 +162,7 @@ async function lintWithOxlint(variant: Variant): Promise<Array<string>> {
 	const directory = path.join(OXLINT_FIXTURES_TEMP, `unicorn-coverage-${variant.label}`);
 	await prepare(variant.group, directory);
 
-	const config = oxlintIsentinel({
+	const config = await oxlintIsentinel({
 		name: "test/unicorn-coverage",
 		gitignore: false,
 		isInEditor: false,

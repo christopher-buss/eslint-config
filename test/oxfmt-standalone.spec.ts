@@ -242,7 +242,7 @@ describe("oxfmt.config.ts loading", () => {
 			useOxfmt: { printWidth: 100 },
 		});
 
-		const oxlintConfig = oxlint({
+		const oxlintConfig = await oxlint({
 			name: "test/oxfmt",
 			roblox: false,
 			stylistic: { maxLen: 80 },
@@ -329,9 +329,9 @@ describe("oxfmt.config.ts loading", () => {
 		await expect(isentinel({ roblox: false, type: "package" })).rejects.toThrow(
 			/Failed to load oxfmt\.config\.ts/,
 		);
-		expect(() => oxlint({ name: "test/oxfmt", roblox: false, type: "package" })).toThrow(
-			/Failed to load oxfmt\.config\.ts/,
-		);
+		await expect(
+			oxlint({ name: "test/oxfmt", roblox: false, type: "package" }),
+		).rejects.toThrow(/Failed to load oxfmt\.config\.ts/);
 	});
 
 	it("warns when an override changes the width of JS/TS files", async ({
@@ -354,7 +354,7 @@ describe("oxfmt.config.ts loading", () => {
 });
 
 describe("oxfmt config discovery", () => {
-	it("hands the oxlint factory a non-default width from the config", ({
+	it("hands the oxlint factory a non-default width from the config", async ({
 		expect,
 		onTestFinished,
 	}) => {
@@ -364,7 +364,7 @@ describe("oxfmt config discovery", () => {
 			"oxfmt.config.ts": oxfmtConfigModule("{ printWidth: 123, tabWidth: 3 }"),
 		});
 
-		const oxlintConfig = oxlint({ name: "test/oxfmt", roblox: false, type: "package" });
+		const oxlintConfig = await oxlint({ name: "test/oxfmt", roblox: false, type: "package" });
 		const oxlintRules = oxlintConfig.overrides!.find(
 			(override) => override.rules!["flawless/arrow-return-style"] !== undefined,
 		)!.rules;
@@ -390,7 +390,10 @@ describe("oxfmt config discovery", () => {
 		expect(ruleOptions(rules, "oxfmt/oxfmt")).toMatchObject({ printWidth: 111 });
 	});
 
-	it("refuses two config files in one directory, as oxfmt does", ({ expect, onTestFinished }) => {
+	it("refuses two config files in one directory, as oxfmt does", async ({
+		expect,
+		onTestFinished,
+	}) => {
 		expect.assertions(1);
 
 		useProject(onTestFinished, {
@@ -398,9 +401,9 @@ describe("oxfmt config discovery", () => {
 			"oxfmt.config.ts": oxfmtConfigModule("{}"),
 		});
 
-		expect(() => oxlint({ name: "test/oxfmt", roblox: false, type: "package" })).toThrow(
-			/Both '\.oxfmtrc\.json' and 'oxfmt\.config\.ts' found/,
-		);
+		await expect(
+			oxlint({ name: "test/oxfmt", roblox: false, type: "package" }),
+		).rejects.toThrow(/Both '\.oxfmtrc\.json' and 'oxfmt\.config\.ts' found/);
 	});
 
 	it("ignores config modules oxfmt does not discover", async ({ expect, onTestFinished }) => {
@@ -540,11 +543,10 @@ describe(".editorconfig sections", () => {
 		const eslintRules = configs.find(
 			(config) => config.name === "isentinel/oxfmt/markdown",
 		)!.rules;
-		const oxlintRules = oxlint({
-			name: "test/oxfmt",
-			roblox: false,
-			type: "package",
-		}).overrides!.find((override) => override.rules!["oxfmt/oxfmt"] !== undefined)!.rules;
+		const oxlintConfig = await oxlint({ name: "test/oxfmt", roblox: false, type: "package" });
+		const oxlintRules = oxlintConfig.overrides!.find(
+			(override) => override.rules!["oxfmt/oxfmt"] !== undefined,
+		)!.rules;
 
 		expect(ruleOptions(eslintRules, "oxfmt/oxfmt")).toMatchObject({ overrides: sections });
 		expect(ruleOptions(oxlintRules, "oxfmt/oxfmt")).toMatchObject({ overrides: sections });
@@ -611,7 +613,7 @@ describe(".editorconfig sections", () => {
 		expect(results).toStrictEqual([expectedResult, expectedResult]);
 	});
 
-	it("scopes Oxlint's quote disable to the files covered by the formatter override", ({
+	it("scopes Oxlint's quote disable to the files covered by the formatter override", async ({
 		expect,
 		onTestFinished,
 	}) => {
@@ -620,7 +622,7 @@ describe(".editorconfig sections", () => {
 		useProject(onTestFinished, {
 			".editorconfig": "root = true\n[*.js]\nquote_type = single\n",
 		});
-		const config = oxlint({ name: "test/oxfmt-quotes", roblox: false, type: "package" });
+		const config = await oxlint({ name: "test/oxfmt-quotes", roblox: false, type: "package" });
 
 		expect(effectiveOxlintRules(config, "sub/message.js").get("style/quotes")).toBe("off");
 		expect(effectiveOxlintRules(config, "sub/message.ts").get("style/quotes")).toBe("enabled");
@@ -1038,10 +1040,10 @@ describe("formatter: standalone", () => {
 		expect(severityOf(rules, "arrow-body-style")).toBe(0);
 	});
 
-	it("enables oxfmt/oxfmt nowhere in oxlint", ({ expect }) => {
+	it("enables oxfmt/oxfmt nowhere in oxlint", async ({ expect }) => {
 		expect.assertions(1);
 
-		const config = oxlint({
+		const config = await oxlint({
 			name: "test/oxfmt",
 			formatter: "standalone",
 			roblox: false,

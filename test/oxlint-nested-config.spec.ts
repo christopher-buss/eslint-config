@@ -51,16 +51,16 @@ function createWorkspace(parent: string, onTestFinished: TestContext["onTestFini
 	return { packageDirectory, root };
 }
 
-function build(
+async function build(
 	cwd: string,
 	options: OxlintFactoryOptions,
 	argv: Array<string> = process.argv,
-): OxlintConfig {
+): Promise<OxlintConfig> {
 	const spy = vi.spyOn(process, "cwd").mockReturnValue(cwd);
 	const originalArgv = process.argv;
 	process.argv = argv;
 	try {
-		return isentinel(options);
+		return await isentinel(options);
 	} finally {
 		process.argv = originalArgv;
 		spy.mockRestore();
@@ -158,23 +158,23 @@ describe(hasExplicitOxlintConfig, () => {
 });
 
 describe("oxlint nested config", () => {
-	it("omits options in a config below the run directory", ({ expect, onTestFinished }) => {
+	it("omits options in a config below the run directory", async ({ expect, onTestFinished }) => {
 		expect.assertions(1);
 
 		const { packageDirectory, root } = createWorkspace(os.tmpdir(), onTestFinished);
-		const config = build(root, { ...baseOptions, configDirectory: packageDirectory });
+		const config = await build(root, { ...baseOptions, configDirectory: packageDirectory });
 
 		expect(config).not.toHaveProperty("options");
 	});
 
-	it("emits options in a package config passed to oxlint with -c", ({
+	it("emits options in a package config passed to oxlint with -c", async ({
 		expect,
 		onTestFinished,
 	}) => {
 		expect.assertions(1);
 
 		const { packageDirectory, root } = createWorkspace(os.tmpdir(), onTestFinished);
-		const config = build(root, { ...baseOptions, configDirectory: packageDirectory }, [
+		const config = await build(root, { ...baseOptions, configDirectory: packageDirectory }, [
 			"node",
 			path.join(root, "node_modules", "oxlint", "bin", "oxlint"),
 			"-c",
@@ -184,13 +184,16 @@ describe("oxlint nested config", () => {
 		expect(config).toHaveProperty("options");
 	});
 
-	it("selects the same rules as the same config run as root", ({ expect, onTestFinished }) => {
+	it("selects the same rules as the same config run as root", async ({
+		expect,
+		onTestFinished,
+	}) => {
 		expect.assertions(2);
 
 		const { packageDirectory, root } = createWorkspace(os.tmpdir(), onTestFinished);
 		const options = { ...baseOptions, configDirectory: packageDirectory };
-		const nested = build(root, options);
-		const asRoot = build(packageDirectory, options);
+		const nested = await build(root, options);
+		const asRoot = await build(packageDirectory, options);
 
 		expect(asRoot).toHaveProperty("options");
 		expect({ ...nested, options: undefined }).toStrictEqual({
@@ -199,23 +202,23 @@ describe("oxlint nested config", () => {
 		});
 	});
 
-	it("throws when a package config sets options", ({ expect, onTestFinished }) => {
+	it("throws when a package config sets options", async ({ expect, onTestFinished }) => {
 		expect.assertions(2);
 
 		const { packageDirectory, root } = createWorkspace(os.tmpdir(), onTestFinished);
 		const options = { ...baseOptions, configDirectory: packageDirectory, options: {} };
 
-		expect(() => build(root, options)).toThrow(
+		await expect(build(root, options)).rejects.toThrow(
 			"`options` is set in the config in `packages/ui`",
 		);
-		expect(() => build(packageDirectory, options)).toThrow("below the workspace root");
+		await expect(build(packageDirectory, options)).rejects.toThrow("below the workspace root");
 	});
 
-	it("emits options in the workspace-root config", ({ expect, onTestFinished }) => {
+	it("emits options in the workspace-root config", async ({ expect, onTestFinished }) => {
 		expect.assertions(1);
 
 		const { root } = createWorkspace(os.tmpdir(), onTestFinished);
-		const config = build(root, {
+		const config = await build(root, {
 			...baseOptions,
 			configDirectory: root,
 			options: { maxWarnings: 3, typeAware: false },
@@ -224,11 +227,11 @@ describe("oxlint nested config", () => {
 		expect(config.options).toStrictEqual({ maxWarnings: 3, typeAware: false });
 	});
 
-	it("emits options without configDirectory", ({ expect, onTestFinished }) => {
+	it("emits options without configDirectory", async ({ expect, onTestFinished }) => {
 		expect.assertions(1);
 
 		const { packageDirectory } = createWorkspace(os.tmpdir(), onTestFinished);
-		const config = build(packageDirectory, {
+		const config = await build(packageDirectory, {
 			...baseOptions,
 			options: { maxWarnings: 3, typeAware: false },
 		});

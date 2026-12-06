@@ -88,11 +88,11 @@ describe("type-aware oxlint backend detection", () => {
 		expect(hasTypeAwareBackend()).toBe(expected);
 	});
 
-	it("should enable typeAware in oxlint with only tsrs installed", ({ expect }) => {
+	it("should enable typeAware in oxlint with only tsrs installed", async ({ expect }) => {
 		expect.assertions(1);
 
 		install("tsrs");
-		const config = oxlintIsentinel({ name: "test/tsrs-oxlint", ...baseOptions });
+		const config = await oxlintIsentinel({ name: "test/tsrs-oxlint", ...baseOptions });
 
 		expect(config.options!.typeAware).toBe(true);
 	});
