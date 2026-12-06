@@ -12,10 +12,6 @@
 name: Renovate
 
 on:
-  # TEMPORARY: test runs from the PR branch. Remove before merge.
-  push:
-    branches: [ci/self-host-renovate]
-
   schedule:
     - cron: "23 */2 * * *"
 
@@ -64,6 +60,6 @@ jobs:
           renovate-version: 45.16.2
           token: ${{ steps.token.outputs.token }}
         env:
-          LOG_LEVEL: ${{ inputs.logLevel || 'debug' }}
-          RENOVATE_DRY_RUN: ${{ inputs.dryRun || 'full' }}
+          LOG_LEVEL: ${{ inputs.logLevel || 'info' }}
+          RENOVATE_DRY_RUN: ${{ inputs.dryRun || '' }}
     timeout-minutes: 60
