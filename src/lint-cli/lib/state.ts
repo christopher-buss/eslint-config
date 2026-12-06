@@ -4,10 +4,12 @@ import process from "node:process";
 
 /**
  * Directory (relative to the project root) where the CLI keeps its persisted
- * state. Lives under `node_modules/.cache` so it is discarded with the
- * dependency tree and never committed.
+ * state and the ESLint caches it manages. Lives under `node_modules/.cache` so
+ * it is discarded with the dependency tree and never committed. Keeping both
+ * in one place means they are lost together: an ESLint cache that outlived the
+ * builder state would keep typed results the builder can no longer invalidate.
  */
-const CACHE_DIRECTORY = path.join("node_modules", ".cache", "isentinel-lint");
+export const CACHE_DIRECTORY = "node_modules/.cache/isentinel-lint";
 
 /**
  * Schema version stamped into every state file {@link writeState} produces. A

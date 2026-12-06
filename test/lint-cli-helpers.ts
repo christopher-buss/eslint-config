@@ -1,3 +1,6 @@
+import fs from "node:fs";
+import path from "node:path";
+
 import { parseArguments } from "../src/lint-cli/lib/cli/options.ts";
 import type { RunContext } from "../src/lint-cli/lib/context.ts";
 import { resolveRunContext } from "../src/lint-cli/lib/context.ts";
@@ -88,6 +91,18 @@ export function composeInDirectory(
 		commands: [...eager.commands, ...deferred.commands],
 		notice: joinNotices(eager.notice, deferred.notice),
 	};
+}
+
+/**
+ * Write a cache file, creating its directory first. The runner keeps its ESLint
+ * caches in its state directory, which a fresh fixture does not have yet.
+ *
+ * @param filePath - The cache file to write.
+ * @param content - What the file holds; an empty cache by default.
+ */
+export function writeCacheFile(filePath: string, content = "{}"): void {
+	fs.mkdirSync(path.dirname(filePath), { recursive: true });
+	fs.writeFileSync(filePath, content);
 }
 
 function joinNotices(...notices: Array<string | undefined>): string | undefined {

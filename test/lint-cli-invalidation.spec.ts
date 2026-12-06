@@ -27,7 +27,7 @@ import { plan } from "../src/lint-cli/lib/plan/plan.ts";
 import type { PassPlan } from "../src/lint-cli/lib/plan/sizing.ts";
 import { stateDirectory } from "../src/lint-cli/lib/state.ts";
 import { computeAffectedFiles, hasBuilderState } from "../src/lint-cli/lib/typescript/affected.ts";
-import { allPasses, composeInDirectory, runContext } from "./lint-cli-helpers.ts";
+import { allPasses, composeInDirectory, runContext, writeCacheFile } from "./lint-cli-helpers.ts";
 
 /**
  * The config-variant key every fixture here runs under. All of these drive the
@@ -778,6 +778,43 @@ describe("plan mutation", () => {
 		expect(typed!.shouldRun).toBe(false);
 		expect(typed!.skipReason).toMatch(/skipping the type-aware/);
 	});
+
+	it("loses the typed cache together with the builder state", ({ expect, onTestFinished }) => {
+		expect.assertions(3);
+
+		const directory = createFixture(
+			{
+				"src/a.ts": "export function a(): number { return 1; }\n",
+				"src/b.ts": "import { a } from './a';\nexport const b = a() + 1;\n",
+				"tsconfig.json": TSCONFIG,
+			},
+			onTestFinished,
+		);
+
+		const cacheFile = path.join(directory, TYPE_AWARE_CACHE);
+		const fileA = path.join(directory, "src/a.ts");
+		const fileB = path.join(directory, "src/b.ts");
+		computeAffectedFiles(runFor(directory), "only");
+		seedCache(cacheFile, [fileA, fileB]);
+
+		// Lose the builder state, as a fresh `node_modules` install does. The
+		// hybrid status lives there too, so seed it again.
+		fs.rmSync(stateDirectory(directory), { force: true, recursive: true });
+		writeHybridStatus(directory, true);
+
+		// Change the type `b.ts` imports. The builder has no state, so it
+		// reports a first run and names no affected files: only a cache lost
+		// with that state keeps `b.ts` from a stale cached result.
+		fs.writeFileSync(fileA, "export function a(): string { return 'one'; }\n");
+
+		expect(fs.existsSync(cacheFile)).toBe(false);
+
+		const runPlan = plan(parseArguments([], {}), runContext(directory, { mutate: true }));
+		const typed = allPasses(runPlan).find((pass) => pass.descriptor.label === "typed");
+
+		expect(typed!.shouldRun).toBe(true);
+		expect(cacheHasEntry(cacheFile, fileB)).toBe(false);
+	});
 });
 
 describe("per-variant cache isolation", () => {
@@ -941,7 +978,7 @@ function bustConfig(run: RunContext): BustOutcome {
 
 function seedAllCaches(directory: string, key: string): void {
 	for (const name of ALL_CACHE_FILES) {
-		fs.writeFileSync(path.join(directory, cacheFileFor(name, key)), "{}");
+		writeCacheFile(path.join(directory, cacheFileFor(name, key)));
 	}
 }
 

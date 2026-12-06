@@ -79,8 +79,9 @@ import {
 import { plan } from "../src/lint-cli/lib/plan/plan.ts";
 import type { PassPlan } from "../src/lint-cli/lib/plan/sizing.ts";
 import { runLint } from "../src/lint-cli/lib/run.ts";
+import { stateDirectory } from "../src/lint-cli/lib/state.ts";
 import { resolvePackageManifest } from "../src/resolve-package.ts";
-import { composeInDirectory, runContext, TEST_MEMORY } from "./lint-cli-helpers.ts";
+import { composeInDirectory, runContext, TEST_MEMORY, writeCacheFile } from "./lint-cli-helpers.ts";
 
 function baseContext(overrides: Partial<ComposeContext> = {}): ComposeContext {
 	return {
@@ -491,16 +492,15 @@ describe("cache helpers", () => {
 		expect.assertions(1);
 
 		const directory = temporaryDirectory(onTestFinished);
-		for (const name of ALL_CACHE_FILES) {
-			fs.writeFileSync(path.join(directory, name), "{}");
+		const caches = ALL_CACHE_FILES.map((name) => path.join(stateDirectory(directory), name));
+		for (const cacheFile of caches) {
+			writeCacheFile(cacheFile);
 		}
 
 		// A bust newer than every cache makes all of them stale.
 		sweepStaleCaches(directory, Date.now() + 60_000);
 
-		expect(ALL_CACHE_FILES.every((name) => !fs.existsSync(path.join(directory, name)))).toBe(
-			true,
-		);
+		expect(caches.every((cacheFile) => !fs.existsSync(cacheFile))).toBe(true);
 	});
 
 	it("sweeps keyed cache variants, not just the base names", ({ expect, onTestFinished }) => {
@@ -512,7 +512,7 @@ describe("cache helpers", () => {
 			cacheFileFor(name, "bbbb2222"),
 		]);
 		for (const name of variants) {
-			fs.writeFileSync(path.join(directory, name), "{}");
+			writeCacheFile(path.join(directory, name));
 		}
 
 		sweepStaleCaches(directory, Date.now() + 60_000);
@@ -530,7 +530,7 @@ describe("cache helpers", () => {
 		 * @param mtimeSeconds - The mtime to stamp it with, in seconds.
 		 */
 		function writeCacheAt(filePath: string, mtimeSeconds: number): void {
-			fs.writeFileSync(filePath, "{}");
+			writeCacheFile(filePath);
 			fs.utimesSync(filePath, mtimeSeconds, mtimeSeconds);
 		}
 
@@ -560,7 +560,7 @@ describe("cache helpers", () => {
 
 			const directory = temporaryDirectory(onTestFinished);
 			const cacheFile = path.join(directory, cacheFileFor(CACHE_FILE_FAST, "aaaa1111"));
-			fs.writeFileSync(cacheFile, "{}");
+			writeCacheFile(cacheFile);
 
 			expect(sweepStaleCaches(directory, undefined)).toStrictEqual([]);
 			expect(fs.existsSync(cacheFile)).toBe(true);
@@ -1395,7 +1395,7 @@ describe("applyPackageJsonBust", () => {
 
 	function seedCaches(directory: string): void {
 		for (const name of ALL_CACHE_FILES) {
-			fs.writeFileSync(path.join(directory, cacheFileFor(name, key)), "{}");
+			writeCacheFile(path.join(directory, cacheFileFor(name, key)));
 		}
 	}
 
@@ -1504,7 +1504,7 @@ describe("applyPackageJsonBust", () => {
 
 		seedCaches(directory);
 		for (const name of ALL_CACHE_FILES) {
-			fs.writeFileSync(path.join(directory, cacheFileFor(name, agentKey)), "{}");
+			writeCacheFile(path.join(directory, cacheFileFor(name, agentKey)));
 		}
 
 		writePackageJson(directory, { exports: "./other.js" });

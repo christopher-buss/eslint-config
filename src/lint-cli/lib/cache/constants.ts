@@ -1,5 +1,8 @@
 // cspell:words typeaware
+import path from "node:path";
+
 import { parseBoundedInteger } from "../cli/parse.ts";
+import { CACHE_DIRECTORY } from "../state.ts";
 
 /**
  * When the TS builder flags more than this many affected files, surgical
@@ -38,12 +41,17 @@ export const ALL_CACHE_FILES = [
  * files, so neither can invalidate the other's entries via ESLint's per-entry
  * `hashOfConfig`.
  *
+ * The file lives in the runner's state directory, next to the TypeScript
+ * builder state, so both are removed together. A typed cache that outlived the
+ * builder state would keep stale results for the importers of a changed file,
+ * because a first builder run reports no affected files.
+ *
  * @param baseName - The pass's cache base name (see {@link ALL_CACHE_FILES}).
  * @param key - The variant key from `resolveCacheKey`.
- * @returns The keyed cache file name, relative to the working directory.
+ * @returns The keyed cache file path, relative to the working directory.
  */
 export function cacheFileFor(baseName: string, key: string): string {
-	return `${baseName}-${key}`;
+	return path.posix.join(CACHE_DIRECTORY, `${baseName}-${key}`);
 }
 
 /**
