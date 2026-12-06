@@ -140,6 +140,8 @@ generators. `gen-package-extensions.ts`, `type-aware-gen.ts`,
 (`nr check:extensions`, `nr check:type-aware`, `nr check:roblox-words`,
 `nr check:versions`), which CI runs _before_ the build - `pnpm gen` would
 otherwise repair a stale file in place and the drift would never be reported.
+The pre-commit and `check` hooks run the same four checks when their inputs are
+staged.
 
 ### CLI Tools
 
