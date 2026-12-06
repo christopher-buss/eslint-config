@@ -9,7 +9,7 @@ import process from "node:process";
 import { Readable } from "node:stream";
 import { fileURLToPath } from "node:url";
 import type { TestContext } from "vitest";
-import { describe, it } from "vitest";
+import { describe, it, vi } from "vitest";
 
 import { isRecord, isStringArray } from "../src/guards.ts";
 import { writeHybridStatus } from "../src/hybrid-status.ts";
@@ -359,13 +359,17 @@ describe("runLint --files0-from", () => {
 		}
 
 		const listBytes = encodeList(selected);
+		const stderr = vi.spyOn(process.stderr, "write").mockReturnValue(true);
+		onTestFinished(() => {
+			stderr.mockRestore();
+		});
 		const code = await runQuietly(
 			["--files0-from", "-", "--type-aware=off", "--no-oxlint-type-aware", "--no-agents"],
 			directory,
 			{ environment: { LINT_MAX_WORKERS: "4" }, stdin: stdinOf(listBytes) },
 		);
 		const children = readRecorded(log);
-		const eslintArgv = children.find((child) => child.bin === "eslint")!.argv;
+		const spawnLines = stderr.mock.calls.map((call) => String(call[0])).join("");
 
 		expect(listBytes.byteLength).toBeGreaterThan(64 * 1024);
 		expect(code).toBe(0);
@@ -376,8 +380,9 @@ describe("runLint --files0-from", () => {
 			selected,
 		]);
 		// Sized from 5,000 dirty files, not from a handful: the fast pass packs
-		// 800 files per worker, so this reaches the cap.
-		expect(eslintArgv[eslintArgv.indexOf("--concurrency") + 1]).toBe("4");
+		// 800 files per worker, so this reaches the cap. The child runs with
+		// what the machine budget granted of that plan.
+		expect(spawnLines).toMatch(/spawned eslint \(budget: \d of 4 workers\)/);
 	}, 60_000);
 });
 

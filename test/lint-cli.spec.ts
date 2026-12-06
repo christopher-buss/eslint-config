@@ -2661,12 +2661,10 @@ describe("runLint --fix", () => {
 			environment: {},
 		});
 
-		// The budget is off in tests, so oxlint gets every thread it asked for.
-		const threads = resolveOxlintThreads(options(), os.availableParallelism(), false);
-
 		expect(code).toBe(0);
+		// The machine budget may grant oxlint fewer threads than it planned.
 		expect(spawnedArgv(argvLog).filter((line) => line.includes("--fix"))).toStrictEqual([
-			`--threads ${String(threads)} --fix --no-error-on-unmatched-pattern .`,
+			expect.stringMatching(/^--threads \d+ --fix --no-error-on-unmatched-pattern \.$/),
 		]);
 	});
 
