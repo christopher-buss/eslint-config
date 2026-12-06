@@ -267,10 +267,9 @@ async function reportEslint(
 		return 0;
 	}
 
-	const reported = passes.length === 0 ? [] : filesWithUnusedDirectives(outcomes);
 	return writeEslintReport(outcomes, {
 		agents: options.agents,
-		cached: staged.resolveSkippedVerdicts?.(passes, reported) ?? [],
+		cached: staged.resolveSkippedVerdicts?.(passes, filesWithUnusedDirectives(outcomes)) ?? [],
 		cwd,
 		eslintArgs: options.eslintArgs,
 	});
