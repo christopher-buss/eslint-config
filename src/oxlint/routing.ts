@@ -72,11 +72,6 @@ export const oxlintBugHolds: Readonly<Record<string, OxlintBugHold>> = {
 		reason: "Oxlint's native port does not check members of declare namespace / declare module blocks in .d.ts files",
 		runsIn: "eslint",
 	},
-	"ts/no-unsafe-class-instance-assignment": {
-		issues: ["https://github.com/oxc-project/oxc/issues/30457"],
-		reason: "Enabling the rule in tsgolint makes no-unsafe-return report a contextually typed parameter as any",
-		runsIn: "eslint",
-	},
 	"unicorn/no-lonely-if": {
 		issues: ["https://github.com/oxc-project/oxc/issues/684"],
 		reason: "Oxlint's native port has no autofix (marked fix pending upstream)",

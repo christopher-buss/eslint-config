@@ -37,43 +37,6 @@ export const bugProbes: Readonly<Record<string, ReadonlyArray<BugProbe>>> = {
 			title: "the native port skips members of a declare namespace in a .d.ts file",
 		},
 	],
-	"ts/no-unsafe-class-instance-assignment": [
-		{
-			// The bug is in tsgolint: enabling this rule changes what
-			// no-unsafe-return reports. The ESLint side runs no-unsafe-return
-			// alone, as tsgolint does today. typescript-eslint shows the same
-			// false positive once both rules share one program, so the ESLint
-			// side must not enable this rule.
-			eslint: {
-				plugins: { ts: tsPlugin },
-				rules: { "ts/no-unsafe-return": "error" },
-				typed: true,
-			},
-			files: {
-				"control.ts": source(
-					"declare const loose: any;",
-					"export function leak(): number {",
-					"\treturn loose;",
-					"}",
-				),
-				"repro.ts": source(
-					"declare const options: { callback?: (value: number) => number };",
-					"const { callback = (value) => value } = options;",
-					"export const result = callback(1);",
-				),
-			},
-			issue: "https://github.com/oxc-project/oxc/issues/30457",
-			oxlint: {
-				options: { typeAware: true },
-				plugins: ["typescript"],
-				rules: {
-					"typescript/no-unsafe-class-instance-assignment": "error",
-					"typescript/no-unsafe-return": "error",
-				},
-			},
-			title: "enabling the rule in tsgolint makes no-unsafe-return report a typed parameter",
-		},
-	],
 	"unicorn/no-lonely-if": [
 		{
 			eslint: {

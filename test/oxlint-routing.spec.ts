@@ -73,16 +73,14 @@ describe("generated Oxlint routing", () => {
 		expect(translateRuleToOxlint("jest/unbound-method")).toBe("jest-js/unbound-method");
 	});
 
-	it.for([
-		"ts/no-shadow",
-		"ts/no-unsafe-class-instance-assignment",
-		"vitest/prefer-describe-function-title",
-		"vitest/valid-title",
-	])("should keep %s in ESLint while its native port misreports", (rule, { expect }) => {
-		expect.assertions(1);
+	it.for(["ts/no-shadow", "vitest/prefer-describe-function-title", "vitest/valid-title"])(
+		"should keep %s in ESLint while its native port misreports",
+		(rule, { expect }) => {
+			expect.assertions(1);
 
-		expect(resolveOxlintRule(rule)).toMatchObject({ kind: "eslint-only" });
-	});
+			expect(resolveOxlintRule(rule)).toMatchObject({ kind: "eslint-only" });
+		},
+	);
 
 	// Former bug holds whose native port now gives the same results as ESLint.
 	it.for(["no-loop-func", "vitest/prefer-each"])(
@@ -97,6 +95,16 @@ describe("generated Oxlint routing", () => {
 			});
 		},
 	);
+
+	it("should run ts/no-unsafe-class-instance-assignment in tsgolint", ({ expect }) => {
+		expect.assertions(1);
+
+		expect(resolveOxlintRule("ts/no-unsafe-class-instance-assignment")).toStrictEqual({
+			kind: "native",
+			oxlintName: "typescript/no-unsafe-class-instance-assignment",
+			typeAware: true,
+		});
+	});
 
 	// Optionally type-aware unicorn rules: a jsPlugin has no type information
 	// either, so one without a native port stays in ESLint, while one with a
