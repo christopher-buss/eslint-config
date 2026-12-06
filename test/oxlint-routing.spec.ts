@@ -77,13 +77,26 @@ describe("generated Oxlint routing", () => {
 		"ts/no-shadow",
 		"ts/no-unsafe-class-instance-assignment",
 		"vitest/prefer-describe-function-title",
-		"vitest/prefer-each",
 		"vitest/valid-title",
 	])("should keep %s in ESLint while its native port misreports", (rule, { expect }) => {
 		expect.assertions(1);
 
 		expect(resolveOxlintRule(rule)).toMatchObject({ kind: "eslint-only" });
 	});
+
+	// Former bug holds whose native port now gives the same results as ESLint.
+	it.for(["no-loop-func", "vitest/prefer-each"])(
+		"should run %s as its native oxlint rule",
+		(rule, { expect }) => {
+			expect.assertions(1);
+
+			expect(resolveOxlintRule(rule)).toStrictEqual({
+				kind: "native",
+				oxlintName: rule,
+				typeAware: false,
+			});
+		},
+	);
 
 	// Optionally type-aware unicorn rules: a jsPlugin has no type information
 	// either, so one without a native port stays in ESLint, while one with a
