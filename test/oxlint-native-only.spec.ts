@@ -28,8 +28,12 @@ async function eslintRules(options: Record<string, unknown>): Promise<Set<string
 	return enabledEslintRules([...composer]);
 }
 
-function nativeOnlyOxlintConfig(): OxlintConfig {
-	return oxlintIsentinel({ name: "test/oxlint-native-only", ...baseOptions, jsPlugins: false });
+async function nativeOnlyOxlintConfig(): Promise<OxlintConfig> {
+	return oxlintIsentinel({
+		name: "test/oxlint-native-only",
+		...baseOptions,
+		jsPlugins: false,
+	});
 }
 
 /**
@@ -94,10 +98,10 @@ function mustStayInEslint(rule: string): boolean {
 }
 
 describe("oxlint native-only hybrid mode", () => {
-	it("should load only the directive jsPlugin when jsPlugins is false", ({ expect }) => {
+	it("should load only the directive jsPlugin when jsPlugins is false", async ({ expect }) => {
 		expect.assertions(2);
 
-		const config = oxlintIsentinel({
+		const config = await oxlintIsentinel({
 			name: "test/oxlint-native-only",
 			...baseOptions,
 			jsPlugins: false,
@@ -120,10 +124,10 @@ describe("oxlint native-only hybrid mode", () => {
 		expect(unregisteredRules(config)).toStrictEqual([]);
 	});
 
-	it("should keep the oxlint-comments rules enabled in native-only mode", ({ expect }) => {
+	it("should keep the oxlint-comments rules enabled in native-only mode", async ({ expect }) => {
 		expect.assertions(2);
 
-		const enabled = enabledOxlintRules(nativeOnlyOxlintConfig());
+		const enabled = enabledOxlintRules(await nativeOnlyOxlintConfig());
 		const directiveRules = [...enabled].filter((rule) => rule.startsWith("oxlint-comments/"));
 
 		expect(directiveRules).toContain("oxlint-comments/require-description");
@@ -168,7 +172,7 @@ describe("oxlint native-only hybrid mode", () => {
 
 		// ...and each one must be enabled in the oxlint config, or it runs in
 		// neither engine.
-		const oxlintEnabled = enabledOxlintRules(nativeOnlyOxlintConfig());
+		const oxlintEnabled = enabledOxlintRules(await nativeOnlyOxlintConfig());
 		const missing = dropped.filter((rule) => !oxlintEnabled.has(translateRuleToOxlint(rule)));
 
 		expect(missing).toStrictEqual([]);
@@ -216,7 +220,7 @@ describe("oxlint native-only hybrid mode", () => {
 				effectiveEslintRules([...composer], "src/a.spec.ts"),
 			);
 			const oxlintEnabled = enabledOxlintRules(
-				oxlintIsentinel({
+				await oxlintIsentinel({
 					name: "test/oxlint-valid-title",
 					...baseOptions,
 					...oxlintOptions,
@@ -248,7 +252,7 @@ describe("oxlint native-only hybrid mode", () => {
 		expect.assertions(1);
 
 		const native = await eslintRules({ oxlint: "native" });
-		const oxlintEnabled = enabledOxlintRules(nativeOnlyOxlintConfig());
+		const oxlintEnabled = enabledOxlintRules(await nativeOnlyOxlintConfig());
 
 		const shared = [...native]
 			.filter((rule) => oxlintRuleMapping[rule] !== undefined)

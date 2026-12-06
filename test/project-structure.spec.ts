@@ -91,7 +91,7 @@ const CASES: Array<StructureCase> = [
 	},
 ];
 
-type OxlintConfig = ReturnType<typeof oxlintIsentinel>;
+type OxlintConfig = Awaited<ReturnType<typeof oxlintIsentinel>>;
 
 /** A `jsPlugins` entry, by name or as a bare specifier. */
 type JsPluginEntry = NonNullable<OxlintConfig["jsPlugins"]>[number];
@@ -210,7 +210,7 @@ async function lintWithOxlint(
 	await fs.rm(projectDirectory, { force: true, recursive: true });
 	await writeTree(projectDirectory, files);
 
-	const config = oxlintIsentinel({
+	const config = await oxlintIsentinel({
 		name: "test/project-structure",
 		gitignore: false,
 		isInEditor: false,

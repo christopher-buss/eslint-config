@@ -43,7 +43,7 @@ async function eslintSeverities(options: Case): Promise<Severities> {
 	return severities;
 }
 
-function oxlintSeverities(options: Case): Severities {
+async function oxlintSeverities(options: Case): Promise<Severities> {
 	const base: OxlintFactoryOptions = {
 		name: "test/severity",
 		formatters: false,
@@ -55,7 +55,7 @@ function oxlintSeverities(options: Case): Severities {
 	};
 	const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
 	try {
-		const config = oxlintIsentinel(base, {
+		const config = await oxlintIsentinel(base, {
 			name: "test/severity/user",
 			files: ["**/*.ts"],
 			rules: USER_RULES,
@@ -151,7 +151,7 @@ function warnRules(configs: Array<{ rules?: Record<string, unknown> | undefined 
 	return [...names].sort();
 }
 
-function oxlintWarnRules(config: ReturnType<typeof oxlintIsentinel>): Array<string> {
+function oxlintWarnRules(config: Awaited<ReturnType<typeof oxlintIsentinel>>): Array<string> {
 	return warnRules([config, ...(config.overrides ?? [])]);
 }
 
@@ -171,10 +171,10 @@ describe("authored warn rules in editor mode", () => {
 		expect(warnRules([...composer])).toMatchSnapshot();
 	});
 
-	it("should match for the oxlint factory", ({ expect }) => {
+	it("should match for the oxlint factory", async ({ expect }) => {
 		expect.assertions(1);
 
-		const config = oxlintIsentinel({
+		const config = await oxlintIsentinel({
 			name: "test/warn",
 			...packageOptions,
 			isInEditor: true,
@@ -185,10 +185,10 @@ describe("authored warn rules in editor mode", () => {
 });
 
 describe("oxlint categories", () => {
-	it("should promote a warn category outside the editor", ({ expect }) => {
+	it("should promote a warn category outside the editor", async ({ expect }) => {
 		expect.assertions(2);
 
-		const config = oxlintIsentinel({
+		const config = await oxlintIsentinel({
 			name: "test/categories",
 			...packageOptions,
 			categories: { correctness: "warn" },
@@ -199,10 +199,10 @@ describe("oxlint categories", () => {
 		expect(config.categories!.style).toBe("off");
 	});
 
-	it("should keep a warn category in the editor", ({ expect }) => {
+	it("should keep a warn category in the editor", async ({ expect }) => {
 		expect.assertions(1);
 
-		const config = oxlintIsentinel({
+		const config = await oxlintIsentinel({
 			name: "test/categories",
 			...packageOptions,
 			categories: { correctness: "warn" },

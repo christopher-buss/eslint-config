@@ -220,7 +220,7 @@ describe("oxlint per-file option parity", () => {
 			const eslintOnly = [
 				...(await isentinel({ name: "test/options-eslint", ...variant.options })),
 			];
-			const oxlintConfig = oxlintIsentinel({
+			const oxlintConfig = await oxlintIsentinel({
 				name: "test/options-oxlint",
 				...variant.options,
 			});
@@ -250,7 +250,7 @@ describe("oxlint per-file option parity", () => {
 		const vitestRules = eslintConfigs.find(
 			(config) => config.name === "isentinel/test/vitest/rules",
 		);
-		const oxlintConfig = oxlintIsentinel({ name: "test/typecheck-oxlint", ...options });
+		const oxlintConfig = await oxlintIsentinel({ name: "test/typecheck-oxlint", ...options });
 
 		expect(vitestRules).toHaveProperty(["settings", "vitest"], { typecheck: true });
 		expect(oxlintConfig).toHaveProperty(["settings", "vitest"], { typecheck: true });

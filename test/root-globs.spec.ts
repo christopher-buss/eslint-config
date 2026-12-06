@@ -101,10 +101,10 @@ describe("root globs", () => {
 		).resolves.toStrictEqual([NOT_ROOT, ROOT, NOT_ROOT]);
 	});
 
-	it("should exclude negated root globs from the oxlint root blocks", ({ expect }) => {
+	it("should exclude negated root globs from the oxlint root blocks", async ({ expect }) => {
 		expect.assertions(2);
 
-		const config = oxlintIsentinel({
+		const config = await oxlintIsentinel({
 			name: "test/root-globs-oxlint",
 			gitignore: false,
 			isInEditor: false,

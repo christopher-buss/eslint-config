@@ -35,17 +35,17 @@ const SOURCE_FILE = "src/sample.ts";
  * @param userConfigs - Consumer fragments to merge after the preset.
  * @returns The generated config and the warning messages.
  */
-function buildWithWarnings(
+async function buildWithWarnings(
 	options: Omit<OxlintFactoryOptions, "name">,
 	...userConfigs: Array<TypedOxlintConfigItem>
-): {
+): Promise<{
 	config: OxlintConfig;
 	warnings: Array<string>;
-} {
+}> {
 	const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
 
 	try {
-		const config = oxlintIsentinel({ ...baseOptions, ...options }, ...userConfigs);
+		const config = await oxlintIsentinel({ ...baseOptions, ...options }, ...userConfigs);
 		return { config, warnings: warn.mock.calls.map((call) => String(call[0])) };
 	} finally {
 		warn.mockRestore();
@@ -72,10 +72,10 @@ function lintSpecFixture(config: OxlintConfig): Array<string> {
 }
 
 describe("oxlint overrides", () => {
-	it("should keep a disable for a rule the preset never enables", ({ expect }) => {
+	it("should keep a disable for a rule the preset never enables", async ({ expect }) => {
 		expect.assertions(1);
 
-		const { config } = buildWithWarnings({
+		const { config } = await buildWithWarnings({
 			test: { vitest: { overrides: { "vitest/require-hook": "off" } } },
 		});
 
@@ -84,10 +84,12 @@ describe("oxlint overrides", () => {
 		expect(effective.get("vitest/require-hook")).toBe("off");
 	});
 
-	it("should enable a rule the preset never enables, at the option's own scope", ({ expect }) => {
+	it("should enable a rule the preset never enables, at the option's own scope", async ({
+		expect,
+	}) => {
 		expect.assertions(2);
 
-		const { config } = buildWithWarnings({
+		const { config } = await buildWithWarnings({
 			test: { vitest: { overrides: { "vitest/require-hook": "error" } } },
 		});
 
@@ -97,34 +99,40 @@ describe("oxlint overrides", () => {
 
 	// The reported case: the entry was dropped by the splitter, so the rule kept
 	// firing wherever a consumer had the `style` category on.
-	it("should silence a disabled rule end to end", { timeout: OXLINT_TIMEOUT }, ({ expect }) => {
-		expect.assertions(2);
+	it(
+		"should silence a disabled rule end to end",
+		{ timeout: OXLINT_TIMEOUT },
+		async ({ expect }) => {
+			expect.assertions(2);
 
-		const overrides = { "vitest/no-importing-vitest-globals": "off" } as const;
-		const { config } = buildWithWarnings({
-			categories: { style: "warn" },
-			test: { vitest: { files: ["**/*.spec.ts"], overrides } },
-		});
-		const { config: withoutOverride } = buildWithWarnings({
-			categories: { style: "warn" },
-			test: { vitest: { files: ["**/*.spec.ts"] } },
-		});
+			const overrides = { "vitest/no-importing-vitest-globals": "off" } as const;
+			const { config } = await buildWithWarnings({
+				categories: { style: "warn" },
+				test: { vitest: { files: ["**/*.spec.ts"], overrides } },
+			});
+			const { config: withoutOverride } = await buildWithWarnings({
+				categories: { style: "warn" },
+				test: { vitest: { files: ["**/*.spec.ts"] } },
+			});
 
-		const rule = "vitest(no-importing-vitest-globals)";
+			const rule = "vitest(no-importing-vitest-globals)";
 
-		expect(lintSpecFixture(withoutOverride).some((entry) => entry.includes(rule))).toBe(true);
-		expect(lintSpecFixture(config).some((entry) => entry.includes(rule))).toBe(false);
-	});
+			expect(lintSpecFixture(withoutOverride).some((entry) => entry.includes(rule))).toBe(
+				true,
+			);
+			expect(lintSpecFixture(config).some((entry) => entry.includes(rule))).toBe(false);
+		},
+	);
 
 	// An override applies at its own config module's position, so the later
 	// `oxc` module would re-enable this one; turning that module off leaves the
 	// translation as the only thing under test.
-	it("should route an oxc-covered rule to the oxc rule it resolves to", ({ expect }) => {
+	it("should route an oxc-covered rule to the oxc rule it resolves to", async ({ expect }) => {
 		expect.assertions(1);
 
 		// With `oxc: false` nothing else registers `oxc`, and a whole-tree
 		// disable alone does not register it, so opt it in.
-		const { config } = buildWithWarnings(
+		const { config } = await buildWithWarnings(
 			{
 				oxc: false,
 				typescript: { overrides: { "unicorn/no-accidental-bitwise-operator": "off" } },
@@ -139,10 +147,10 @@ describe("oxlint overrides", () => {
 
 	// `ts/no-shadow` and the bare core rule collapse onto one native entry, and
 	// the extension normally wins; an override outranks it either way.
-	it("should let an override win the ts-extension collapse", ({ expect }) => {
+	it("should let an override win the ts-extension collapse", async ({ expect }) => {
 		expect.assertions(1);
 
-		const { config } = buildWithWarnings({
+		const { config } = await buildWithWarnings({
 			typescript: { overrides: { "no-shadow": "off" } },
 		});
 
@@ -151,10 +159,10 @@ describe("oxlint overrides", () => {
 		expect(effective.get("no-shadow")).toBe("off");
 	});
 
-	it("should warn about an override oxlint cannot run at all", ({ expect }) => {
+	it("should warn about an override oxlint cannot run at all", async ({ expect }) => {
 		expect.assertions(2);
 
-		const { config, warnings } = buildWithWarnings({
+		const { config, warnings } = await buildWithWarnings({
 			typescript: { overrides: { "sonar/no-ignored-return": "off" } },
 		});
 
@@ -164,10 +172,10 @@ describe("oxlint overrides", () => {
 		expect(effective.has("sonar/no-ignored-return")).toBe(false);
 	});
 
-	it("should warn about an override native-only mode drops", ({ expect }) => {
+	it("should warn about an override native-only mode drops", async ({ expect }) => {
 		expect.assertions(1);
 
-		const { warnings } = buildWithWarnings({
+		const { warnings } = await buildWithWarnings({
 			jsPlugins: false,
 			test: { vitest: { overrides: { "vitest/prefer-vi-mocked": "warn" } } },
 		});
@@ -175,10 +183,10 @@ describe("oxlint overrides", () => {
 		expect(warnings.join("\n")).toContain("prefer-vi-mocked");
 	});
 
-	it("should stay silent when the warning is turned off", ({ expect }) => {
+	it("should stay silent when the warning is turned off", async ({ expect }) => {
 		expect.assertions(1);
 
-		const { warnings } = buildWithWarnings({
+		const { warnings } = await buildWithWarnings({
 			typescript: { overrides: { "sonar/no-ignored-return": "off" } },
 			warnDroppedOverrides: false,
 		});
@@ -186,10 +194,10 @@ describe("oxlint overrides", () => {
 		expect(warnings).toHaveLength(0);
 	});
 
-	it("should not warn about the preset's own dropped rules", ({ expect }) => {
+	it("should not warn about the preset's own dropped rules", async ({ expect }) => {
 		expect.assertions(1);
 
-		const { warnings } = buildWithWarnings({ jsPlugins: false, test: { vitest: true } });
+		const { warnings } = await buildWithWarnings({ jsPlugins: false, test: { vitest: true } });
 
 		expect(warnings).toHaveLength(0);
 	});

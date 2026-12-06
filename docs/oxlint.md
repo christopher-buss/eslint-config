@@ -22,6 +22,30 @@ type-aware backend, `oxlint-tsgolint` or `tsrs` (oxlint 1.93+):
 pnpm i -D oxlint oxlint-tsgolint
 ```
 
+## The factory is async
+
+Like the ESLint factory, the oxlint `isentinel()` returns a Promise. In an
+interactive terminal it first offers to install the optional peer packages your
+options need (for example `eslint-plugin-n` with `roblox: false`, or
+`eslint-plugin-react-x` with `react: true`). With `jsPlugins: false` it needs
+none.
+
+Oxlint awaits a Promise default export, so `export default isentinel({ ... })`
+works as is. Anywhere else, await the config first: inside `extends`, when you
+spread it, or when you read its fields. Oxlint silently ignores a Promise in
+`extends`:
+
+```ts
+// oxlint.config.ts
+import { isentinel } from "@isentinel/eslint-config/oxlint";
+
+import { defineConfig } from "oxlint";
+
+export default defineConfig({
+	extends: [await isentinel({ name: "project/options" })],
+});
+```
+
 ## Hybrid mode (recommended)
 
 Enable `oxlint: true` in your ESLint config and create an oxlint config using

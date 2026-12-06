@@ -24,6 +24,7 @@ import { buildOxfmtOptions } from "../rules/oxfmt.ts";
 import { mergeRestrictedDomImportRule } from "../rules/react.ts";
 import type { Rules } from "../types.ts";
 import {
+	ensurePackages,
 	findWorkspaceRootSync,
 	getOverrides,
 	hasTypeAwareBackend,
@@ -57,7 +58,7 @@ import { oxlintSmallRules } from "./configs/small-rules.ts";
 import { oxlintSonarjs } from "./configs/sonarjs.ts";
 import { oxlintSpelling } from "./configs/spelling.ts";
 import { oxlintStylistic } from "./configs/stylistic.ts";
-import { oxlintTest } from "./configs/test.ts";
+import { oxlintTest, resolveTestFrameworks } from "./configs/test.ts";
 import { oxlintTypescript } from "./configs/typescript.ts";
 import { oxlintUnicorn } from "./configs/unicorn.ts";
 import { takeOverrideDiagnostics, warnDroppedOverrides } from "./override-diagnostics.ts";
@@ -110,16 +111,175 @@ const NATIVE_ONLY_JS_PLUGINS: ReadonlySet<string> = new Set(["oxlint-comments"])
 /**
  * Generate an oxlint configuration based on the provided options.
  *
- * The returned value is a plain oxlint config object suitable for
+ * The resolved value is a plain oxlint config object suitable for
  * `oxlint.config.ts` (via `defineConfig`) or serialization to
- * `.oxlintrc.json`.
+ * `.oxlintrc.json`. Oxlint awaits a promised default export, so
+ * `export default isentinel()` works as is. Oxlint does not await a promise
+ * inside `extends`, so composing the config needs `await isentinel()`.
  *
  * @param factoryOptions - The options for generating the oxlint configuration.
  * @param userConfigs - Additional oxlint config fragments (merged as
  *   overrides).
  * @returns The oxlint configuration.
  */
-export function isentinel(
+export async function isentinel(
+	factoryOptions?: OxlintFactoryOptions,
+	...userConfigs: Array<TypedOxlintConfigItem>
+): Promise<OxlintConfig> {
+	const options = factoryOptions ?? { name: "isentinel" };
+	const packages = requiredPeerPackages(options);
+	if (packages.length > 0) {
+		await ensurePackages(packages);
+	}
+
+	return buildOxlintConfig(options, ...userConfigs);
+}
+
+/**
+ * The project type the rules target. `"app"` is an alias for `"game"`; unset,
+ * it follows the roblox option.
+ *
+ * @param type - The `type` option.
+ * @param enableRoblox - Whether the `roblox` option is on; it makes `"game"`
+ *   the default.
+ * @returns `"game"` or `"package"`.
+ */
+function resolveProjectType(
+	type: OxlintFactoryOptions["type"],
+	enableRoblox: boolean,
+): "game" | "package" {
+	if (type === "app") {
+		return "game";
+	}
+
+	if (type !== undefined) {
+		return type;
+	}
+
+	return enableRoblox ? "game" : "package";
+}
+
+/**
+ * The optional peer packages whose jsPlugins the config will register.
+ *
+ * @param options - The factory options.
+ * @returns The package names.
+ */
+function requiredPeerPackages(options: Omit<OxlintFactoryOptions, "name">): Array<string> {
+	// Native-only mode drops every jsPlugin these packages back.
+	if (options.jsPlugins === false) {
+		return [];
+	}
+
+	const enableRoblox = options.roblox !== false;
+	const robloxScoped = typeof options.roblox === "object" && options.roblox.files !== undefined;
+
+	const packages: Array<string> = [];
+	// The node rules cover the files outside the roblox scope.
+	if (!enableRoblox || robloxScoped) {
+		packages.push("eslint-plugin-n");
+	}
+
+	const { test } = options;
+	if (test !== undefined && test !== false) {
+		const { enableJest, enableVitest, jestOptions, vitestOptions } = resolveTestFrameworks({
+			roblox: enableRoblox,
+			type: resolveProjectType(options.type, enableRoblox),
+			...(typeof test === "object" ? test : {}),
+		});
+		if (enableJest) {
+			packages.push("eslint-plugin-jest");
+		}
+
+		if (enableVitest) {
+			packages.push("@vitest/eslint-plugin");
+		}
+
+		if (
+			(enableJest && jestOptions.extended === true) ||
+			(enableVitest && vitestOptions.extended === true)
+		) {
+			packages.push("eslint-plugin-jest-extended");
+		}
+	}
+
+	if (options.react !== undefined && options.react !== false) {
+		packages.push("eslint-plugin-react-x", "eslint-plugin-react-jsx");
+		if (options.stylistic !== false) {
+			packages.push("eslint-plugin-react-naming-convention");
+		}
+
+		if (resolveSubOptions(options, "react").testing === true) {
+			packages.push("eslint-plugin-testing-library");
+		}
+	}
+
+	if (options.eslintPlugin !== undefined && options.eslintPlugin !== false) {
+		packages.push("eslint-plugin-eslint-plugin");
+	}
+
+	if (options.projectStructure !== undefined && options.projectStructure !== false) {
+		packages.push("eslint-plugin-project-structure");
+	}
+
+	return packages;
+}
+
+/**
+ * Throws when a package config sets `options`. Oxlint reads `options` only
+ * from the root config, so they must live in the workspace-root config.
+ *
+ * @param configDirectory - The directory of the config being built.
+ * @param workspaceRoot - The absolute workspace root.
+ * @param linterOptions - The `options` the caller passed.
+ * @throws {Error} When `configDirectory` is below the workspace root and
+ *   `options` is set.
+ */
+function assertOptionsInRootConfig(
+	configDirectory: string | undefined,
+	workspaceRoot: string,
+	linterOptions: OxlintLinterOptions | undefined,
+): void {
+	if (linterOptions === undefined || configDirectory === undefined) {
+		return;
+	}
+
+	const packageDirectory = workspaceRelativeDirectory(configDirectory, workspaceRoot);
+	if (packageDirectory === undefined) {
+		return;
+	}
+
+	throw new Error(
+		`[@isentinel/eslint-config] \`options\` is set in the config in \`${packageDirectory}\`, ` +
+			"below the workspace root. Oxlint reads `options` only from the root config. " +
+			"Move `options` to the workspace-root config.",
+	);
+}
+
+/**
+ * Whether native-only mode drops a preset fragment: it needs a jsPlugin, and at
+ * least one of them is not kept in that mode.
+ *
+ * @param fragment - The preset fragment.
+ * @returns Whether the fragment is dropped.
+ */
+function droppedByNativeOnly(fragment: TypedOxlintConfigItem): boolean {
+	const fragmentJsPlugins = fragment.jsPlugins ?? [];
+	return (
+		fragmentJsPlugins.length > 0 &&
+		fragmentJsPlugins.some((entry) => !NATIVE_ONLY_JS_PLUGINS.has(jsPluginKey(entry)))
+	);
+}
+
+/**
+ * Build the oxlint configuration once every package it needs is installed.
+ *
+ * @param factoryOptions - The options for generating the oxlint configuration.
+ * @param userConfigs - Additional oxlint config fragments (merged as
+ *   overrides).
+ * @returns The oxlint configuration.
+ */
+function buildOxlintConfig(
 	factoryOptions?: OxlintFactoryOptions,
 	...userConfigs: Array<TypedOxlintConfigItem>
 ): OxlintConfig {
@@ -201,17 +361,7 @@ export function isentinel(
 		defaultSeverity = "error";
 	}
 
-	const projectType = (() => {
-		if (options.type === "app") {
-			return "game";
-		}
-
-		if (options.type !== undefined) {
-			return options.type;
-		}
-
-		return enableRoblox ? "game" : "package";
-	})();
+	const projectType = resolveProjectType(options.type, enableRoblox);
 
 	if (formatter === "standalone") {
 		warnStandaloneOptions(options);
@@ -705,50 +855,4 @@ export function isentinel(
 		plugins: [...globalPlugins],
 		settings: mergedSettings,
 	});
-}
-
-/**
- * Throws when a package config sets `options`. Oxlint reads `options` only
- * from the root config, so they must live in the workspace-root config.
- *
- * @param configDirectory - The directory of the config being built.
- * @param workspaceRoot - The absolute workspace root.
- * @param linterOptions - The `options` the caller passed.
- * @throws {Error} When `configDirectory` is below the workspace root and
- *   `options` is set.
- */
-function assertOptionsInRootConfig(
-	configDirectory: string | undefined,
-	workspaceRoot: string,
-	linterOptions: OxlintLinterOptions | undefined,
-): void {
-	if (linterOptions === undefined || configDirectory === undefined) {
-		return;
-	}
-
-	const packageDirectory = workspaceRelativeDirectory(configDirectory, workspaceRoot);
-	if (packageDirectory === undefined) {
-		return;
-	}
-
-	throw new Error(
-		`[@isentinel/eslint-config] \`options\` is set in the config in \`${packageDirectory}\`, ` +
-			"below the workspace root. Oxlint reads `options` only from the root config. " +
-			"Move `options` to the workspace-root config.",
-	);
-}
-
-/**
- * Whether native-only mode drops a preset fragment: it needs a jsPlugin, and at
- * least one of them is not kept in that mode.
- *
- * @param fragment - The preset fragment.
- * @returns Whether the fragment is dropped.
- */
-function droppedByNativeOnly(fragment: TypedOxlintConfigItem): boolean {
-	const fragmentJsPlugins = fragment.jsPlugins ?? [];
-	return (
-		fragmentJsPlugins.length > 0 &&
-		fragmentJsPlugins.some((entry) => !NATIVE_ONLY_JS_PLUGINS.has(jsPluginKey(entry)))
-	);
 }

@@ -190,7 +190,7 @@ describe("generated Oxlint routing", () => {
 			...(await isentinel({ name: "test/routing-hybrid", ...options, oxlint: true })),
 		]);
 		const oxlint = enabledOxlintRules(
-			oxlintIsentinel({ name: "test/routing-oxlint", ...options }),
+			await oxlintIsentinel({ name: "test/routing-oxlint", ...options }),
 		);
 
 		const newlyOwnedRules = [
@@ -218,17 +218,17 @@ describe("generated Oxlint routing", () => {
 		);
 	});
 
-	it("should suppress JS-preferred native counterparts in full and native-only modes", ({
+	it("should suppress JS-preferred native counterparts in full and native-only modes", async ({
 		expect,
 	}) => {
 		expect.assertions(4);
 
 		const full = effectiveOxlintRules(
-			oxlintIsentinel({ name: "test/routing-full", ...baseOptions }),
+			await oxlintIsentinel({ name: "test/routing-full", ...baseOptions }),
 			"src/index.ts",
 		);
 		const nativeOnly = effectiveOxlintRules(
-			oxlintIsentinel({
+			await oxlintIsentinel({
 				name: "test/routing-native",
 				...baseOptions,
 				jsPlugins: false,

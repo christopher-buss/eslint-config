@@ -63,8 +63,8 @@ if (validRules.size === 0) {
 }
 
 const variants = [
-	isentinel({ name: "validate/roblox-game" }),
-	isentinel({
+	await isentinel({ name: "validate/roblox-game" }),
+	await isentinel({
 		name: "validate/package",
 		eslintPlugin: true,
 		react: true,
@@ -73,7 +73,7 @@ const variants = [
 		type: "package",
 		typescript: { erasableOnly: true },
 	}),
-	isentinel({ name: "validate/jest", test: { jest: true } }),
+	await isentinel({ name: "validate/jest", test: { jest: true } }),
 ];
 
 // jsPlugin rule prefixes cannot be validated against the native rule list
