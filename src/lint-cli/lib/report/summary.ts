@@ -1,16 +1,9 @@
 import type { ESLint, Linter } from "eslint";
 
 import { isUnusedDirective, settleUnusedDirectives } from "../../../unused-directives.ts";
-import { normalizePath } from "../cache/entries.ts";
+import type { CachedVerdict } from "../cache/entries.ts";
 import type { EslintArgs } from "../cli/eslint-args.ts";
 import type { EslintFatalReply, EslintOutcome, RulesMeta } from "./protocol.ts";
-
-/**
- * The verdict of a pass that did not run this time, read from its cache: the
- * cached messages of each file it would lint, keyed by `normalizePath`.
- * `undefined` for a file the cache holds no verdict on.
- */
-export type CachedVerdict = ReadonlyMap<string, ReadonlyArray<Linter.LintMessage> | undefined>;
 
 /** The ESLint part of a run, ready to report. */
 export interface EslintSummary {
@@ -166,13 +159,12 @@ function cachedVotes(
 	cached: ReadonlyArray<CachedVerdict>,
 	filePath: string,
 ): Array<Array<Linter.LintMessage>> {
-	const key = normalizePath(filePath);
 	return cached.flatMap((verdict) => {
-		if (!verdict.has(key)) {
+		if (!verdict.has(filePath)) {
 			return [];
 		}
 
-		return [(verdict.get(key) ?? []).filter(isUnusedDirective)];
+		return [(verdict.get(filePath) ?? []).filter(isUnusedDirective)];
 	});
 }
 

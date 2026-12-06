@@ -1,5 +1,7 @@
 import type { Linter } from "eslint";
 
+// ESLint exposes no structured field for these reports (`ruleId` is `null`), so
+// matching depends on its message text.
 const UNUSED_DIRECTIVE = /^Unused eslint-(?:disable|enable) directive/u;
 const QUOTED_RULE = /'([^']+)'/gu;
 

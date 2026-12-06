@@ -19,6 +19,13 @@ import {
 } from "./concurrency.ts";
 
 /**
+ * The level a split pass reports unused directives at: `"warn"`, which is what
+ * the preset's full config means by `reportUnusedDisableDirectives: true` (see
+ * `src/eslint/configs/javascript.ts`).
+ */
+const UNUSED_DIRECTIVES_SEVERITY = "warn";
+
+/**
  * The pass each ESLint child's cost is learned under. The full config and the
  * fix child share one: both lint with every rule. A child that builds a
  * TypeScript program adds its size (see `programSize`).
@@ -162,9 +169,8 @@ export function composeEslintCommand(
 	}
 
 	if (context.reportUnusedDirectives === true) {
-		// The level the preset's full config reports them at.
 		request.options.overrideConfig = {
-			linterOptions: { reportUnusedDisableDirectives: "warn" },
+			linterOptions: { reportUnusedDisableDirectives: UNUSED_DIRECTIVES_SEVERITY },
 		};
 	}
 

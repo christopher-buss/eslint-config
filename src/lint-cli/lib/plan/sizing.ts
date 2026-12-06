@@ -145,15 +145,26 @@ function mayAutoSkip(descriptor: PassDescriptor, multiPass: boolean): boolean {
 }
 
 /**
+ * Open a planned pass's own cache, to read the verdict it stands by.
+ *
+ * @param pass - The planned pass, run or auto-skipped.
+ * @param run - The run context.
+ * @returns The loaded cache, or `undefined` when the pass has none.
+ */
+export function openPassCache(pass: PassPlan, run: RunContext): DirtyCache | undefined {
+	return openCache(path.resolve(run.cwd, pass.cacheFile), run.ci);
+}
+
+/**
  * The files a pass lints: the TS/JS family for the type-aware pass, every
  * lintable file otherwise.
  *
  * @param descriptor - The pass whose targets to return.
- * @param context - The shared sizing inputs.
+ * @param files - The lint-target lists.
  * @returns Absolute paths of its targets.
  */
-function passTargets(descriptor: PassDescriptor, context: SizePassContext): Array<string> {
-	return descriptor.typeAwareOnly ? context.files.typeAware : context.files.lintable;
+export function passTargets(descriptor: PassDescriptor, files: RepositoryFiles): Array<string> {
+	return descriptor.typeAwareOnly ? files.typeAware : files.lintable;
 }
 
 /**
@@ -252,7 +263,7 @@ function passDirtyCount(
 	cacheFile: string,
 	context: SizePassContext,
 ): DirtyCount {
-	const targetFiles = passTargets(descriptor, context);
+	const targetFiles = passTargets(descriptor, context.files);
 	if (!context.options.cache) {
 		return { cache: undefined, count: targetFiles.length };
 	}
@@ -360,7 +371,7 @@ function sizePass(descriptor: PassDescriptor, context: SizePassContext): PassPla
 			descriptor,
 			dirtyCount: costDirtyCount,
 			heap,
-			replay: cache.cachedResults(passTargets(descriptor, context)),
+			replay: cache.cachedResults(passTargets(descriptor, context.files)),
 			shouldRun: false,
 			skipReason: skipNotice(descriptor),
 		};

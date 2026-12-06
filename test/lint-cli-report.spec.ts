@@ -1,10 +1,9 @@
 import type { ESLint, Linter } from "eslint";
 import { describe, it } from "vitest";
 
-import { normalizePath } from "../src/lint-cli/lib/cache/entries.ts";
+import type { CachedVerdict } from "../src/lint-cli/lib/cache/entries.ts";
 import { NO_ESLINT_ARGS } from "../src/lint-cli/lib/cli/eslint-args.ts";
 import type { EslintOutcome } from "../src/lint-cli/lib/report/protocol.ts";
-import type { CachedVerdict } from "../src/lint-cli/lib/report/summary.ts";
 import { combineResults, summarize } from "../src/lint-cli/lib/report/summary.ts";
 
 function message(
@@ -174,9 +173,9 @@ describe(combineResults, () => {
 		// `a.ts` unused there too, `b.ts` used there, `c.ts` without a verdict;
 		// the skipped pass never lints `d.json`.
 		const cached: CachedVerdict = new Map([
-			[normalizePath("/p/a.ts"), [unused(1, "x")]],
-			[normalizePath("/p/b.ts"), []],
-			[normalizePath("/p/c.ts"), undefined],
+			["/p/a.ts", [unused(1, "x")]],
+			["/p/b.ts", []],
+			["/p/c.ts", undefined],
 		]);
 
 		expect(combineResults([fast], [cached])).toStrictEqual([

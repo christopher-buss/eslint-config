@@ -1,11 +1,10 @@
 // cspell:words lintable
-import path from "node:path";
-
-import { normalizePath, openCache } from "../cache/entries.ts";
+import type { CachedVerdict } from "../cache/entries.ts";
+import { normalizePath } from "../cache/entries.ts";
 import type { RunContext } from "../context.ts";
 import type { RepositoryFiles } from "../files/collect.ts";
-import type { CachedVerdict } from "../report/summary.ts";
 import type { PassPlan } from "./sizing.ts";
+import { openPassCache, passTargets } from "./sizing.ts";
 
 /**
  * The cached verdicts of the passes that auto-skipped, for the files whose
@@ -21,7 +20,8 @@ import type { PassPlan } from "./sizing.ts";
  * @param files - The lint-target lists the passes were sized against.
  * @param reported - Absolute paths of the files with an unused-directive
  *   report.
- * @returns One verdict per skipped pass, empty when there is nothing to settle.
+ * @returns One verdict per skipped pass, keyed by the reported paths, empty
+ *   when there is nothing to settle.
  */
 export function collectSkippedVerdicts(
 	passes: ReadonlyArray<PassPlan>,
@@ -33,19 +33,17 @@ export function collectSkippedVerdicts(
 		return [];
 	}
 
-	const wanted = new Set(reported.map((file) => normalizePath(file)));
 	return passes.flatMap((pass) => {
 		if (pass.shouldRun) {
 			return [];
 		}
 
-		const lints = pass.descriptor.typeAwareOnly ? files.typeAware : files.lintable;
-		const candidates = lints.filter((file) => wanted.has(normalizePath(file)));
-		const cache = openCache(path.resolve(run.cwd, pass.cacheFile), run.ci);
+		const lints = new Set(passTargets(pass.descriptor, files).map((file) => normalizePath(file)));
+		const candidates = reported.filter((file) => lints.has(normalizePath(file)));
 		// No cache at all is no verdict on any of them.
 		return [
-			cache?.cachedMessages(candidates) ??
-				new Map(candidates.map((file) => [normalizePath(file), undefined])),
+			openPassCache(pass, run)?.cachedMessages(candidates) ??
+				new Map(candidates.map((file) => [file, undefined])),
 		];
 	});
 }

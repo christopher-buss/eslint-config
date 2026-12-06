@@ -4,6 +4,7 @@ import path from "node:path";
 
 import { applyHashBust, CONFIG_DRIFT, PACKAGE_RESOLUTION } from "../cache/bust.ts";
 import { computeConfigHash } from "../cache/config-hash.ts";
+import type { CachedVerdict } from "../cache/entries.ts";
 import { maxMtimeMs, normalizePath, sweepStaleCaches } from "../cache/entries.ts";
 import { computePackageJsonHash } from "../cache/package-hash.ts";
 import type { EslintCommand, LintCliOptions } from "../cli/types.ts";
@@ -18,7 +19,6 @@ import {
 import { resolveIgnoredFiles, resolveIgnoredFilesExact } from "../files/ignored.ts";
 import { resolveOxlintRun } from "../hybrid/gate.ts";
 import { toPosix } from "../paths.ts";
-import type { CachedVerdict } from "../report/summary.ts";
 import { resolveOxlintThreads, resolveWorkerLimits } from "./concurrency.ts";
 import { planFixChild } from "./fix.ts";
 import type { MemoryFacts } from "./heap.ts";
@@ -130,7 +130,8 @@ export interface StagedPlan {
 	/**
 	 * Read the cached verdicts of the passes that auto-skipped, for the given
 	 * files with an unused-directive report (see `collectSkippedVerdicts`).
-	 * `undefined` when the run plans no ESLint pass.
+	 * `undefined` when the run plans no ESLint pass, or one pass alone: nothing
+	 * to settle.
 	 *
 	 * Call only after every check child has exited: it reads their caches.
 	 */
@@ -382,9 +383,9 @@ export function plan(
 						});
 					}
 				: undefined,
-		resolveSkippedVerdicts: (passes, reported) => {
-			return collectSkippedVerdicts(passes, run, sizingFiles, reported);
-		},
+		resolveSkippedVerdicts: inputs.multiPass
+			? (passes, reported) => collectSkippedVerdicts(passes, run, sizingFiles, reported)
+			: undefined,
 	};
 }
 

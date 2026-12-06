@@ -2157,6 +2157,7 @@ describe(collectSkippedVerdicts, () => {
 			descriptor: TYPED_PASS,
 			dirtyCount: 0,
 			heap: undefined,
+			replay: undefined,
 			shouldRun: false,
 			skipReason: undefined,
 		};
@@ -2179,7 +2180,7 @@ describe(collectSkippedVerdicts, () => {
 				repositoryFiles({ lintable: [readme, service], typeAware: [service] }),
 				[readme, service],
 			),
-		).toStrictEqual([new Map([[normalizePath(service), undefined]])]);
+		).toStrictEqual([new Map([[service, undefined]])]);
 	});
 
 	it("should read no cache when no file was reported", ({ expect, onTestFinished }) => {

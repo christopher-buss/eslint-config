@@ -5,10 +5,10 @@ import process from "node:process";
 
 import eslintFormatterAgents from "../../../formatter-agents.ts";
 import { isRecord } from "../../../guards.ts";
+import type { CachedVerdict } from "../cache/entries.ts";
 import type { EslintArgs } from "../cli/eslint-args.ts";
 import { importEslint, resolveEslintInstall } from "../exec/eslint-install.ts";
 import type { EslintOutcome, RulesMeta } from "./protocol.ts";
-import type { CachedVerdict } from "./summary.ts";
 import { summarize } from "./summary.ts";
 
 /** What the report needs beyond the outcomes. */
