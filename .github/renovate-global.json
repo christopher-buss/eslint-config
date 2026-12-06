@@ -1,0 +1,12 @@
+{
+	"$schema": "https://docs.renovatebot.com/renovate-global-schema.json",
+	"platform": "github",
+	"repositories": ["christopher-buss/eslint-config"],
+	"onboarding": false,
+	"requireConfig": "required",
+	"binarySource": "install",
+	"platformCommit": "enabled",
+	"username": "isentinel-renovate[bot]",
+	"gitAuthor": "isentinel-renovate[bot] <BOT_USER_ID+isentinel-renovate[bot]@users.noreply.github.com>",
+	"allowedCommands": ["^pnpm install --frozen-lockfile --ignore-scripts$", "^pnpm gen$"]
+}
