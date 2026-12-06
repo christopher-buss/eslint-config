@@ -83,7 +83,8 @@ bump is the only signal they get: the lockfile's `pnpmfileChecksum` covers
 
 The main export is `isentinel()` in `src/eslint/factory.ts` - a factory function
 that composes ESLint flat configs based on options. `src/oxlint/factory.ts` is
-its synchronous counterpart for oxlint:
+its counterpart for oxlint. Both are async and first prompt to install missing
+optional peers (`ensurePackages`):
 
 ```ts
 export default isentinel({
