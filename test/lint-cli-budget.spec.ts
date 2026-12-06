@@ -89,10 +89,10 @@ function fakeBackend(fake: FakeOptions = {}): { backend: BudgetBackend; record: 
 
 function demand(overrides: Partial<WorkerDemand> = {}): WorkerDemand {
 	return {
-		flag: "--concurrency",
 		maxWorkers: 4,
 		memoryPerWorkerMb: 512,
 		pass: "eslint-fast",
+		unit: "workers",
 		...overrides,
 	};
 }
@@ -184,7 +184,7 @@ describe(applyGrant, () => {
 			env: {},
 			label: "oxc",
 			watchHeap: false,
-			workers: demand({ flag: "--threads", pass: undefined }),
+			workers: demand({ pass: undefined, unit: "threads" }),
 		};
 
 		expect(argsOf(applyGrant(oxlint, 2))).toStrictEqual([
@@ -233,7 +233,7 @@ describe(createRunBudget, () => {
 
 		const { backend, record } = fakeBackend();
 		const lease = await createRunBudget(backend, "app").lease(
-			eslintChild(demand({ flag: "--threads", pass: undefined })),
+			eslintChild(demand({ pass: undefined, unit: "threads" })),
 		);
 		lease.watch(4242);
 		lease.release();
@@ -439,10 +439,10 @@ describe("worker demands on composed children", () => {
 		);
 
 		expect(command.workers).toStrictEqual({
-			flag: "--concurrency",
 			maxWorkers: 3,
 			memoryPerWorkerMb: FAST_WORKER_MEMORY_MB,
 			pass: "eslint-fast",
+			unit: "workers",
 		});
 	});
 
@@ -511,10 +511,10 @@ describe("worker demands on composed children", () => {
 
 		// 640 files per worker: 340 past the medium share.
 		expect(command.workers).toStrictEqual({
-			flag: "--concurrency",
 			maxWorkers: 5,
 			memoryPerWorkerMb: PROGRAM_WORKER_MEMORY_MB + Math.ceil(340 * PROGRAM_FILE_MEMORY_MB),
 			pass: "eslint-full:large",
+			unit: "workers",
 		});
 	});
 
@@ -540,10 +540,10 @@ describe("worker demands on composed children", () => {
 		});
 
 		expect(command.workers).toStrictEqual({
-			flag: "--threads",
 			maxWorkers: 4,
 			memoryPerWorkerMb: OXLINT_THREAD_MEMORY_MB,
 			pass: undefined,
+			unit: "threads",
 		});
 	});
 

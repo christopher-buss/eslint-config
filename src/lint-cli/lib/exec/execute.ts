@@ -500,6 +500,18 @@ function watchOutOfMemory(child: ChildProcess, onExhausted: () => void): void {
 }
 
 /**
+ * The exit code a child contributes to its group. An ESLint child never sets
+ * it: the runner decides ESLint's exit code from the report.
+ *
+ * @param command - The child that exited.
+ * @param code - The code the child exited with.
+ * @returns `code`, or 0 for an ESLint child.
+ */
+function childExitCode(command: ChildCommand, code: number): number {
+	return command.bin === "eslint" ? 0 : code;
+}
+
+/**
  * Start one leased child as a `concurrently` group and announce it. An
  * ordinary lint failure in one child never kills its siblings: each runs to
  * the end so the user keeps every result. The resolved code is non-zero when
@@ -594,7 +606,7 @@ async function runGroup(
 		return 0;
 	} catch {
 		// The promise rejects when the child exited non-zero.
-		return command.bin === "eslint" ? 0 : 1;
+		return childExitCode(command, 1);
 	} finally {
 		stopTracking();
 		lease.release();
@@ -789,7 +801,7 @@ async function spawnChild(
 		});
 		child.on("error", () => {
 			stopTracking();
-			resolve(command.bin === "eslint" ? 0 : 1);
+			resolve(childExitCode(command, 1));
 		});
 		child.on("close", (code, signal) => {
 			stopTracking();
@@ -797,12 +809,7 @@ async function spawnChild(
 				process.stderr.write(outOfMemoryHint(command.label));
 			}
 
-			if (command.bin === "eslint") {
-				resolve(0);
-				return;
-			}
-
-			resolve(code ?? (signal === null ? 1 : signalExitCode(signal)));
+			resolve(childExitCode(command, code ?? (signal === null ? 1 : signalExitCode(signal))));
 		});
 	});
 }
