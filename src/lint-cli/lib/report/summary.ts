@@ -119,8 +119,11 @@ function merge(first: ESLint.LintResult, second: ESLint.LintResult): ESLint.Lint
 			rule,
 		]),
 	);
+	const source = first.source ?? second.source;
 	return {
 		...first,
+		// ESLint sets `source` only on a result with problems.
+		...(source === undefined ? {} : { source }),
 		errorCount: first.errorCount + second.errorCount,
 		fatalErrorCount: first.fatalErrorCount + second.fatalErrorCount,
 		fixableErrorCount: first.fixableErrorCount + second.fixableErrorCount,

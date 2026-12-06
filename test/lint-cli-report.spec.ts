@@ -58,6 +58,15 @@ describe(combineResults, () => {
 		]);
 	});
 
+	it("should keep a file's source when only the later pass reported it", ({ expect }) => {
+		expect.assertions(1);
+
+		const fast = [result("/p/a.ts", [])];
+		const typed = [{ ...result("/p/a.ts", [message(1, 1, 2, "ts/a")]), source: "let a;\n" }];
+
+		expect(combineResults([fast, typed])[0]!.source).toBe("let a;\n");
+	});
+
 	it("should sort the files by path, whichever pass finished first", ({ expect }) => {
 		expect.assertions(1);
 

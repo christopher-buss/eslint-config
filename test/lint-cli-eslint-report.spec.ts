@@ -309,6 +309,38 @@ describe("the run's ESLint report", () => {
 		});
 	}, 60_000);
 
+	it("should hand a --format formatter each result's source and output, as ESLint does", async ({
+		expect,
+		onTestFinished,
+	}) => {
+		expect.assertions(3);
+
+		// `prefer-const` is an error the fix child fixes; `no-console` one it
+		// cannot, so both runs report the file.
+		const directory = fixture(
+			onTestFinished,
+			'export default [{ files: ["**/*.ts"], rules: { "no-console": "error", "prefer-const": "error" } }];\n',
+		);
+		fs.writeFileSync(path.join(directory, "a.ts"), "let a = 1;\nconsole.log(a);\n");
+		fs.writeFileSync(
+			path.join(directory, "formatter.cjs"),
+			"module.exports = (results) => JSON.stringify(results.map(({ output, source }) => ({ output, source })));\n",
+		);
+		const format = ["--eslint-args", "--format ./formatter.cjs"];
+		const check = await runCli(directory, format);
+		const fix = await runCli(directory, ["--fix", ...format]);
+
+		// ESLint sets `source` on a file with problems it did not fix, and
+		// `output` on a file it fixed.
+		expect(JSON.parse(reportOf(check.stdout))).toContainEqual({
+			source: "let a = 1;\nconsole.log(a);\n",
+		});
+		expect(JSON.parse(reportOf(fix.stdout))).toContainEqual({
+			output: "const a = 1;\nconsole.log(a);\n",
+		});
+		expect(fix.code).toBe(1);
+	}, 60_000);
+
 	it("should exit 2 with ESLint's message when the config is broken", async ({
 		expect,
 		onTestFinished,

@@ -62,7 +62,10 @@ export type RulesMeta = ESLint.LintResultData["rulesMeta"];
 /** A worker's reply when ESLint linted. */
 export interface EslintResultsReply {
 	kind: "results";
-	/** The lint results, without `source` and `output`. */
+	/**
+	 * The lint results as ESLint returns them, with `source` and `output` where
+	 * ESLint sets them, so a formatter gets what ESLint's CLI gives it.
+	 */
 	results: Array<ESLint.LintResult>;
 	/** `getRulesMetaForResults` for those results. */
 	rulesMeta: RulesMeta;

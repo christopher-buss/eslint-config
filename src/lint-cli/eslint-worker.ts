@@ -175,11 +175,7 @@ async function lint(
 	}
 
 	const rulesMeta = eslint.getRulesMetaForResults(results);
-	return {
-		kind: "results",
-		results: results.map(({ output: _output, source: _source, ...rest }) => rest),
-		rulesMeta,
-	};
+	return { kind: "results", results, rulesMeta };
 }
 
 /**

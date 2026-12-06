@@ -1746,7 +1746,7 @@ describe(execute, () => {
 		expect(outcomes).toStrictEqual([
 			{
 				kind: "results",
-				// `source` and `output` never cross the channel.
+				// `source` and `output` cross the channel, for the formatter.
 				results: [
 					{
 						filePath: "a.ts",
@@ -1762,7 +1762,9 @@ describe(execute, () => {
 							flags: [],
 							warnIgnored: false,
 						},
+						output: "y",
 						patterns: ["."],
+						source: "x",
 					},
 				],
 				rulesMeta: {},
