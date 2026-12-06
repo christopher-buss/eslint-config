@@ -77,6 +77,25 @@ export function runOxlint(workingDirectory: string, allowEmpty = false): Array<s
 }
 
 /**
+ * Run the oxlint binary and return the line each diagnostic starts on.
+ *
+ * @param workingDirectory - The directory to lint.
+ * @returns Each diagnostic's code and its `file:line`, unsorted.
+ * @throws {Error} When oxlint cannot run.
+ */
+export function runOxlintLocations(
+	workingDirectory: string,
+): Array<{ code: string; location: string }> {
+	return spawnOxlint(workingDirectory)
+		.diagnostics.filter(isOxlintDiagnostic)
+		.map((diagnostic) => {
+			const file = diagnostic.filename.replaceAll("\\", "/");
+			const line = diagnostic.labels[0]?.span.line ?? 0;
+			return { code: diagnostic.code ?? "", location: `${file}:${line}` };
+		});
+}
+
+/**
  * Run oxlint with `--fix` over one file, for assertions about which
  * implementation of a rule produced the fix.
  *

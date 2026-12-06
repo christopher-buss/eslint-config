@@ -157,6 +157,7 @@ export const oxlintFamilyPolicies: Readonly<
 	"format-lua": ESLINT_ONLY,
 	"import": NATIVE_FIRST,
 	"isentinel": "unmanaged",
+	// A bug hold: see `oxlintBugHolds["jest/*"]` in routing.ts.
 	"jest": "js-plugin",
 	// Oxlint has a native `jest` plugin but no `jest-extended` counterpart, so
 	// native-first lands on the jsPlugin either way.

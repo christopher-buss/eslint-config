@@ -116,17 +116,19 @@ the native one on its defaults.
 
 Jest and React prefer their jsPlugins; Vitest and Unicorn prefer native
 implementations. `no-loop-func`, `unicorn/no-lonely-if` and
-`unicorn/no-useless-undefined` are exact jsPlugin preferences. The JS
-implementation of `unicorn/no-lonely-if` currently has better autofix parity.
-The native `unicorn/no-useless-undefined` autofix breaks syntax and drops types
-and comments ([oxc#28978](https://github.com/oxc-project/oxc/issues/28978)), and
-the native rule misses reports
-([oxc#28979](https://github.com/oxc-project/oxc/issues/28979),
-[oxc#28988](https://github.com/oxc-project/oxc/issues/28988)). Whenever a
+`unicorn/no-useless-undefined` are exact jsPlugin preferences. Whenever a
 preferred jsPlugin also has a native implementation, the generated config
 disables the native rule at the same scope so categories cannot activate a
 duplicate. This suppression remains in native-only mode even though the JS rule
 itself stays in ESLint.
+
+A rule held off its native port because the port has a bug is a _bug hold_
+(`oxlintBugHolds` in `src/oxlint/routing.ts`): it names the upstream issues, and
+`test/oxlint-bug-probes.spec.ts` runs a probe that lints the same fixture with
+the port and with the ESLint rule. The probe passes only while the two differ,
+so an oxlint update that fixes the bug fails it with a message that says which
+hold to remove. Holds no oxlint release can remove (formatting, file types, type
+information) have no probe.
 
 The generated capability data in `src/generated/` is rule names only: which
 rules oxlint implements natively (from `oxlint --rules`), which rules the
