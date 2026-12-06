@@ -52,11 +52,13 @@ local typecheck = new Step {
     check = "tsc --noEmit"
 }
 
-// Runs `vitest` directly rather than the `test` script, which prefixes `nr
-// gen` and would rewrite tracked typegen files mid-commit.
+// Runs Vitest through its budget wrapper rather than the `test` script, which
+// prefixes `nr gen` and would rewrite tracked typegen files mid-commit. The
+// wrapper leases from the machine budget that the lint step shares, so the two
+// do not oversubscribe the machine together.
 local test = new Step {
     glob = List("*.ts", "*.tsx")
-    check = "pnpm exec vitest run"
+    check = "node scripts/vitest-budget.ts"
 }
 
 // The generator `--check` steps that CI runs before the build. Each reports
