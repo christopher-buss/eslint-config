@@ -17,7 +17,7 @@ Rejection carries the burden of proof. A valid rejection names its evidence:
 - the rule reports correct code (show the false positive);
 - it conflicts with a rule the preset already enables (name both);
 - it catches no case that an enabled rule does not already catch (show the overlap comparison from step 3);
-- it does not apply to the profile (show why, from the profile reference below).
+- it does not apply to the Node profile (show why). For Roblox, you do not reject: see the profile reference below.
 
 Overlap with an enabled rule starts a comparison, not a rejection: the new rule may catch more, fix more, or run faster, and then it replaces the old one.
 
@@ -27,10 +27,10 @@ A rule that adds new errors is a `patch`, not a breaking change. The README sect
 
 ## Profiles
 
-Judge every item against both profiles; the answer may differ.
+Judge every item against both profiles; the answer may differ. You decide for Node; for Roblox, you give the evidence and the maintainer decides.
 
 - **Node**: `type: "package"`, `roblox: false`. Normal Node / TypeScript packages.
-- **Roblox**: the default, `roblox: true`. roblox-ts code compiles to Luau. What roblox-ts cannot do or does differently is encoded in `src/eslint/configs/roblox.ts` and `src/rules/roblox.ts`; read them before you call a rule irrelevant or harmful for Roblox.
+- **Roblox**: the default, `roblox: true`. roblox-ts code compiles to Luau. The preset encodes what its Roblox projects can and cannot do in `src/eslint/configs/roblox.ts` and `src/rules/roblox.ts`. Read them, and judge against them, not against the public roblox-ts docs or compiler: the projects can use a newer TypeScript and language features that standard roblox-ts does not support. You do not decide if a rule is safe for Roblox. Put every rule that may apply to Roblox in a separate list for the maintainer: what it reports, and which Roblox code it touches.
 
 ## Steps
 
@@ -53,10 +53,9 @@ Done when every item has its current state in the preset.
 
 ### 3. Judge
 
-For every new rule and option, write what it catches and why the authors added it, from its docs. Then apply the stance to each profile and choose:
+For every new rule and option, write what it catches and why the authors added it, from its docs. Then apply the stance to the Node profile and choose:
 
 - **adopt**: severity and options;
-- **adopt for one profile**: which, and the evidence for the other;
 - **replace**: adopt the new rule and turn off the overlapping one (name it);
 - **keep both**: each catches cases the other misses (name one case each way);
 - **reject**: the evidence, of the kinds listed in the stance.
@@ -70,15 +69,18 @@ For every overlap from step 2, compare the two rules side by side:
 
 The new rule catches everything the old one does and more, or the same at lower cost: **replace**. Each misses cases the other catches: **keep both**. The new rule catches a subset: **reject**.
 
+These decisions are for Node only. For Roblox, do not choose: put each rule that may apply on the Roblox list with the same evidence, including the overlap comparison.
+
 For each candidate you adopt or use as a replacement, enable it locally and lint this repo (`pnpm lint`). Read the reports: separate real findings from false positives. Put the config back as it was afterwards.
 
-Done when every new rule and option has a decision with its evidence, every overlap has a side-by-side comparison, and every adopted candidate has a local lint run.
+Done when every new rule and option has a Node decision with its evidence, every rule that may apply to Roblox is on the Roblox list, every overlap has a side-by-side comparison, and every adopted candidate has a local lint run.
 
 ### 4. Report
 
 Report to the maintainer:
 
 - one table per package: item, kind, current state, overlapping rules, decision, evidence;
+- the Roblox list: each rule that may apply to Roblox, what it reports, and the Roblox code it touches, for the maintainer to decide;
 - holds in `src/oxlint/routing.ts` that this release may let you remove, with the upstream link;
 - new native oxlint ports that take over a preset rule;
 - deprecations and removals the preset uses, with the replacement;
