@@ -3,7 +3,7 @@ import vitestPlugin from "@vitest/eslint-plugin";
 import type { Linter } from "eslint";
 import jestPlugin from "eslint-plugin-jest";
 
-import type { BugProbe } from "./runner.ts";
+import type { HoldProbes } from "./runner.ts";
 import { source } from "./runner.ts";
 
 const VALID_TITLE: Linter.RuleEntry = [
@@ -50,7 +50,7 @@ const TYPED_TITLES = source(
 );
 
 /** Probes for the Jest and Vitest holds. */
-export const testFrameworkProbes: Readonly<Record<string, ReadonlyArray<BugProbe>>> = {
+export const testFrameworkProbes: Readonly<Record<string, HoldProbes>> = {
 	"jest/*": [
 		{
 			eslint: {

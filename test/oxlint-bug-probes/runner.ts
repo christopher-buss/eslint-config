@@ -42,6 +42,9 @@ export interface BugProbe extends ProbeSetup {
 	issue: string;
 }
 
+/** The probes of one hold. A hold without a probe has no executable check. */
+export type HoldProbes = readonly [BugProbe, ...Array<BugProbe>];
+
 /** What each engine produced for one probe. */
 export interface ProbeResult {
 	eslint: Array<string>;

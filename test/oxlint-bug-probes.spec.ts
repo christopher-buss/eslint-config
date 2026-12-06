@@ -43,7 +43,7 @@ function oxlintVersion(): string {
  * @returns The message that tells the maintainer what to do.
  */
 function fixedMessage({ probe, rule }: ProbeCase): string {
-	return `oxlint ${oxlintVersion()} now matches ESLint for ${rule}: ${probe.title}; remove the hold and run the rule in oxlint (see ${probe.issue})`;
+	return `oxlint ${oxlintVersion()} now matches ESLint for ${rule}: ${probe.title}; remove this probe, and remove the hold only when none of its other probes finds a difference (see ${probe.issue})`;
 }
 
 /** An issue on an upstream GitHub tracker, never this repository's own. */
@@ -100,9 +100,14 @@ function routingMismatches(): Array<string> {
 
 describe("oxlint bug holds", () => {
 	it("should give every bug hold a probe, and every probe a hold", ({ expect }) => {
-		expect.assertions(1);
+		expect.assertions(2);
+
+		const holdsWithoutProbes = Object.entries(bugProbes)
+			.filter(([, probes]) => probes.length === 0)
+			.map(([rule]) => rule);
 
 		expect(Object.keys(bugProbes).sort()).toStrictEqual(Object.keys(oxlintBugHolds).sort());
+		expect(holdsWithoutProbes).toStrictEqual([]);
 	});
 
 	it("should link every bug hold to at least one upstream issue", ({ expect }) => {

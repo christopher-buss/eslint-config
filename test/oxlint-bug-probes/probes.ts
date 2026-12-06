@@ -2,7 +2,7 @@ import tsPlugin from "@typescript-eslint/eslint-plugin";
 
 import unicornPlugin from "eslint-plugin-unicorn";
 
-import type { BugProbe } from "./runner.ts";
+import type { HoldProbes } from "./runner.ts";
 import { source } from "./runner.ts";
 import { testFrameworkProbes } from "./test-frameworks.ts";
 
@@ -10,7 +10,7 @@ import { testFrameworkProbes } from "./test-frameworks.ts";
  * Probes for every bug hold in `oxlintBugHolds`, keyed the same way.
  * `test/oxlint-bug-probes.spec.ts` runs them and checks that the keys match.
  */
-export const bugProbes: Readonly<Record<string, ReadonlyArray<BugProbe>>> = {
+export const bugProbes: Readonly<Record<string, HoldProbes>> = {
 	...testFrameworkProbes,
 	"ts/no-shadow": [
 		{

@@ -115,11 +115,11 @@ entry routed to a jsPlugin instead would configure a different rule and leave
 the native one on its defaults.
 
 Jest and React prefer their jsPlugins; Vitest and Unicorn prefer native
-implementations. `unicorn/no-lonely-if` and `unicorn/no-useless-undefined` are
-exact jsPlugin preferences. Whenever a preferred jsPlugin also has a native
-implementation, the generated config disables the native rule at the same scope
-so categories cannot activate a duplicate. This suppression remains in
-native-only mode even though the JS rule itself stays in ESLint.
+implementations. `unicorn/no-lonely-if` is an exact jsPlugin preference.
+Whenever a preferred jsPlugin also has a native implementation, the generated
+config disables the native rule at the same scope so categories cannot activate
+a duplicate. This suppression remains in native-only mode even though the JS
+rule itself stays in ESLint.
 
 A rule held off its native port because the port has a bug is a _bug hold_
 (`oxlintBugHolds` in `src/oxlint/routing.ts`). It must name at least one
@@ -127,9 +127,10 @@ upstream issue: a hold without one cannot be audited and will never be fixed.
 `test/oxlint-bug-probes.spec.ts` runs a probe for each hold that lints the same
 fixture with the port and with the ESLint rule. The probe passes only while the
 two differ, so an oxlint update that fixes the bug fails it with a message that
-says which hold to remove. When the two agree, the rule moves to oxlint at once;
-no hold stays without a known difference. Holds no oxlint release can remove
-(formatting, file types, type information) have no issues and no probe.
+says which probe to remove. When no probe of a hold finds a difference, the rule
+moves to oxlint at once; no hold stays without a known difference. Holds no
+oxlint release can remove (formatting, file types, type information) have no
+issues and no probe.
 
 The generated capability data in `src/generated/` is rule names only: which
 rules oxlint implements natively (from `oxlint --rules`), which rules the
