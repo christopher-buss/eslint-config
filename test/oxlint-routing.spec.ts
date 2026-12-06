@@ -73,25 +73,49 @@ describe("generated Oxlint routing", () => {
 		expect(translateRuleToOxlint("jest/unbound-method")).toBe("jest-js/unbound-method");
 	});
 
-	it.for([
-		"ts/no-shadow",
-		"ts/no-unsafe-class-instance-assignment",
-		"vitest/prefer-describe-function-title",
-		"vitest/prefer-each",
-		"vitest/valid-title",
-	])("should keep %s in ESLint while its native port misreports", (rule, { expect }) => {
+	it.for(["ts/no-shadow", "vitest/prefer-describe-function-title", "vitest/valid-title"])(
+		"should keep %s in ESLint while its native port misreports",
+		(rule, { expect }) => {
+			expect.assertions(1);
+
+			expect(resolveOxlintRule(rule)).toMatchObject({ kind: "eslint-only" });
+		},
+	);
+
+	// Former bug holds whose native port now gives the same results as ESLint.
+	it.for(["no-loop-func", "vitest/prefer-each"])(
+		"should run %s as its native oxlint rule",
+		(rule, { expect }) => {
+			expect.assertions(1);
+
+			expect(resolveOxlintRule(rule)).toStrictEqual({
+				kind: "native",
+				oxlintName: rule,
+				typeAware: false,
+			});
+		},
+	);
+
+	it("should run ts/no-unsafe-class-instance-assignment in tsgolint", ({ expect }) => {
 		expect.assertions(1);
 
-		expect(resolveOxlintRule(rule)).toMatchObject({ kind: "eslint-only" });
+		expect(resolveOxlintRule("ts/no-unsafe-class-instance-assignment")).toStrictEqual({
+			kind: "native",
+			oxlintName: "typescript/no-unsafe-class-instance-assignment",
+			typeAware: true,
+		});
 	});
 
 	// Optionally type-aware unicorn rules: a jsPlugin has no type information
 	// either, so one without a native port stays in ESLint, while one with a
 	// native port runs there.
 	it("should route optionally type-aware unicorn rules by native availability", ({ expect }) => {
-		expect.assertions(2);
+		expect.assertions(3);
 
 		expect(resolveOxlintRule("unicorn/prefer-combined-guards")).toMatchObject({
+			kind: "eslint-only",
+		});
+		expect(resolveOxlintRule("unicorn/no-unsafe-string-replacement")).toMatchObject({
 			kind: "eslint-only",
 		});
 		expect(resolveOxlintRule("unicorn/prefer-ternary")).toMatchObject({

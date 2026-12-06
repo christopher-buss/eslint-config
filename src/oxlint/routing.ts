@@ -33,6 +33,75 @@ export type OxlintRoute =
 	| { kind: "native"; oxlintName: string; typeAware: boolean }
 	| { kind: "unmanaged" };
 
+/** A rule kept off its oxlint port while that port has a bug. */
+export interface OxlintBugHold {
+	/**
+	 * Upstream issues that track the bug. A hold without one cannot be audited
+	 * or fixed, so at least one is required.
+	 */
+	readonly issues: readonly [string, ...Array<string>];
+	/** What the oxlint port does differently from the ESLint rule. */
+	readonly reason: string;
+	/** Where the rule runs until the bug is fixed. */
+	readonly runsIn: "eslint" | "js-plugin";
+}
+
+/**
+ * Temporary holds: rules (or, with `/*`, rule families) that stay off their
+ * native oxlint port only because that port has a bug.
+ *
+ * Every entry has a probe in `test/oxlint-bug-probes/` that runs the port and
+ * the ESLint rule and fails once they agree, so a hold cannot outlive its bug.
+ * Holds that no oxlint release can remove (formatting ownership, file types,
+ * type information) are not here and have no probe.
+ *
+ * The `jest/*` family hold takes effect through `oxlintFamilyPolicies`; every
+ * other `js-plugin` entry is an exact jsPlugin preference.
+ */
+export const oxlintBugHolds: Readonly<Record<string, OxlintBugHold>> = {
+	"jest/*": {
+		issues: [
+			"https://github.com/oxc-project/oxc/issues/23290",
+			"https://github.com/oxc-project/oxc/issues/30877",
+		],
+		reason: "The native jest plugin ignores settings.jest.globalPackage, so it does not see tests imported from @rbxts/jest-globals; its valid-title also ignores the [pattern, message] mustMatch form",
+		runsIn: "js-plugin",
+	},
+	"ts/no-shadow": {
+		issues: ["https://github.com/oxc-project/oxc/issues/27469"],
+		reason: "Oxlint's native port does not check members of declare namespace / declare module blocks in .d.ts files",
+		runsIn: "eslint",
+	},
+	"unicorn/no-lonely-if": {
+		issues: ["https://github.com/oxc-project/oxc/issues/684"],
+		reason: "Oxlint's native port marks its fix as pending in the rule metadata, so oxlint gives no autofix; the linked issue is the umbrella tracking issue for the unicorn port",
+		runsIn: "js-plugin",
+	},
+	"vitest/prefer-describe-function-title": {
+		issues: ["https://github.com/oxc-project/oxc/issues/30875"],
+		reason: "Oxlint's native port of this rule does not use type information, so under settings.vitest.typecheck it reports no string titles at all; the ESLint rule reads the import's type and reports those that name a function or class",
+		runsIn: "eslint",
+	},
+	"vitest/valid-title": {
+		issues: [
+			"https://github.com/oxc-project/oxc/issues/30875",
+			"https://github.com/oxc-project/oxc/issues/30877",
+		],
+		reason: "Oxlint's native port of this rule does not use type information. Under settings.vitest.typecheck it skips every check on describe titles (empty titles, mustMatch and the rest), and for it/test titles it reports every non-literal title except template literals and string concatenation (functions, classes, string variables); the ESLint rule reads the title's type instead. It also ignores a [pattern, message] value inside a per-function mustMatch object",
+		runsIn: "eslint",
+	},
+};
+
+/**
+ * The text a bug hold gives as its reason: the difference, then its issues.
+ *
+ * @param hold - The hold whose reason to format.
+ * @returns The reason with the issue links appended.
+ */
+function bugHoldReason(hold: OxlintBugHold): string {
+	return `${hold.reason} (${hold.issues.join(", ")})`;
+}
+
 /**
  * Notable rule families that intentionally stay in ESLint in hybrid mode, with
  * the reason why.
@@ -42,6 +111,11 @@ export type OxlintRoute =
  * the rules, not just the category.
  */
 export const staysInEslint: Readonly<Record<string, string>> = {
+	...Object.fromEntries(
+		Object.entries(oxlintBugHolds).flatMap(([rule, hold]) => {
+			return hold.runsIn === "eslint" ? [[rule, bugHoldReason(hold)]] : [];
+		}),
+	),
 	"e18e/* (optionally type-aware)":
 		"Four e18e rules (prefer-array-at, prefer-array-to-reversed, prefer-array-to-sorted, prefer-spread-syntax) run without type information but detect more with it, so they stay in ESLint (see optionallyTypeAwareRules); the rest run in oxlint as a jsPlugin",
 	"eslint-comments/*":
@@ -61,22 +135,10 @@ export const staysInEslint: Readonly<Record<string, string>> = {
 		"Type-aware custom rules (lua-truthiness etc.); oxlint jsPlugins have no type information",
 	"sentinel/explicit-size-check":
 		"Type-aware custom rule; oxlint jsPlugins have no type information",
-	"ts/no-shadow":
-		"Oxlint's native port does not check members of declare namespace / declare module blocks in .d.ts files (https://github.com/oxc-project/oxc/issues/27469)",
-	"ts/no-unsafe-class-instance-assignment":
-		"Enabling the rule in tsgolint 7.0.2009 causes false positives from no-unsafe-return (https://github.com/oxc-project/oxc/issues/30457)",
 	"type-aware jsPlugin rules":
 		"Rules whose meta.docs.requiresTypeChecking is true crash or silently no-op under oxlint's jsPlugin runtime (no type information): flawless/no-ignored-return, flawless/no-incompatible-assertion-types, sonar/no-redundant-optional, sonar/no-try-promise, sonar/prefer-immediate-return, unicorn/no-non-function-verb-prefix, eslint-plugin/no-property-in-node, jest/no-error-equal, jest/no-unnecessary-assertion, jest/unbound-method, jest/valid-expect-with-promise",
 	"unicorn/* (optionally type-aware)":
-		"Eight unicorn rules (no-invalid-well-known-symbol-methods, no-unnecessary-parameters, no-useless-coercion, prefer-abort-signal-any, prefer-combined-guards, prefer-has-check, prefer-options-parameter, prefer-then-catch) run without type information but report more with it, and oxlint has no native port, so they stay in ESLint (see optionallyTypeAwareRules). prefer-default-parameters, prefer-logical-operator-over-ternary and prefer-ternary also read types, but run as native oxlint rules",
-	"unicorn/no-unsafe-string-replacement":
-		"False positives under oxlint's jsPlugin scope analysis (template-literal replacements are not resolved)",
-	"vitest/prefer-describe-function-title":
-		"Oxlint's native port of this rule does not use type information, so under settings.vitest.typecheck it reports no string titles at all; the ESLint rule reads the import's type and reports those that name a function or class (https://github.com/oxc-project/oxc/issues/30875)",
-	"vitest/prefer-each":
-		"Oxlint's native port ignores where test functions are imported from, so it reports loops over non-vitest helpers and misses aliased imports (https://github.com/oxc-project/oxc/issues/27471)",
-	"vitest/valid-title":
-		"Oxlint's native port of this rule does not use type information, so under settings.vitest.typecheck it still reports every it/test title that is not a string literal (functions, classes, string variables); the ESLint rule reads the title's type and accepts those (https://github.com/oxc-project/oxc/issues/30875). It also ignores the preset's [pattern, message] mustMatch (https://github.com/oxc-project/oxc/issues/30877)",
+		"Nine unicorn rules (no-invalid-well-known-symbol-methods, no-unnecessary-parameters, no-unsafe-string-replacement, no-useless-coercion, prefer-abort-signal-any, prefer-combined-guards, prefer-has-check, prefer-options-parameter, prefer-then-catch) run without type information but report more with it, and oxlint has no native port, so they stay in ESLint (see optionallyTypeAwareRules). prefer-default-parameters, prefer-logical-operator-over-ternary and prefer-ternary also read types, but run as native oxlint rules",
 };
 
 /** Rules covered by a differently named native Oxc implementation. */
@@ -118,39 +180,26 @@ function isNonJsFlawlessName(name: string): boolean {
 	);
 }
 
-const KNOWN_INCOMPATIBLE_RULES: Readonly<Record<string, string>> = {
+/**
+ * Permanent holds: rules that stay in ESLint for a reason no oxlint release can
+ * remove. Bug holds live in {@link oxlintBugHolds}.
+ */
+const PERMANENT_ESLINT_HOLDS: Readonly<Record<string, string>> = {
 	"style/jsx-function-call-newline": "Formatting-rule ownership remains with ESLint and oxfmt.",
-	"ts/no-shadow":
-		"Oxlint skips every member of a declare namespace or declare module in .d.ts files (https://github.com/oxc-project/oxc/issues/27469).",
-	"ts/no-unsafe-class-instance-assignment":
-		"Enabling the rule in tsgolint 7.0.2009 causes false positives from no-unsafe-return (https://github.com/oxc-project/oxc/issues/30457).",
 	"unicorn/no-missing-local-resource":
 		"The preset only enables this rule for Markdown virtual files, which Oxlint cannot lint.",
-	"unicorn/no-unsafe-string-replacement":
-		"Oxlint jsPlugin scope analysis cannot resolve template-literal replacements safely.",
-	"vitest/prefer-describe-function-title":
-		"Oxlint's native port of this rule does not use type information, so under settings.vitest.typecheck it reports no string titles (https://github.com/oxc-project/oxc/issues/30875).",
-	"vitest/prefer-each":
-		"Oxlint ignores where test functions are imported from (https://github.com/oxc-project/oxc/issues/27471).",
-	"vitest/valid-title":
-		"Oxlint's native port of this rule does not use type information, so under settings.vitest.typecheck it still reports function, class and string-variable titles (https://github.com/oxc-project/oxc/issues/30875), and it ignores the [pattern, message] mustMatch form (https://github.com/oxc-project/oxc/issues/30877).",
 };
 
 /**
- * Rules that take the ESLint plugin even though Oxlint ports them natively.
- * `unicorn/no-lonely-if` is here because its JS implementation currently has
- * better autofix parity. `unicorn/no-useless-undefined` is here because the
- * native autofix breaks syntax and drops types and comments
- * (https://github.com/oxc-project/oxc/issues/28978) and the native rule misses
- * reports (https://github.com/oxc-project/oxc/issues/28979,
- * https://github.com/oxc-project/oxc/issues/28988). A native preference needs
- * no entry — that is what every family gets by default.
+ * Rules that take the ESLint plugin even though Oxlint ports them natively: the
+ * exact `js-plugin` bug holds. A native preference needs no entry — that is
+ * what every family gets by default.
  */
-const JS_PLUGIN_PREFERRED_RULES: ReadonlySet<string> = new Set([
-	"no-loop-func",
-	"unicorn/no-lonely-if",
-	"unicorn/no-useless-undefined",
-]);
+const JS_PLUGIN_PREFERRED_RULES: ReadonlySet<string> = new Set(
+	Object.entries(oxlintBugHolds).flatMap(([rule, hold]) => {
+		return hold.runsIn === "js-plugin" && !rule.endsWith("/*") ? [rule] : [];
+	}),
+);
 
 /**
  * Resolve one canonical ESLint rule against generated Oxlint capabilities and
@@ -239,9 +288,14 @@ function eslintOnlyReason(rule: string): string | undefined {
 		return "The rule needs type information that Oxlint jsPlugins cannot provide.";
 	}
 
-	const incompatible = KNOWN_INCOMPATIBLE_RULES[rule];
-	if (incompatible !== undefined) {
-		return incompatible;
+	const hold = oxlintBugHolds[rule];
+	if (hold?.runsIn === "eslint") {
+		return bugHoldReason(hold);
+	}
+
+	const permanent = PERMANENT_ESLINT_HOLDS[rule];
+	if (permanent !== undefined) {
+		return permanent;
 	}
 
 	const { name, prefix } = splitRuleName(rule);
