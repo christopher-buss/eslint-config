@@ -511,8 +511,11 @@ describe("applyTypeAwareInvalidation", () => {
 		expect(fs.existsSync(cacheFile)).toBe(false);
 	});
 
-	it("persists state but invalidates nothing on the first run", ({ expect, onTestFinished }) => {
-		expect.assertions(6);
+	it("deletes a cache that outlived the builder state on the first run", ({
+		expect,
+		onTestFinished,
+	}) => {
+		expect.assertions(5);
 
 		const directory = createFixture(
 			{
@@ -532,11 +535,57 @@ describe("applyTypeAwareInvalidation", () => {
 		const outcome = invalidate(directory, [fileA, fileB], new Set());
 
 		expect(outcome.firstRun).toBe(true);
+		expect(outcome.busted).toBe(true);
+		expect(outcome.invalidated).toStrictEqual([]);
+		expect(builderStateFiles(directory, FULL_BUILD_INFO)).toHaveLength(1);
+		expect(fs.existsSync(cacheFile)).toBe(false);
+	});
+
+	it("persists state without a bust on a first run with no cache", ({
+		expect,
+		onTestFinished,
+	}) => {
+		expect.assertions(4);
+
+		const directory = createFixture(
+			{
+				"src/a.ts": "export function a(): number { return 1; }\n",
+				"tsconfig.json": TSCONFIG,
+			},
+			onTestFinished,
+		);
+
+		const fileA = path.join(directory, "src/a.ts");
+
+		const outcome = invalidate(directory, [fileA], new Set());
+
+		expect(outcome.firstRun).toBe(true);
 		expect(outcome.busted).toBe(false);
 		expect(outcome.invalidated).toStrictEqual([]);
 		expect(builderStateFiles(directory, FULL_BUILD_INFO)).toHaveLength(1);
+	});
+
+	it("keeps the cache once builder state exists", ({ expect, onTestFinished }) => {
+		expect.assertions(3);
+
+		const directory = createFixture(
+			{
+				"src/a.ts": "export function a(): number { return 1; }\n",
+				"tsconfig.json": TSCONFIG,
+			},
+			onTestFinished,
+		);
+
+		const cacheFile = path.join(directory, ".eslintcache");
+		const fileA = path.join(directory, "src/a.ts");
+		invalidate(directory, [fileA], new Set());
+		seedCache(cacheFile, [fileA]);
+
+		const outcome = invalidate(directory, [fileA], new Set());
+
+		expect(outcome.firstRun).toBe(false);
+		expect(outcome.busted).toBe(false);
 		expect(cacheHasEntry(cacheFile, fileA)).toBe(true);
-		expect(cacheHasEntry(cacheFile, fileB)).toBe(true);
 	});
 
 	it("skips when there is no tsconfig", ({ expect, onTestFinished }) => {
@@ -808,6 +857,44 @@ describe("plan mutation", () => {
 		fs.writeFileSync(fileA, "export function a(): string { return 'one'; }\n");
 
 		expect(fs.existsSync(cacheFile)).toBe(false);
+
+		const runPlan = plan(parseArguments([], {}), runContext(directory, { mutate: true }));
+		const typed = allPasses(runPlan).find((pass) => pass.descriptor.label === "typed");
+
+		expect(typed!.shouldRun).toBe(true);
+		expect(cacheHasEntry(cacheFile, fileB)).toBe(false);
+	});
+
+	it("drops the typed cache when only the builder state is lost", ({
+		expect,
+		onTestFinished,
+	}) => {
+		expect.assertions(3);
+
+		const directory = createFixture(
+			{
+				"src/a.ts": "export function a(): number { return 1; }\n",
+				"src/b.ts": "import { a } from './a';\nexport const b = a() + 1;\n",
+				"tsconfig.json": TSCONFIG,
+			},
+			onTestFinished,
+		);
+
+		const cacheFile = path.join(directory, TYPE_AWARE_CACHE);
+		const fileA = path.join(directory, "src/a.ts");
+		const fileB = path.join(directory, "src/b.ts");
+		computeAffectedFiles(runFor(directory), "only");
+		seedCache(cacheFile, [fileA, fileB]);
+
+		// Delete only the `.tsbuildinfo` files: the typed cache next to them
+		// survives, and the builder reports a first run.
+		for (const file of builderStateFiles(directory, TYPE_AWARE_BUILD_INFO)) {
+			fs.rmSync(file);
+		}
+
+		fs.writeFileSync(fileA, "export function a(): string { return 'one'; }\n");
+
+		expect(cacheHasEntry(cacheFile, fileB)).toBe(true);
 
 		const runPlan = plan(parseArguments([], {}), runContext(directory, { mutate: true }));
 		const typed = allPasses(runPlan).find((pass) => pass.descriptor.label === "typed");
