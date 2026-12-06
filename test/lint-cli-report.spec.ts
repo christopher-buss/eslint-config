@@ -208,6 +208,22 @@ describe(summarize, () => {
 		});
 	});
 
+	it("should count the settled unused-directive reports under --quiet, then hide them", ({
+		expect,
+	}) => {
+		expect.assertions(3);
+
+		const outcomes = [
+			replied([result("/p/a.ts", [unused(1, "x"), unused(4, "y")])]),
+			replied([result("/p/a.ts", [message(2, 1, 2, "e"), unused(4, "y")])]),
+		];
+		const summary = summarize(outcomes, { ...NO_ESLINT_ARGS, maxWarnings: 0, quiet: true });
+
+		expect(summary.results[0]!.messages).toStrictEqual([message(2, 1, 2, "e")]);
+		expect(summary.maxWarningsExceeded).toStrictEqual({ foundWarnings: 1, maxWarnings: 0 });
+		expect(summary.code).toBe(1);
+	});
+
 	it("should exit 0 for clean passes", ({ expect }) => {
 		expect.assertions(2);
 
