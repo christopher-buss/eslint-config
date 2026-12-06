@@ -35,8 +35,11 @@ export type OxlintRoute =
 
 /** A rule kept off its oxlint port while that port has a bug. */
 export interface OxlintBugHold {
-	/** Upstream issues that track the bug. */
-	readonly issues: ReadonlyArray<string>;
+	/**
+	 * Upstream issues that track the bug. A hold without one cannot be audited
+	 * or fixed, so at least one is required.
+	 */
+	readonly issues: readonly [string, ...Array<string>];
 	/** What the oxlint port does differently from the ESLint rule. */
 	readonly reason: string;
 	/** Where the rule runs until the bug is fixed. */
@@ -64,11 +67,6 @@ export const oxlintBugHolds: Readonly<Record<string, OxlintBugHold>> = {
 		reason: "The native jest plugin ignores settings.jest.globalPackage, so it does not see tests imported from @rbxts/jest-globals; its valid-title also ignores the [pattern, message] mustMatch form",
 		runsIn: "js-plugin",
 	},
-	"no-loop-func": {
-		issues: [],
-		reason: "Kept on the jsPlugin from before oxlint had a native port; no difference is known",
-		runsIn: "js-plugin",
-	},
 	"ts/no-shadow": {
 		issues: ["https://github.com/oxc-project/oxc/issues/27469"],
 		reason: "Oxlint's native port does not check members of declare namespace / declare module blocks in .d.ts files",
@@ -94,11 +92,6 @@ export const oxlintBugHolds: Readonly<Record<string, OxlintBugHold>> = {
 		reason: "Oxlint's native port of this rule does not use type information, so under settings.vitest.typecheck it reports no string titles at all; the ESLint rule reads the import's type and reports those that name a function or class",
 		runsIn: "eslint",
 	},
-	"vitest/prefer-each": {
-		issues: ["https://github.com/oxc-project/oxc/issues/27471"],
-		reason: "Oxlint's native port ignores where test functions are imported from, so it reports loops over non-vitest helpers and misses aliased imports",
-		runsIn: "eslint",
-	},
 	"vitest/valid-title": {
 		issues: [
 			"https://github.com/oxc-project/oxc/issues/30875",
@@ -116,7 +109,7 @@ export const oxlintBugHolds: Readonly<Record<string, OxlintBugHold>> = {
  * @returns The reason with the issue links appended.
  */
 function bugHoldReason(hold: OxlintBugHold): string {
-	return hold.issues.length === 0 ? hold.reason : `${hold.reason} (${hold.issues.join(", ")})`;
+	return `${hold.reason} (${hold.issues.join(", ")})`;
 }
 
 /**

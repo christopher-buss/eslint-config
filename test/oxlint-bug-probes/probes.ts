@@ -9,46 +9,12 @@ import { testFrameworkProbes } from "./test-frameworks.ts";
 
 const USELESS_UNDEFINED: Linter.RuleEntry = ["error", { checkArguments: false }];
 
-/** Loops both no-loop-func implementations report, and closures they skip. */
-const LOOP_FUNC_FIXTURE = source(
-	"declare const items: Array<number>;",
-	"declare function use(callback: () => unknown): void;",
-	"let outer = 0;",
-	"for (const item of items) {",
-	"\tuse(() => item + outer);",
-	"\touter += 1;",
-	"}",
-	"for (let index = 0; index < 3; index++) {",
-	"\tuse(() => index);",
-	"}",
-	"let counter = 0;",
-	"while (counter < 3) {",
-	"\tuse(function () { return counter; });",
-	"\tcounter++;",
-	"}",
-	"let late = 0;",
-	"for (const item of items) {",
-	"\tuse(() => late + item);",
-	"}",
-	"late = 2;",
-	"export {};",
-);
-
 /**
  * Probes for every bug hold in `oxlintBugHolds`, keyed the same way.
  * `test/oxlint-bug-probes.spec.ts` runs them and checks that the keys match.
  */
 export const bugProbes: Readonly<Record<string, ReadonlyArray<BugProbe>>> = {
 	...testFrameworkProbes,
-	"no-loop-func": [
-		{
-			eslint: { rules: { "no-loop-func": "error" } },
-			files: { "input.ts": LOOP_FUNC_FIXTURE },
-			oxlint: { rules: { "no-loop-func": "error" } },
-			stale: "oxlint 1.96.0 already matches ESLint; remove the hold",
-			title: "the native port reports different loops",
-		},
-	],
 	"ts/no-shadow": [
 		{
 			eslint: { plugins: { ts: tsPlugin }, rules: { "ts/no-shadow": "error" } },

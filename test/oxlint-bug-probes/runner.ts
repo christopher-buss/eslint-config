@@ -10,14 +10,8 @@ import { resolveJsPluginSpecifier } from "../../src/oxlint/utils.ts";
 import type { TypedFlatConfigItem } from "../../src/types.ts";
 import { OXLINT_FIXTURES_TEMP, runOxlintFix, runOxlintLocations } from "../oxlint-run.ts";
 
-/**
- * An executable proof that an oxlint bug a hold works around still exists.
- *
- * The probe runs the same fixture through ESLint and through oxlint, each
- * configured as the preset configures the rule, and the hold stays valid only
- * while the two results differ — the `@ts-expect-error` of routing.
- */
-export interface BugProbe {
+/** One fixture and how each engine lints it. */
+export interface ProbeSetup {
 	/** The ESLint side: the rules under test, their plugins and settings. */
 	eslint: {
 		plugins?: TypedFlatConfigItem["plugins"];
@@ -30,17 +24,22 @@ export interface BugProbe {
 	files: Readonly<Record<string, string>>;
 	/** Compare the autofix output of this file instead of the reports. */
 	fix?: string;
-	/** The upstream issue this probe tracks, when one exists. */
-	issue?: string;
 	/** The `.oxlintrc.json` for the oxlint side. */
 	oxlint: Record<string, unknown> & { rules: Record<string, unknown> };
-	/**
-	 * Set when oxlint already matches ESLint: the hold is stale and waits for a
-	 * change that moves the rule. The probe then asserts the two still agree.
-	 */
-	stale?: string;
 	/** What the probe shows. */
 	title: string;
+}
+
+/**
+ * An executable proof that an oxlint bug a hold works around still exists.
+ *
+ * The probe runs the same fixture through ESLint and through oxlint, each
+ * configured as the preset configures the rule, and the hold stays valid only
+ * while the two results differ — the `@ts-expect-error` of routing.
+ */
+export interface BugProbe extends ProbeSetup {
+	/** The upstream issue this probe tracks, one of its hold's issues. */
+	issue: string;
 }
 
 /** What each engine produced for one probe. */
@@ -96,13 +95,13 @@ export function jsPluginFor(rule: string): {
  *
  * Reports are reduced to `file:line rule` for the rules the probe enables.
  * Columns are left out: for some messages (an empty test title) the engines
- * point at different nodes of the same call. With {@link BugProbe.fix} the
+ * point at different nodes of the same call. With {@link ProbeSetup.fix} the
  * result is the fixed file text instead.
  *
  * @param probe - The probe to run.
  * @returns What each engine produced, sorted.
  */
-export async function runProbe(probe: BugProbe): Promise<ProbeResult> {
+export async function runProbe(probe: ProbeSetup): Promise<ProbeResult> {
 	await fs.mkdir(OXLINT_FIXTURES_TEMP, { recursive: true });
 	const directory = await fs.mkdtemp(path.join(OXLINT_FIXTURES_TEMP, "probe-"));
 
@@ -122,7 +121,7 @@ export async function runProbe(probe: BugProbe): Promise<ProbeResult> {
  * @param probe - The probe to write.
  * @param directory - The scratch directory.
  */
-async function writeProbe(probe: BugProbe, directory: string): Promise<void> {
+async function writeProbe(probe: ProbeSetup, directory: string): Promise<void> {
 	const files: Record<string, string> = {
 		...probe.files,
 		".oxlintrc.json": JSON.stringify({ categories: { correctness: "off" }, ...probe.oxlint }),
@@ -152,7 +151,7 @@ function bareRuleName(rule: string): string {
 	return rule.slice(rule.indexOf("/") + 1);
 }
 
-async function runOxlintSide(probe: BugProbe, directory: string): Promise<Array<string>> {
+async function runOxlintSide(probe: ProbeSetup, directory: string): Promise<Array<string>> {
 	if (probe.fix !== undefined) {
 		runOxlintFix(directory, probe.fix);
 		return [await fs.readFile(path.join(directory, probe.fix), "utf8")];
@@ -167,7 +166,7 @@ async function runOxlintSide(probe: BugProbe, directory: string): Promise<Array<
 		.sort();
 }
 
-function createEslint(probe: BugProbe, directory: string): ESLint {
+function createEslint(probe: ProbeSetup, directory: string): ESLint {
 	const { plugins = {}, rules, settings = {}, typed = false } = probe.eslint;
 	return new ESLint({
 		cwd: directory,
@@ -188,7 +187,7 @@ function createEslint(probe: BugProbe, directory: string): ESLint {
 	});
 }
 
-async function runEslintSide(probe: BugProbe, directory: string): Promise<Array<string>> {
+async function runEslintSide(probe: ProbeSetup, directory: string): Promise<Array<string>> {
 	const eslint = createEslint(probe, directory);
 	const { rules } = probe.eslint;
 

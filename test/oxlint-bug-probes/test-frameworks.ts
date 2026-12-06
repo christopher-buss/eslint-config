@@ -47,31 +47,6 @@ const TYPED_TITLES = source(
 	"});",
 );
 
-const PREFER_EACH_FILES = {
-	"aliased.test.ts": source(
-		'import { describe, it as check } from "vitest";',
-		"",
-		'describe("probe", () => {',
-		'\tfor (const item of ["a", "b"]) {',
-		"\t\tcheck(String(item), () => {});",
-		"\t}",
-		"});",
-	),
-	"helpers.ts": source(
-		"export function describe(_name: string, fn: () => void): void { fn(); }",
-		"export function test(_name: string, fn: () => void): void { fn(); }",
-	),
-	"other-source.test.ts": source(
-		'import { describe, test } from "./helpers.ts";',
-		"",
-		'describe("probe", () => {',
-		'\tfor (const item of ["a", "b"]) {',
-		"\t\ttest(String(item), () => {});",
-		"\t}",
-		"});",
-	),
-};
-
 /** Probes for the Jest and Vitest holds. */
 export const testFrameworkProbes: Readonly<Record<string, ReadonlyArray<BugProbe>>> = {
 	"jest/*": [
@@ -124,16 +99,6 @@ export const testFrameworkProbes: Readonly<Record<string, ReadonlyArray<BugProbe
 				settings: { vitest: { typecheck: true } },
 			},
 			title: "the native port reports no string title under typecheck",
-		},
-	],
-	"vitest/prefer-each": [
-		{
-			eslint: { plugins: { vitest: vitestPlugin }, rules: { "vitest/prefer-each": "error" } },
-			files: PREFER_EACH_FILES,
-			issue: "https://github.com/oxc-project/oxc/issues/27471",
-			oxlint: { plugins: ["vitest"], rules: { "vitest/prefer-each": "error" } },
-			stale: "oxlint 1.96.0 already matches ESLint (fixed by oxc#29329); remove the hold",
-			title: "the native port ignores where test functions are imported from",
 		},
 	],
 	"vitest/valid-title": [

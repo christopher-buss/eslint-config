@@ -541,7 +541,7 @@ describe("oxlint options-level rules", () => {
 	});
 
 	// The native fallback is for unmapped rules only. 52 rules mapped
-	// "js-plugin" (the jest family, react-x, id-length, no-loop-func) also exist
+	// "js-plugin" (the jest family, react-x, id-length) also exist
 	// natively; an oxlint upgrade landing more must be a deliberate migration,
 	// not a silent flip.
 	it("should keep deliberate js-plugin mappings off the native rule", ({ expect }) => {

@@ -43,22 +43,30 @@ function oxlintVersion(): string {
  * @returns The message that tells the maintainer what to do.
  */
 function fixedMessage({ probe, rule }: ProbeCase): string {
-	const see = probe.issue === undefined ? "" : ` (see ${probe.issue})`;
-	return `oxlint ${oxlintVersion()} now matches ESLint for ${rule}: ${probe.title}; remove the hold${see}`;
+	return `oxlint ${oxlintVersion()} now matches ESLint for ${rule}: ${probe.title}; remove the hold and run the rule in oxlint (see ${probe.issue})`;
 }
 
+/** An issue on an upstream GitHub tracker, never this repository's own. */
+const UPSTREAM_ISSUE =
+	/^https:\/\/github\.com\/(?!christopher-buss\/eslint-config\/)[\w.-]+\/[\w.-]+\/issues\/\d+$/;
+
 /**
- * Bug holds with no issue link although a probe still shows a difference.
+ * Bug holds without an upstream issue: no issues at all, or a link that is not
+ * an upstream issue. Such a hold cannot be audited and will never be fixed.
  *
- * @returns The held rules.
+ * @returns `rule: problem` pairs.
  */
 function unlinkedHolds(): Array<string> {
-	return Object.entries(oxlintBugHolds)
-		.filter(([rule, hold]) => {
-			const probes = bugProbes[rule] ?? [];
-			return hold.issues.length === 0 && probes.some((probe) => probe.stale === undefined);
-		})
-		.map(([rule]) => rule);
+	return Object.entries(oxlintBugHolds).flatMap(([rule, hold]) => {
+		const issues: ReadonlyArray<string> = hold.issues;
+		if (issues.length === 0) {
+			return [`${rule}: no issue`];
+		}
+
+		return issues
+			.filter((issue) => !UPSTREAM_ISSUE.test(issue))
+			.map((issue) => `${rule}: ${issue}`);
+	});
 }
 
 /**
@@ -68,13 +76,8 @@ function unlinkedHolds(): Array<string> {
  */
 function strayProbeIssues(): Array<string> {
 	return probeCases
-		.filter(({ probe, rule }) => {
-			return (
-				probe.issue !== undefined &&
-				oxlintBugHolds[rule]?.issues.includes(probe.issue) !== true
-			);
-		})
-		.map(({ probe, rule }) => `${rule}: ${String(probe.issue)}`);
+		.filter(({ probe, rule }) => oxlintBugHolds[rule]?.issues.includes(probe.issue) !== true)
+		.map(({ probe, rule }) => `${rule}: ${probe.issue}`);
 }
 
 /**
@@ -102,7 +105,7 @@ describe("oxlint bug holds", () => {
 		expect(Object.keys(bugProbes).sort()).toStrictEqual(Object.keys(oxlintBugHolds).sort());
 	});
 
-	it("should link every bug hold with a known difference to an issue", ({ expect }) => {
+	it("should link every bug hold to at least one upstream issue", ({ expect }) => {
 		expect.assertions(1);
 
 		expect(unlinkedHolds()).toStrictEqual([]);
@@ -149,7 +152,7 @@ describe("oxlint bug probes", () => {
 		timeout,
 	);
 
-	it.for(probeCases.filter(({ probe }) => probe.stale === undefined))(
+	it.for(probeCases)(
 		"should still show the bug behind the $rule hold: $probe.title",
 		{ timeout },
 		async (probeCase, { expect }) => {
@@ -159,18 +162,6 @@ describe("oxlint bug probes", () => {
 
 			expect([...eslint, ...oxlint], "the probe produced nothing").not.toStrictEqual([]);
 			expect(oxlint, fixedMessage(probeCase)).not.toStrictEqual(eslint);
-		},
-	);
-
-	it.for(probeCases.filter(({ probe }) => probe.stale !== undefined))(
-		"should still match ESLint for the stale $rule hold ($probe.stale)",
-		{ timeout },
-		async ({ probe }, { expect }) => {
-			expect.assertions(1);
-
-			const { eslint, oxlint } = await runProbe(probe);
-
-			expect(oxlint).toStrictEqual(eslint);
 		},
 	);
 });
