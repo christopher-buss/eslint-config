@@ -157,7 +157,8 @@ export function composeEslintCommand(
 	}
 
 	if (eslintArgs.quiet) {
-		request.quiet = true;
+		// With `--max-warnings`, the warning rules run so their warnings count.
+		request.quiet = { errorRulesOnly: eslintArgs.maxWarnings === -1 };
 	}
 
 	if (Object.keys(eslintArgs.rules).length > 0) {

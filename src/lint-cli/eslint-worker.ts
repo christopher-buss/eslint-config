@@ -110,17 +110,34 @@ function errorMessage(err: unknown, install: EslintInstall | undefined): string 
 }
 
 /**
- * The ESLint options as a `data:` URL module that adds the `--quiet` rule
- * filter. A function cannot be cloned into ESLint's worker threads, but a
- * module URL can: each thread imports it again.
+ * The ESLint options as a `data:` URL module that adds the `--quiet` function
+ * options ESLint's CLI sets: a fix predicate that applies only the fixes of
+ * errors, and a rule filter that runs only the error rules. A function cannot
+ * be cloned into ESLint's worker threads, but a module URL can: each thread
+ * imports it again.
  *
  * @param options - The plain ESLint options.
- * @returns The module's URL.
+ * @param errorRulesOnly - Whether to add the rule filter.
+ * @returns The module's URL, or `undefined` when no function option applies.
  */
-function quietOptionsModule(options: Record<string, unknown>): URL {
-	const source =
-		`export default { ...${JSON.stringify(options)}, ` +
-		"ruleFilter: ({ severity }) => severity === 2 };";
+function quietOptionsModule(
+	options: Record<string, unknown>,
+	errorRulesOnly: boolean,
+): undefined | URL {
+	const functions: Array<string> = [];
+	if (options["fix"] === true) {
+		functions.push("fix: ({ severity }) => severity === 2");
+	}
+
+	if (errorRulesOnly) {
+		functions.push("ruleFilter: ({ severity }) => severity === 2");
+	}
+
+	if (functions.length === 0) {
+		return undefined;
+	}
+
+	const source = `export default { ...${JSON.stringify(options)}, ${functions.join(", ")} };`;
 	return new URL(`data:text/javascript,${encodeURIComponent(source)}`);
 }
 
@@ -143,11 +160,15 @@ async function lint(
 
 	const { ESLint: Eslint } = eslintModule;
 	const options = { ...request.options, cwd: request.cwd };
-	// Only `--quiet` needs a function option, so only it pays for the module.
+	// Only `--quiet` needs function options, so only it pays for the module.
+	const optionsModule =
+		request.quiet === undefined
+			? undefined
+			: quietOptionsModule(options, request.quiet.errorRulesOnly);
 	const eslint =
-		request.quiet === true
-			? await Eslint.fromOptionsModule(quietOptionsModule(options))
-			: new Eslint(options);
+		optionsModule === undefined
+			? new Eslint(options)
+			: await Eslint.fromOptionsModule(optionsModule);
 	const results = await eslint.lintFiles(request.targets);
 	if (request.options.fix) {
 		await Eslint.outputFixes(results);

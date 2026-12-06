@@ -142,8 +142,8 @@ describe(summarize, () => {
 		expect(summarize(outcomes, NO_ESLINT_ARGS).code).toBe(0);
 	});
 
-	it("should drop warnings under --quiet before counting and formatting", ({ expect }) => {
-		expect.assertions(3);
+	it("should hide warnings under --quiet but count them toward --max-warnings", ({ expect }) => {
+		expect.assertions(4);
 
 		const summary = summarize(
 			[replied([result("/p/a.ts", [message(1, 1, 1, "w"), message(2, 1, 2, "e")])])],
@@ -152,7 +152,8 @@ describe(summarize, () => {
 
 		expect(summary.results[0]!.messages).toStrictEqual([message(2, 1, 2, "e")]);
 		expect(summary.results[0]!.warningCount).toBe(0);
-		expect(summary.maxWarningsExceeded).toBeUndefined();
+		expect(summary.maxWarningsExceeded).toStrictEqual({ foundWarnings: 1, maxWarnings: 0 });
+		expect(summary.code).toBe(1);
 	});
 
 	it("should drop the files with no errors under --quiet", ({ expect }) => {

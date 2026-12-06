@@ -80,9 +80,11 @@ export function summarize(
 	}
 
 	const combined = combineResults(lists);
+	// As ESLint's CLI: `--quiet` hides warnings from the report, but
+	// `--max-warnings` still counts them.
 	const results = args.quiet ? errorResults(combined) : combined;
 	const errorCount = results.reduce((sum, result) => sum + result.errorCount, 0);
-	const warningCount = results.reduce((sum, result) => sum + result.warningCount, 0);
+	const warningCount = combined.reduce((sum, result) => sum + result.warningCount, 0);
 	const maxWarningsExceeded =
 		args.maxWarnings >= 0 && warningCount > args.maxWarnings
 			? { foundWarnings: warningCount, maxWarnings: args.maxWarnings }

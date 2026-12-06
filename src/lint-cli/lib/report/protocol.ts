@@ -41,10 +41,11 @@ export interface EslintRequest {
 	/** The ESLint options. */
 	options: EslintWorkerOptions;
 	/**
-	 * `--quiet`: run only the rules set to `error`, as ESLint's CLI does, so a
-	 * warning's fix is never applied.
+	 * `--quiet`, as ESLint's CLI handles it: a fixing child applies only the
+	 * fixes of errors, and without `--max-warnings` (`errorRulesOnly`) only the
+	 * rules set to `error` run.
 	 */
-	quiet?: true;
+	quiet?: { errorRulesOnly: boolean };
 	/** The files, directories and globs to lint. */
 	targets: Array<string>;
 }
