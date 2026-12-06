@@ -27,6 +27,7 @@ interface EslintLike {
 /** The subset of the `ESLint` class this worker uses. */
 interface EslintClass {
 	new (options: Record<string, unknown>): EslintLike;
+	fromOptionsModule: (optionsUrl: URL) => Promise<EslintLike>;
 	outputFixes: (results: Array<ESLint.LintResult>) => Promise<void>;
 }
 
@@ -109,6 +110,21 @@ function errorMessage(err: unknown, install: EslintInstall | undefined): string 
 }
 
 /**
+ * The ESLint options as a `data:` URL module that adds the `--quiet` rule
+ * filter. A function cannot be cloned into ESLint's worker threads, but a
+ * module URL can: each thread imports it again.
+ *
+ * @param options - The plain ESLint options.
+ * @returns The module's URL.
+ */
+function quietOptionsModule(options: Record<string, unknown>): URL {
+	const source =
+		`export default { ...${JSON.stringify(options)}, ` +
+		"ruleFilter: ({ severity }) => severity === 2 };";
+	return new URL(`data:text/javascript,${encodeURIComponent(source)}`);
+}
+
+/**
  * Lint what the runner asked for.
  *
  * @param request - The runner's request.
@@ -126,7 +142,12 @@ async function lint(
 	}
 
 	const { ESLint: Eslint } = eslintModule;
-	const eslint = new Eslint({ ...request.options, cwd: request.cwd });
+	const options = { ...request.options, cwd: request.cwd };
+	// Only `--quiet` needs a function option, so only it pays for the module.
+	const eslint =
+		request.quiet === true
+			? await Eslint.fromOptionsModule(quietOptionsModule(options))
+			: new Eslint(options);
 	const results = await eslint.lintFiles(request.targets);
 	if (request.options.fix) {
 		await Eslint.outputFixes(results);
