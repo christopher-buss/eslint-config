@@ -28,13 +28,14 @@ if (leaked.length > 0) {
 
 console.log("[check-dist] dist/index.d.mts is free of oxlint references.");
 
-// The lint runner launches every engine child through this file and has no
-// fallback without it, so a build that drops the entry ships a runner that
-// cannot lint at all.
-const bootstrapPath = path.join(rootDirectory, "dist", "lint-bootstrap.mjs");
-if (!existsSync(bootstrapPath)) {
-	console.error("[check-dist] dist/lint-bootstrap.mjs is missing; isentinel-lint needs it.");
-	process.exit(1);
-}
+// The lint runner launches every oxlint and oxfmt child through the bootstrap,
+// and every ESLint child as the worker, and has no fallback without either, so
+// a build that drops one ships a runner that cannot lint at all.
+for (const entry of ["lint-bootstrap.mjs", "lint-eslint-worker.mjs"]) {
+	if (!existsSync(path.join(rootDirectory, "dist", entry))) {
+		console.error(`[check-dist] dist/${entry} is missing; isentinel-lint needs it.`);
+		process.exit(1);
+	}
 
-console.log("[check-dist] dist/lint-bootstrap.mjs is present.");
+	console.log(`[check-dist] dist/${entry} is present.`);
+}

@@ -2,6 +2,7 @@ import process from "node:process";
 import yargs from "yargs";
 
 import { isInAgentSession } from "../../../utils.ts";
+import { parseEslintArgs } from "./eslint-args.ts";
 import { parseBoundedInteger } from "./parse.ts";
 import { splitArgs } from "./split-args.ts";
 import type { LintCliOptions } from "./types.ts";
@@ -13,14 +14,6 @@ interface ExtractResult {
 	rest: Array<string>;
 	value: string | undefined;
 }
-
-/**
- * The ESLint flags that make it lint source text read from its own stdin. The
- * engine's stdin carries its argument list (see `bootstrap.ts`), so these can
- * never work through the runner and are refused rather than silently linting
- * empty input.
- */
-const STDIN_SOURCE_FLAGS = ["--stdin", "--stdin-filename"];
 
 /**
  * Parse and validate an `isentinel-lint` argv slice (without the node/bin
@@ -132,14 +125,6 @@ export function parseArguments(
 		}
 	}
 
-	const stdinFlag = eslintArgs.find(isStdinSourceFlag);
-	if (stdinFlag !== undefined) {
-		throw new CliError(
-			`Cannot forward ${stdinFlag} to ESLint: isentinel-lint lints files, not source ` +
-				"text on stdin. Run ESLint directly to lint stdin.",
-		);
-	}
-
 	const paths = parsed._.map(String).filter((value) => value.length > 0);
 	if (filesFrom !== undefined && paths.length > 0) {
 		throw new CliError(
@@ -152,7 +137,7 @@ export function parseArguments(
 		cache: parsed.cache,
 		concurrency: parseConcurrency(parsed.concurrency),
 		eslint: eslintOnly,
-		eslintArgs,
+		eslintArgs: parseEslintArgs(eslintArgs, fix),
 		filesFrom,
 		fix,
 		oxfmt: parsed.oxfmt,
@@ -211,10 +196,6 @@ function extractValueOption(argv: Array<string>, name: string): ExtractResult {
 	}
 
 	return { occurrences, rest, value };
-}
-
-function isStdinSourceFlag(token: string): boolean {
-	return STDIN_SOURCE_FLAGS.some((flag) => token === flag || token.startsWith(`${flag}=`));
 }
 
 function parseConcurrency(value: string | undefined): "off" | number | undefined {

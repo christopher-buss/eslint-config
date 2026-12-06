@@ -6,7 +6,7 @@ import { applyHashBust, CONFIG_DRIFT, PACKAGE_RESOLUTION } from "../cache/bust.t
 import { computeConfigHash } from "../cache/config-hash.ts";
 import { maxMtimeMs, normalizePath, sweepStaleCaches } from "../cache/entries.ts";
 import { computePackageJsonHash } from "../cache/package-hash.ts";
-import type { ChildCommand, LintCliOptions } from "../cli/types.ts";
+import type { EslintCommand, LintCliOptions } from "../cli/types.ts";
 import type { RunContext } from "../context.ts";
 import { resolveAgentsFormatter } from "../exec/resolve.ts";
 import {
@@ -119,7 +119,7 @@ export interface StagedPlan {
 	 * Returns `undefined` when nothing was reported, which is the common case
 	 * and the whole point — no fix child spawns at all.
 	 */
-	resolveFixChild: ((passes: Array<PassPlan>) => ChildCommand | undefined) | undefined;
+	resolveFixChild: ((passes: Array<PassPlan>) => EslintCommand | undefined) | undefined;
 }
 
 /** What the caller of {@link plan} adds beyond the CLI options. */
