@@ -365,10 +365,12 @@ Other behaviours:
 > `eslint-disable` directives, as the full config does. Each pass reports the
 > directives it did not use, so a directive for a rule of the _other_ pass looks
 > unused to it. The runner merges the two reports: a directive (or one rule of
-> it) is unused only when every pass that linted the file reports it unused.
-> When the type-aware pass auto-skips, its cached result votes in its place. A
-> file only the fast pass lints (JSON, YAML, Markdown and so on) keeps the fast
-> pass's report. `--max-warnings` and the exit code count the merged reports.
+> it) is unused only when every pass that linted the file reports it unused. A
+> pass that auto-skips votes with the results its cache holds, the same ones it
+> replays, so the merged report is the one two passes that ran would give. A
+> file it would lint but has no cached result for keeps no report. A file only
+> the fast pass lints (JSON, YAML, Markdown and so on) keeps the fast pass's
+> report. `--max-warnings` and the exit code count the merged reports.
 > `--type-aware=off` and `--type-aware=only` run one split pass alone, so they
 > do not report unused directives.
 >
