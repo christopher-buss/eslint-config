@@ -2887,11 +2887,11 @@ describe("explicit --type-aware selection in CI", () => {
 });
 
 describe("bust-before-size ordering", () => {
-	it("clears every cache up front so an earlier pass is not under-provisioned", ({
+	it("sweeps a stale cache before sizing its pass so the pass is not under-provisioned", ({
 		expect,
 		onTestFinished,
 	}) => {
-		expect.assertions(1);
+		expect.assertions(2);
 
 		const directory = temporaryDirectory(onTestFinished);
 		const sources = ["a.ts", "b.ts", "c.ts"].map((name) => path.join(directory, name));
@@ -2902,30 +2902,27 @@ describe("bust-before-size ordering", () => {
 		const configFile = path.join(directory, "eslint.config.ts");
 		fs.writeFileSync(configFile, "export default []");
 
-		const fastCache = path.join(directory, CACHE_FILE_FAST);
-		const typedCache = path.join(directory, CACHE_FILE_TYPE_AWARE);
+		// The real cache the fast pass reads: keyed, in the state directory.
+		// Every source has an up-to-date entry, so read as-is it reports only
+		// the uncached config file as dirty.
+		const environment = { FAST_FILES_PER_WORKER: "1", LINT_MAX_WORKERS: "8" };
+		const fastCache = path.join(directory, keyedCacheFile(CACHE_FILE_FAST, environment));
 		seedFileCache(fastCache, sources);
-		seedFileCache(typedCache, sources);
 
-		// Order mtimes: typed cache oldest, config in the middle (the bust
-		// reference), fast cache newest. So the fast cache is fresh and only
-		// the typed cache is stale — yet the fix must clear BOTH before
-		// sizing so the fast pass is provisioned for all the re-linted files.
+		// The config edit is newer than the cache, so the cache is stale and
+		// every file re-lints.
 		const now = Date.now() / 1000;
-		fs.utimesSync(typedCache, now - 120, now - 120);
+		fs.utimesSync(fastCache, now - 120, now - 120);
 		fs.utimesSync(configFile, now - 60, now - 60);
-		fs.utimesSync(fastCache, now, now);
 
-		const { commands } = composeInDirectory([], directory, {
-			environment: { FAST_FILES_PER_WORKER: "1", LINT_MAX_WORKERS: "8" },
-			mutate: true,
-		});
+		const { commands } = composeInDirectory([], directory, { environment, mutate: true });
 
-		// Every lintable file (three sources plus eslint.config.ts) is dirty
-		// after the up-front clear => four fast workers at one file per
-		// worker. Without the fix the fast pass reads its fresh cache, sees
-		// only the uncached config file (one dirty) and sizes to "off".
+		// The sweep runs before any pass is sized, so the fast pass counts all
+		// four lintable files dirty => four workers at one file per worker. A
+		// pass sized from the stale cache before the sweep sees one dirty file
+		// and sizes to "off".
 		expect(concurrencyArgument(commands, "fast")).toBe("4");
+		expect(fs.existsSync(fastCache)).toBe(false);
 	});
 });
 
