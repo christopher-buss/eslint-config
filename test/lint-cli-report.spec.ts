@@ -33,8 +33,10 @@ function replied(results: Array<ESLint.LintResult>): EslintOutcome {
 	return { kind: "results", results, rulesMeta: {} };
 }
 
-describe("combineResults", () => {
-	it("merges one file's results from two passes into one, by line then column", ({ expect }) => {
+describe(combineResults, () => {
+	it("should merge one file's results from two passes into one, by line then column", ({
+		expect,
+	}) => {
 		expect.assertions(1);
 
 		const fast = [
@@ -56,7 +58,7 @@ describe("combineResults", () => {
 		]);
 	});
 
-	it("sorts the files by path, whichever pass finished first", ({ expect }) => {
+	it("should sort the files by path, whichever pass finished first", ({ expect }) => {
 		expect.assertions(1);
 
 		const fast = [result("/p/c.ts", []), result("/p/a.ts", [])];
@@ -69,7 +71,7 @@ describe("combineResults", () => {
 		]);
 	});
 
-	it("sums every count and keeps suppressed messages from both passes", ({ expect }) => {
+	it("should sum every count and keeps suppressed messages from both passes", ({ expect }) => {
 		expect.assertions(1);
 
 		const first: ESLint.LintResult = {
@@ -99,8 +101,8 @@ describe("combineResults", () => {
 	});
 });
 
-describe("summarize", () => {
-	it("exits 0 for clean passes", ({ expect }) => {
+describe(summarize, () => {
+	it("should exit 0 for clean passes", ({ expect }) => {
 		expect.assertions(2);
 
 		const summary = summarize([replied([result("/p/a.ts", [])])], NO_ESLINT_ARGS);
@@ -109,7 +111,7 @@ describe("summarize", () => {
 		expect(summary.results).toHaveLength(1);
 	});
 
-	it("exits 1 when any pass reports an error", ({ expect }) => {
+	it("should exit 1 when any pass reports an error", ({ expect }) => {
 		expect.assertions(1);
 
 		const summary = summarize(
@@ -123,7 +125,7 @@ describe("summarize", () => {
 		expect(summary.code).toBe(1);
 	});
 
-	it("counts --max-warnings over the warnings of every pass together", ({ expect }) => {
+	it("should count --max-warnings over the warnings of every pass together", ({ expect }) => {
 		expect.assertions(4);
 
 		const outcomes = [
@@ -140,7 +142,7 @@ describe("summarize", () => {
 		expect(summarize(outcomes, NO_ESLINT_ARGS).code).toBe(0);
 	});
 
-	it("drops warnings under --quiet before counting and formatting", ({ expect }) => {
+	it("should drop warnings under --quiet before counting and formatting", ({ expect }) => {
 		expect.assertions(3);
 
 		const summary = summarize(
@@ -153,7 +155,7 @@ describe("summarize", () => {
 		expect(summary.maxWarningsExceeded).toBeUndefined();
 	});
 
-	it("drops the files with no errors under --quiet", ({ expect }) => {
+	it("should drop the files with no errors under --quiet", ({ expect }) => {
 		expect.assertions(1);
 
 		const summary = summarize(
@@ -164,7 +166,7 @@ describe("summarize", () => {
 		expect(summary.results).toStrictEqual([]);
 	});
 
-	it("exits 2 with the message when a pass failed fatally", ({ expect }) => {
+	it("should exit 2 with the message when a pass failed fatally", ({ expect }) => {
 		expect.assertions(2);
 
 		const summary = summarize(
@@ -181,7 +183,7 @@ describe("summarize", () => {
 		]);
 	});
 
-	it("exits 2 when a pass died without a reply", ({ expect }) => {
+	it("should exit 2 when a pass died without a reply", ({ expect }) => {
 		expect.assertions(2);
 
 		const summary = summarize(
@@ -193,7 +195,7 @@ describe("summarize", () => {
 		expect(summary.failures).toStrictEqual([]);
 	});
 
-	it("merges the rule metadata of every pass", ({ expect }) => {
+	it("should merge the rule metadata of every pass", ({ expect }) => {
 		expect.assertions(1);
 
 		const summary = summarize(

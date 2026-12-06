@@ -13,7 +13,7 @@ function eslintArgs(value: string, extra: Array<string> = []): ReturnType<typeof
 }
 
 describe("--eslint-args", () => {
-	it("defaults to no ESLint arguments", ({ expect }) => {
+	it("should default to no ESLint arguments", ({ expect }) => {
 		expect.assertions(1);
 
 		expect(parse([])).toStrictEqual(NO_ESLINT_ARGS);
@@ -35,13 +35,13 @@ describe("--eslint-args", () => {
 		["--cache-strategy content", { cacheStrategy: "content" }],
 		["--cache-strategy=metadata", { cacheStrategy: "metadata" }],
 		["--no-inline-config", { inlineConfig: false }],
-	] as const)("parses %s", ([value, expected], { expect }) => {
+	] as const)("should parse %s", ([value, expected], { expect }) => {
 		expect.assertions(1);
 
 		expect(eslintArgs(value)).toStrictEqual({ ...NO_ESLINT_ARGS, ...expected });
 	});
 
-	it("merges repeated --rule objects in order", ({ expect }) => {
+	it("should merge repeated --rule objects in order", ({ expect }) => {
 		expect.assertions(1);
 
 		const first = JSON.stringify({ "eqeqeq": "warn", "no-console": "error" });
@@ -51,7 +51,7 @@ describe("--eslint-args", () => {
 		expect(parsed.rules).toStrictEqual({ "eqeqeq": "off", "no-console": "error" });
 	});
 
-	it("collects repeated comma-separated --fix-type lists under --fix", ({ expect }) => {
+	it("should collect repeated comma-separated --fix-type lists under --fix", ({ expect }) => {
 		expect.assertions(1);
 
 		const parsed = eslintArgs("--fix-type problem,layout --fix-type=suggestion", ["--fix"]);
@@ -59,7 +59,7 @@ describe("--eslint-args", () => {
 		expect(parsed.fixTypes).toStrictEqual(["problem", "layout", "suggestion"]);
 	});
 
-	it("takes -- passthrough through the same parser", ({ expect }) => {
+	it("should take -- passthrough through the same parser", ({ expect }) => {
 		expect.assertions(1);
 
 		expect(parse(["--eslint", "--", "--max-warnings", "0", "--quiet"])).toStrictEqual({
@@ -69,13 +69,13 @@ describe("--eslint-args", () => {
 		});
 	});
 
-	it("refuses --fix-type without --fix", ({ expect }) => {
+	it("should refuse --fix-type without --fix", ({ expect }) => {
 		expect.assertions(1);
 
 		expect(() => eslintArgs("--fix-type problem")).toThrow(/--fix-type needs --fix/);
 	});
 
-	it("points a --concurrency at the runner's own flag", ({ expect }) => {
+	it("should point a --concurrency at the runner's own flag", ({ expect }) => {
 		expect.assertions(2);
 
 		expect(() => eslintArgs("--concurrency 4")).toThrow(/isentinel-lint --concurrency/);
@@ -90,14 +90,17 @@ describe("--eslint-args", () => {
 		["--config other.js", "--config"],
 		["src", "src"],
 		["-f=json", "-f=json"],
-	] as const)("refuses %s, naming it and the supported set", ([value, argument], { expect }) => {
-		expect.assertions(2);
+	] as const)(
+		"should refuse %s, naming it and the supported set",
+		([value, argument], { expect }) => {
+			expect.assertions(2);
 
-		expect(() => eslintArgs(value)).toThrow(CliError);
-		expect(() => eslintArgs(value)).toThrow(
-			new RegExp(`"${argument}".*--max-warnings.*--no-inline-config`, "s"),
-		);
-	});
+			expect(() => eslintArgs(value)).toThrow(CliError);
+			expect(() => eslintArgs(value)).toThrow(
+				new RegExp(`"${argument}".*--max-warnings.*--no-inline-config`, "s"),
+			);
+		},
+	);
 
 	it.for([
 		["--max-warnings", /--max-warnings needs a value/],
@@ -107,21 +110,21 @@ describe("--eslint-args", () => {
 		["--fix-type nope", /--fix-type/],
 		["--rule no-console:error", /--rule.*JSON object/],
 		["--rule []", /--rule.*JSON object/],
-	] as const)("refuses the invalid value in %s", ([value, message], { expect }) => {
+	] as const)("should refuse the invalid value in %s", ([value, message], { expect }) => {
 		expect.assertions(1);
 
 		expect(() => eslintArgs(value, ["--fix"])).toThrow(message);
 	});
 });
 
-describe("renderEslintArgs", () => {
-	it("renders nothing for no ESLint arguments", ({ expect }) => {
+describe(renderEslintArgs, () => {
+	it("should render nothing for no ESLint arguments", ({ expect }) => {
 		expect.assertions(1);
 
 		expect(renderEslintArgs(NO_ESLINT_ARGS)).toStrictEqual([]);
 	});
 
-	it("renders every typed argument back as an ESLint CLI flag", ({ expect }) => {
+	it("should render every typed argument back as an ESLint CLI flag", ({ expect }) => {
 		expect.assertions(1);
 
 		expect(
