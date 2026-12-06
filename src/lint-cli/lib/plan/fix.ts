@@ -13,6 +13,7 @@ import type { HeapBudget } from "./heap.ts";
 import { capWorkersForHeap, planPassHeap } from "./heap.ts";
 import { FULL_PASS } from "./passes.ts";
 import type { PassPlan } from "./sizing.ts";
+import { openPassCache, passTargets } from "./sizing.ts";
 
 /** Everything composing a run's fix child needs beyond its passes. */
 export interface FixInputs {
@@ -56,9 +57,8 @@ export function collectFixTargets(
 	const targets = new Set<string>();
 
 	for (const pass of passes) {
-		const cache = openCache(path.resolve(run.cwd, pass.cacheFile), run.ci);
-		const candidates = pass.descriptor.typeAwareOnly ? files.typeAware : files.lintable;
-		const reported = cache?.filesWithMessages(candidates) ?? [];
+		const reported =
+			openPassCache(pass, run)?.filesWithMessages(passTargets(pass.descriptor, files)) ?? [];
 		for (const file of reported) {
 			targets.add(file);
 		}

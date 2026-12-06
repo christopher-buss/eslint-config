@@ -4,7 +4,7 @@ import fs from "node:fs";
 import path from "node:path";
 
 import { cacheFileFor } from "../cache/constants.ts";
-import type { DirtyCache } from "../cache/entries.ts";
+import type { CachedVerdict, DirtyCache } from "../cache/entries.ts";
 import { isCacheStale, normalizePath, openCache } from "../cache/entries.ts";
 import { applyTypeAwareInvalidation } from "../cache/invalidation.ts";
 import type { LintCliOptions } from "../cli/types.ts";
@@ -55,6 +55,12 @@ export interface PassPlan {
 	shouldRun: boolean;
 	/** The stderr notice to emit when skipped, else undefined. */
 	skipReason: string | undefined;
+	/**
+	 * What a skipped pass's cache holds on every file it would lint, before the
+	 * ignore filter: its vote on the run's unused-directive reports (see
+	 * `CachedVerdict`). `undefined` for a pass that runs.
+	 */
+	verdict: CachedVerdict | undefined;
 }
 
 /**
@@ -86,6 +92,12 @@ export interface SizingInputs {
 	newestBustMtime: number | undefined;
 	/** The parsed CLI options. */
 	options: LintCliOptions;
+	/**
+	 * The lint-target lists before the ignore filter. The filter reads the
+	 * root config alone, so it drops a file ESLint lints under a nested
+	 * config; a skipped pass still votes on such a file (see `verdict`).
+	 */
+	unfilteredFiles: RepositoryFiles;
 }
 
 /** Everything one pass is sized against. */
@@ -100,6 +112,18 @@ interface DirtyCount {
 	cache: DirtyCache | undefined;
 	/** The number of dirty files. */
 	count: number;
+}
+
+/**
+ * The files a pass lints: the TS/JS family for the type-aware pass, every
+ * lintable file otherwise.
+ *
+ * @param descriptor - The pass whose targets to return.
+ * @param files - The lint-target lists.
+ * @returns Absolute paths of its targets.
+ */
+export function passTargets(descriptor: PassDescriptor, files: RepositoryFiles): Array<string> {
+	return descriptor.typeAwareOnly ? files.typeAware : files.lintable;
 }
 
 /**
@@ -131,6 +155,17 @@ export function sizePasses(
 }
 
 /**
+ * Open a planned pass's own cache, to read the verdict it stands by.
+ *
+ * @param pass - The planned pass, run or auto-skipped.
+ * @param run - The run context.
+ * @returns The loaded cache, or `undefined` when the pass has none.
+ */
+export function openPassCache(pass: PassPlan, run: RunContext): DirtyCache | undefined {
+	return openCache(path.resolve(run.cwd, pass.cacheFile), run.ci);
+}
+
+/**
  * Whether a pass may auto-skip and replay its cache. The type-aware pass may,
  * in the default mode and under `--type-aware only` alike. The fast pass may
  * only in the default mode: with `--type-aware off` it is the run's only pass.
@@ -142,18 +177,6 @@ export function sizePasses(
  */
 function mayAutoSkip(descriptor: PassDescriptor, multiPass: boolean): boolean {
 	return descriptor === TYPED_PASS || (multiPass && descriptor === FAST_PASS);
-}
-
-/**
- * The files a pass lints: the TS/JS family for the type-aware pass, every
- * lintable file otherwise.
- *
- * @param descriptor - The pass whose targets to return.
- * @param context - The shared sizing inputs.
- * @returns Absolute paths of its targets.
- */
-function passTargets(descriptor: PassDescriptor, context: SizePassContext): Array<string> {
-	return descriptor.typeAwareOnly ? context.files.typeAware : context.files.lintable;
 }
 
 /**
@@ -252,7 +275,7 @@ function passDirtyCount(
 	cacheFile: string,
 	context: SizePassContext,
 ): DirtyCount {
-	const targetFiles = passTargets(descriptor, context);
+	const targetFiles = passTargets(descriptor, context.files);
 	if (!context.options.cache) {
 		return { cache: undefined, count: targetFiles.length };
 	}
@@ -295,6 +318,21 @@ function skipNotice(descriptor: PassDescriptor): string {
 		? TYPED_SKIP_NOTICE
 		: `isentinel-lint: skipping the ${descriptor.label} ESLint pass; no file changed since the last run.
 `;
+}
+
+/**
+ * The cached results a skipped pass prints: those of its targets that carry a
+ * message.
+ *
+ * @param verdict - The pass's cached results.
+ * @param targets - The pass's targets, filtered of ESLint-ignored files.
+ * @returns The results to print, in target order.
+ */
+function replayedResults(verdict: CachedVerdict, targets: Array<string>): Array<ESLint.LintResult> {
+	return targets.flatMap((file) => {
+		const result = verdict.get(normalizePath(file));
+		return result !== undefined && result.messages.length > 0 ? [result] : [];
+	});
 }
 
 /**
@@ -354,15 +392,17 @@ function sizePass(descriptor: PassDescriptor, context: SizePassContext): PassPla
 		context.files.unresolvedTargets.length === 0 &&
 		canReplay(context);
 	if (canSkip && dirtyCount === 0 && cache !== undefined) {
+		const verdict = cache.cachedResults(passTargets(descriptor, context.unfilteredFiles));
 		return {
 			cacheFile,
 			concurrency,
 			descriptor,
 			dirtyCount: costDirtyCount,
 			heap,
-			replay: cache.cachedResults(passTargets(descriptor, context)),
+			replay: replayedResults(verdict, passTargets(descriptor, context.files)),
 			shouldRun: false,
 			skipReason: skipNotice(descriptor),
+			verdict,
 		};
 	}
 
@@ -375,5 +415,6 @@ function sizePass(descriptor: PassDescriptor, context: SizePassContext): PassPla
 		replay: undefined,
 		shouldRun: true,
 		skipReason: undefined,
+		verdict: undefined,
 	};
 }

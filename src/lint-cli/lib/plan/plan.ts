@@ -59,6 +59,11 @@ export interface RunPlan {
 	ci: boolean;
 	/** The oxfmt targets, or `undefined` when the run does not format. */
 	format: FormatPlan | undefined;
+	/**
+	 * Whether the run has more than one ESLint pass. Each then reports unused
+	 * directives, and the combine step settles them across the passes.
+	 */
+	multiPass: boolean;
 	/** Whether the oxlint child runs. */
 	oxlint: boolean;
 	/** The paths the oxlint child receives (see `oxlintTargets`). */
@@ -204,6 +209,7 @@ export function plan(
 				ci,
 				// A single-engine run never formats (see `findOxfmtModule`).
 				format: undefined,
+				multiPass: false,
 				oxlint: runOxlint,
 				oxlintPaths,
 				oxlintReason: undefined,
@@ -324,6 +330,7 @@ export function plan(
 		multiPass: descriptors.length > 1,
 		newestBustMtime,
 		options,
+		unfilteredFiles: files,
 	};
 
 	const targetsOutsideCwd = files.outsideCwdTargets.length > 0;
@@ -340,6 +347,7 @@ export function plan(
 			agentsFormatterPath,
 			ci,
 			format: formatPlan,
+			multiPass: inputs.multiPass,
 			oxlint: oxlintDecision.run,
 			oxlintPaths,
 			oxlintReason: oxlintDecision.reason,

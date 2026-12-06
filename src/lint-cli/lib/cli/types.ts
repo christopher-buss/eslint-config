@@ -171,6 +171,13 @@ export interface ComposeContext {
 	 */
 	quietWarnings?: boolean;
 	/**
+	 * Turn on the unused-directive reports the split config turns off. Set for
+	 * each split pass: the combine step settles their reports across both
+	 * passes (see `combineResults`), and the runner drops them from a split
+	 * pass run alone, so its config and cache match the two-pass run's.
+	 */
+	reportUnusedDirectives?: boolean;
+	/**
 	 * Value for the ESLint child's `ESLINT_TYPE_AWARE`. `undefined` leaves it
 	 * unset (the full config).
 	 */

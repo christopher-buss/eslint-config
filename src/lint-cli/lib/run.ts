@@ -19,6 +19,7 @@ import { plan } from "./plan/plan.ts";
 import type { PassPlan } from "./plan/sizing.ts";
 import type { EslintOutcome } from "./report/protocol.ts";
 import { writeEslintReport } from "./report/report.ts";
+import { withoutUnusedDirectives } from "./report/summary.ts";
 
 /** The process seams of {@link runLint}, injected in tests. */
 export interface RunLintOptions {
@@ -232,18 +233,30 @@ function firstFailure(...codes: Array<number>): number {
 /**
  * Print the run's ESLint report, when any ESLint child ran.
  *
- * @param outcomes - What the reported ESLint children came back with.
+ * @param reported - What the reported ESLint children came back with, the
+ *   skipped passes' replayed results among them, and the check passes they
+ *   came from. No passes for the fix child, which runs the full config alone.
  * @param stages - The planned run.
  * @returns ESLint's exit code, or 0 when no ESLint child ran.
  */
 async function reportEslint(
-	outcomes: Array<EslintOutcome>,
-	{ cwd, options }: RunStages,
+	{ eslint, passes }: Pick<CheckOutcome, "eslint" | "passes">,
+	{ cwd, options, staged }: RunStages,
 ): Promise<number> {
-	if (outcomes.length === 0) {
+	// A skipped pass that replays nothing still votes, but prints no report of
+	// its own.
+	const printsAny = eslint.some((outcome) => {
+		return outcome.kind !== "results" || !("verdict" in outcome) || outcome.results.length > 0;
+	});
+	if (!printsAny) {
 		return 0;
 	}
 
+	// A split pass run alone has no other pass to settle its reports with.
+	const isLoneSplitPass =
+		!staged.eager.multiPass &&
+		passes.some((pass) => pass.descriptor.typeAwareEnv !== undefined);
+	const outcomes = isLoneSplitPass ? withoutUnusedDirectives(eslint) : eslint;
 	return writeEslintReport(outcomes, {
 		agents: options.agents,
 		cwd,
@@ -275,8 +288,11 @@ async function runStages(stages: RunStages): Promise<number> {
 		// fixes (below).
 		const checkCommands = formatCommand === undefined ? commands : [...commands, formatCommand];
 		const checkOnly = await runChecks(checkCommands, stages);
-		const reported = [...checkOnly.eslint, ...replayedOutcomes(checkOnly.passes)];
-		return firstFailure(checkOnly.code, await reportEslint(reported, stages));
+		const eslint = [...checkOnly.eslint, ...replayedOutcomes(checkOnly.passes)];
+		return firstFailure(
+			checkOnly.code,
+			await reportEslint({ eslint, passes: checkOnly.passes }, stages),
+		);
 	}
 
 	// oxlint writes the files the ESLint checks read, so it goes first and
@@ -289,13 +305,22 @@ async function runStages(stages: RunStages): Promise<number> {
 	const fixChild = resolveFixChild(checks.passes);
 	// A skipped pass's cached results stand in for its child. A fix child
 	// re-lints every file they report, so its report replaces them too.
-	let reported = [...checks.eslint, ...replayedOutcomes(checks.passes)];
+	let reported: Pick<CheckOutcome, "eslint" | "passes"> = {
+		eslint: [...checks.eslint, ...replayedOutcomes(checks.passes)],
+		passes: checks.passes,
+	};
 	let fixCode = 0;
 	if (fixChild !== undefined && oxlintCode === 0) {
 		// A failed check child stays in the report: the fix child's report
 		// replaces only the checks' results.
-		reported = reported.filter((outcome) => outcome.kind !== "results");
-		fixCode = await execute([fixChild], cwd, true, { budget, sink: collectOutcomes(reported) });
+		reported = {
+			eslint: reported.eslint.filter((outcome) => outcome.kind !== "results"),
+			passes: [],
+		};
+		fixCode = await execute([fixChild], cwd, true, {
+			budget,
+			sink: collectOutcomes(reported.eslint),
+		});
 	}
 
 	const lintCode = firstFailure(

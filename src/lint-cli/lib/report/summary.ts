@@ -1,5 +1,8 @@
 import type { ESLint, Linter } from "eslint";
 
+import { isUnusedDirective, settleUnusedDirectives } from "../../../unused-directives.ts";
+import type { CachedVerdict } from "../cache/entries.ts";
+import { normalizePath } from "../cache/entries.ts";
 import type { EslintArgs } from "../cli/eslint-args.ts";
 import type { EslintFatalReply, EslintOutcome, RulesMeta } from "./protocol.ts";
 
@@ -29,23 +32,44 @@ export interface EslintSummary {
  * different passes meet. The files are sorted by path, so the report does not
  * depend on which child finished first.
  *
- * @param lists - Each child's results.
+ * Unused-directive reports are settled across the passes that linted a file
+ * (see `settleUnusedDirectives`): each split pass reports a directive for a
+ * rule of the other pass as unused, so a report survives only when every pass
+ * that linted the file makes it. A pass that linted a file returned a result
+ * for it. A pass that skipped votes from its cache instead, on every file it
+ * would lint: a file it has a cached result for votes that result's reports,
+ * and a file it has no entry for keeps no report. The results a skipped pass
+ * prints come from that same cache, so their vote is the same one and counting
+ * it twice changes nothing. The counts follow the reports that survive.
+ *
+ * @param lists - Each child's results, and each skipped pass's printed ones.
+ * @param cached - The cached verdicts of the passes that skipped.
  * @returns One result per file path, sorted by path.
  */
 export function combineResults(
 	lists: ReadonlyArray<ReadonlyArray<ESLint.LintResult>>,
+	cached: ReadonlyArray<CachedVerdict> = [],
 ): Array<ESLint.LintResult> {
 	const byFile = new Map<string, ESLint.LintResult>();
+	const votes = new Map<string, Array<Array<Linter.LintMessage>>>();
 	for (const result of lists.flat()) {
+		const reports = result.messages.filter(isUnusedDirective);
+		const rest = reports.length === 0 ? result : withoutMessages(result, reports);
 		const seen = byFile.get(result.filePath);
-		byFile.set(result.filePath, seen === undefined ? { ...result } : merge(seen, result));
+		byFile.set(result.filePath, seen === undefined ? { ...rest } : merge(seen, rest));
+		votes.set(result.filePath, [...(votes.get(result.filePath) ?? []), reports]);
 	}
 
 	return Array.from(byFile.values(), (result) => {
+		const kept = settleUnusedDirectives([
+			...(votes.get(result.filePath) ?? []),
+			...cachedVotes(cached, result.filePath),
+		]);
+		const settled = kept.length === 0 ? result : withMessages(result, kept);
 		return {
-			...result,
-			messages: result.messages.toSorted(byPosition),
-			suppressedMessages: result.suppressedMessages.toSorted(byPosition),
+			...settled,
+			messages: settled.messages.toSorted(byPosition),
+			suppressedMessages: settled.suppressedMessages.toSorted(byPosition),
 		};
 	}).toSorted(byFilePath);
 }
@@ -63,12 +87,17 @@ export function summarize(
 	args: Pick<EslintArgs, "maxWarnings" | "quiet">,
 ): EslintSummary {
 	const lists: Array<Array<ESLint.LintResult>> = [];
+	const cached: Array<CachedVerdict> = [];
 	const failures = new Set<string>();
 	const rulesMeta: RulesMeta = {};
 	let hasFailed = false;
 	for (const outcome of outcomes) {
 		if (outcome.kind === "results") {
 			lists.push(outcome.results);
+			if ("verdict" in outcome) {
+				cached.push(outcome.verdict);
+			}
+
 			Object.assign(rulesMeta, outcome.rulesMeta);
 			continue;
 		}
@@ -79,7 +108,7 @@ export function summarize(
 		}
 	}
 
-	const combined = combineResults(lists);
+	const combined = combineResults(lists, cached);
 	// As ESLint's CLI: `--quiet` hides warnings from the report, but
 	// `--max-warnings` still counts them.
 	const results = args.quiet ? errorResults(combined) : combined;
@@ -98,6 +127,52 @@ export function summarize(
 	}
 
 	return { code, errorCount, failures: [...failures], maxWarningsExceeded, results, rulesMeta };
+}
+
+/**
+ * The outcomes without their unused-directive reports, counts kept in step. A
+ * split pass run alone reports them (see
+ * `ComposeContext.reportUnusedDirectives`) but has no other pass to settle
+ * them with, so none of them stand.
+ *
+ * @param outcomes - Each ESLint child's outcome.
+ * @returns The outcomes, their results without unused-directive reports.
+ */
+export function withoutUnusedDirectives(
+	outcomes: ReadonlyArray<EslintOutcome>,
+): Array<EslintOutcome> {
+	return outcomes.map((outcome) => {
+		if (outcome.kind !== "results") {
+			return outcome;
+		}
+
+		const results = outcome.results.map((result) => {
+			return withoutMessages(result, result.messages.filter(isUnusedDirective));
+		});
+		return { ...outcome, results };
+	});
+}
+
+/**
+ * The unused-directive votes the skipped passes cast on one file.
+ *
+ * @param cached - The cached verdicts of the passes that skipped.
+ * @param filePath - The path ESLint reported the file under.
+ * @returns One vote per pass that would lint the file; an empty one where it
+ *   has no cached result.
+ */
+function cachedVotes(
+	cached: ReadonlyArray<CachedVerdict>,
+	filePath: string,
+): Array<Array<Linter.LintMessage>> {
+	const key = normalizePath(filePath);
+	return cached.flatMap((verdict) => {
+		if (!verdict.has(key)) {
+			return [];
+		}
+
+		return [(verdict.get(key)?.messages ?? []).filter(isUnusedDirective)];
+	});
 }
 
 function byFilePath(first: ESLint.LintResult, second: ESLint.LintResult): number {
@@ -133,6 +208,65 @@ function merge(first: ESLint.LintResult, second: ESLint.LintResult): ESLint.Lint
 		usedDeprecatedRules: [...deprecated.values()],
 		warningCount: first.warningCount + second.warningCount,
 	};
+}
+
+/**
+ * Move a result's counts by the given messages, the way ESLint counts them.
+ *
+ * @param adjusted - The result, its messages already changed.
+ * @param messages - The messages added or removed.
+ * @param sign - `1` when they were added, `-1` when removed.
+ * @returns The result, its counts moved in place.
+ */
+function countMessages(
+	adjusted: ESLint.LintResult,
+	messages: ReadonlyArray<Linter.LintMessage>,
+	sign: -1 | 1,
+): ESLint.LintResult {
+	for (const message of messages) {
+		if (message.fatal === true || message.severity === 2) {
+			adjusted.errorCount += sign;
+			adjusted.fatalErrorCount += message.fatal === true ? sign : 0;
+			adjusted.fixableErrorCount += message.fix === undefined ? 0 : sign;
+		} else {
+			adjusted.warningCount += sign;
+			adjusted.fixableWarningCount += message.fix === undefined ? 0 : sign;
+		}
+	}
+
+	return adjusted;
+}
+
+/**
+ * A result with messages put back, its counts kept in step.
+ *
+ * @param result - One file's combined result.
+ * @param messages - The messages to add.
+ * @returns The adjusted result.
+ */
+function withMessages(
+	result: ESLint.LintResult,
+	messages: ReadonlyArray<Linter.LintMessage>,
+): ESLint.LintResult {
+	return countMessages({ ...result, messages: [...result.messages, ...messages] }, messages, 1);
+}
+
+/**
+ * A result with messages taken out, its counts kept in step.
+ *
+ * @param result - One file's result.
+ * @param messages - The messages to remove.
+ * @returns The adjusted result.
+ */
+function withoutMessages(
+	result: ESLint.LintResult,
+	messages: ReadonlyArray<Linter.LintMessage>,
+): ESLint.LintResult {
+	return countMessages(
+		{ ...result, messages: result.messages.filter((message) => !messages.includes(message)) },
+		messages,
+		-1,
+	);
 }
 
 /**

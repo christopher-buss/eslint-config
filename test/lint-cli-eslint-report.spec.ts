@@ -414,7 +414,7 @@ describe("the run's ESLint report", () => {
 
 		expect(stdout.trim()).toBe(
 			"ESLINT_TYPE_AWARE=off ISENTINEL_WRITE_HYBRID_STATUS=1 eslint --no-warn-ignored " +
-				"--concurrency off --flag unstable_a --no-inline-config --max-warnings 0 .",
+				"--concurrency off --report-unused-disable-directives-severity warn --flag unstable_a --no-inline-config --max-warnings 0 .",
 		);
 	}, 60_000);
 });

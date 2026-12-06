@@ -114,8 +114,9 @@ export function collectTypeAwareRules(configs: Array<TypedFlatConfigItem>): Set<
  * In `false` mode the type-aware parser configs (the ones enabling
  * `projectService`) are removed as well, so no TypeScript program is ever
  * built. Both modes disable `reportUnusedDisableDirectives`: a directive for a
- * rule that runs in the other pass would otherwise be reported as unused. Only
- * the full config reports unused directives.
+ * rule that runs in the other pass would otherwise be reported as unused.
+ * `isentinel-lint` turns the reports back on in its two-pass run and merges
+ * them across the passes.
  *
  * @param configs - The resolved flat config items (mutated in place).
  * @param mode - `false` drops every type-aware rule; `"only"` keeps only

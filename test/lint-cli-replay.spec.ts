@@ -35,6 +35,7 @@ function pass(replay: Array<ESLint.LintResult> | undefined, shouldRun = false): 
 		replay,
 		shouldRun,
 		skipReason: undefined,
+		verdict: replay === undefined ? undefined : new Map(),
 	};
 }
 
@@ -76,22 +77,36 @@ describe(replayedOutcomes, () => {
 		const cached = [result(2)];
 		const { stderr, value } = await captured(() => replayedOutcomes([pass(cached)]));
 
-		expect(value).toStrictEqual([{ kind: "results", results: cached, rulesMeta: {} }]);
+		expect(value).toStrictEqual([
+			{ kind: "results", results: cached, rulesMeta: {}, verdict: new Map() },
+		]);
 		expect(stderr).toContain("typed pass: replayed the cached results of 1 file(s)");
 	});
 
-	it("should add nothing for a pass that ran or holds no message", async ({ expect }) => {
+	it("should add nothing for a pass that ran", async ({ expect }) => {
 		expect.assertions(2);
 
 		const { stderr, value } = await captured(() => {
 			return replayedOutcomes([
 				pass([result(2)], true),
-				pass([]),
 				{ ...pass(undefined), descriptor: FAST_PASS },
 			]);
 		});
 
 		expect(value).toStrictEqual([]);
+		expect(stderr).toBe("");
+	});
+
+	it("should keep the vote of a skipped pass that holds no message, without a notice", async ({
+		expect,
+	}) => {
+		expect.assertions(2);
+
+		const { stderr, value } = await captured(() => replayedOutcomes([pass([])]));
+
+		expect(value).toStrictEqual([
+			{ kind: "results", results: [], rulesMeta: {}, verdict: new Map() },
+		]);
 		expect(stderr).toBe("");
 	});
 
