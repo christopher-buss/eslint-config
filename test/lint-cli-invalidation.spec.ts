@@ -1019,10 +1019,7 @@ describe("typed-pass skip", () => {
 		expect(notice).toMatch(/resolves outside the working directory/);
 	});
 
-	it("never skips the typed pass when --type-aware=only is explicit", ({
-		expect,
-		onTestFinished,
-	}) => {
+	it("skips the typed pass under --type-aware=only too", ({ expect, onTestFinished }) => {
 		expect.assertions(2);
 
 		const directory = createFixture(
@@ -1040,8 +1037,8 @@ describe("typed-pass skip", () => {
 
 		const { commands, notice } = composeInFixture(directory, ["--type-aware=only"]);
 
-		expect(commands.map((command) => command.label)).toContain("typed");
-		expect(notice).toBeUndefined();
+		expect(commands.map((command) => command.label)).not.toContain("typed");
+		expect(notice).toMatch(/skipping the type-aware/);
 	});
 });
 

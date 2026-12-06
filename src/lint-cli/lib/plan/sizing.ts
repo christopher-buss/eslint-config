@@ -75,11 +75,11 @@ export interface SizingInputs {
 	/** The resolved worker limits. */
 	limits: WorkerLimits;
 	/**
-	 * Whether the run selected more than one pass, which is what lets the typed
-	 * pass auto-skip. Carried here rather than derived from the descriptor list
-	 * because staging sizes the passes in two calls: the typed pass is sized
-	 * alone, after its siblings have spawned, and would otherwise read as the
-	 * only pass of the run.
+	 * Whether the run selected more than one pass, which is what lets the fast
+	 * pass auto-skip (see `mayAutoSkip`). Carried here rather than derived from
+	 * the descriptor list because staging sizes the passes in two calls: the
+	 * typed pass is sized alone, after its siblings have spawned, and would
+	 * otherwise read as the only pass of the run.
 	 */
 	multiPass: boolean;
 	/** The newest cache-bust mtime (see `maxMtimeMs`). */
@@ -128,6 +128,20 @@ export function sizePasses(
 	inputs: SizingInputs,
 ): Array<PassPlan> {
 	return descriptors.map((descriptor) => sizePass(descriptor, { ...inputs, run }));
+}
+
+/**
+ * Whether a pass may auto-skip and replay its cache. The type-aware pass may,
+ * in the default mode and under `--type-aware only` alike. The fast pass may
+ * only in the default mode: with `--type-aware off` it is the run's only pass.
+ * The full-config pass never does.
+ *
+ * @param descriptor - The pass.
+ * @param multiPass - Whether the run selected more than one pass.
+ * @returns True when the pass may skip.
+ */
+function mayAutoSkip(descriptor: PassDescriptor, multiPass: boolean): boolean {
+	return descriptor === TYPED_PASS || (multiPass && descriptor === FAST_PASS);
 }
 
 /**
@@ -281,8 +295,8 @@ function skipNotice(descriptor: PassDescriptor): string {
 
 /**
  * Size one pass: count its dirty files, resolve concurrency and decide whether
- * it runs. The default-mode type-aware pass is skipped when nothing
- * type-relevant is dirty; an explicit single-pass mode never skips.
+ * it runs. A pass that {@link mayAutoSkip} is skipped when none of its files
+ * is dirty, and its cached results are replayed instead.
  *
  * @param descriptor - The pass being sized.
  * @param context - The shared sizing inputs.
@@ -331,8 +345,7 @@ function sizePass(descriptor: PassDescriptor, context: SizePassContext): PassPla
 	// run with `--no-cache`.
 	const canSkip =
 		context.run.mutate &&
-		context.multiPass &&
-		(descriptor === TYPED_PASS || descriptor === FAST_PASS) &&
+		mayAutoSkip(descriptor, context.multiPass) &&
 		!conservative &&
 		context.files.unresolvedTargets.length === 0 &&
 		canReplay(context);

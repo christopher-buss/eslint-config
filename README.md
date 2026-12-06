@@ -249,7 +249,8 @@ module a changed `declare module` augments), and if that set is empty it prints
 a short note to stderr and does not start the pass. The fast pass skips the same
 way when none of its files changed. A skipped pass prints the results its cache
 holds, as ESLint would on a cache hit, and an error among them fails the run.
-Only the default two-pass mode skips, and never with `--eslint-args`, an
+The type-aware pass skips in the default mode and under `--type-aware only`; the
+fast pass only in the default mode. No pass skips with `--eslint-args`, an
 `eslint-suppressions.json`, or a target that matches no file (a glob). oxlint
 always runs.
 
