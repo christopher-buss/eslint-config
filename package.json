@@ -71,7 +71,7 @@
 		"oxlint": "oxlint",
 		"prepack": "nr build",
 		"stub": "tsdown",
-		"test": "nr gen && vitest run",
+		"test": "nr gen && node scripts/vitest-budget.ts",
 		"test:parity": "vitest run --config vitest.parity.config.ts",
 		"test:watch": "vitest",
 		"typecheck": "tsc --noEmit",
