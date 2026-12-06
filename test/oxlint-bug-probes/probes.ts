@@ -1,13 +1,10 @@
 import tsPlugin from "@typescript-eslint/eslint-plugin";
 
-import type { Linter } from "eslint";
 import unicornPlugin from "eslint-plugin-unicorn";
 
 import type { BugProbe } from "./runner.ts";
 import { source } from "./runner.ts";
 import { testFrameworkProbes } from "./test-frameworks.ts";
-
-const USELESS_UNDEFINED: Linter.RuleEntry = ["error", { checkArguments: false }];
 
 /**
  * Probes for every bug hold in `oxlintBugHolds`, keyed the same way.
@@ -99,31 +96,6 @@ export const bugProbes: Readonly<Record<string, ReadonlyArray<BugProbe>>> = {
 			issue: "https://github.com/oxc-project/oxc/issues/684",
 			oxlint: { plugins: ["unicorn"], rules: { "unicorn/no-lonely-if": "error" } },
 			title: "the native port has no autofix",
-		},
-	],
-	"unicorn/no-useless-undefined": [
-		{
-			eslint: {
-				plugins: { unicorn: unicornPlugin },
-				rules: { "unicorn/no-useless-undefined": USELESS_UNDEFINED },
-			},
-			files: {
-				"input.ts": source(
-					"let a = undefined;",
-					"const { b = undefined } = {} as { b?: number };",
-					"function c(p = undefined): number {",
-					"\treturn p ?? 1;",
-					"}",
-					"export { a, b, c };",
-				),
-			},
-			fix: "input.ts",
-			issue: "https://github.com/oxc-project/oxc/issues/28978",
-			oxlint: {
-				plugins: ["unicorn"],
-				rules: { "unicorn/no-useless-undefined": USELESS_UNDEFINED },
-			},
-			title: "the native autofix keeps undefined in destructuring and parameter defaults",
 		},
 	],
 };

@@ -82,11 +82,6 @@ export const oxlintBugHolds: Readonly<Record<string, OxlintBugHold>> = {
 		reason: "Oxlint's native port has no autofix (marked fix pending upstream)",
 		runsIn: "js-plugin",
 	},
-	"unicorn/no-useless-undefined": {
-		issues: ["https://github.com/oxc-project/oxc/issues/28978"],
-		reason: "Oxlint's native autofix does not remove undefined from destructuring and parameter defaults",
-		runsIn: "js-plugin",
-	},
 	"vitest/prefer-describe-function-title": {
 		issues: ["https://github.com/oxc-project/oxc/issues/30875"],
 		reason: "Oxlint's native port of this rule does not use type information, so under settings.vitest.typecheck it reports no string titles at all; the ESLint rule reads the import's type and reports those that name a function or class",
