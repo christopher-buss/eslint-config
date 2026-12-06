@@ -108,6 +108,16 @@ interface HeldOutput {
 	stream: Writable;
 }
 
+/** Where a child runs, what holds it, and where an ESLint outcome goes. */
+interface ChildLaunch {
+	/** The working directory. */
+	cwd: string;
+	/** The child's lease, held until it ends. */
+	lease: ChildLease;
+	/** Receives an ESLint child's outcome. */
+	sink: EslintSink;
+}
+
 /**
  * The hint printed after a program-building child ran out of heap, below the
  * engine's own stack trace.
@@ -331,6 +341,7 @@ function childEnd(code: null | number, signal: NodeJS.Signals | null): ChildEnd 
  *
  * @param child - The spawned child.
  * @param lease - Its lease.
+ * @param endOf - Tells how the child ended from its exit.
  */
 function holdLease(
 	child: ChildProcess,
@@ -372,20 +383,19 @@ function eslintEnd(
 /**
  * Spawn a child inside its lease's job when the lease gives one, or here.
  *
- * @param lease - The child's lease.
+ * @param lease - The lease that may start the child in its job.
  * @param args - The arguments to `node`.
- * @param options - Spawn options.
+ * @param options - Spawn options, with the stdio the child needs.
  * @returns The spawned child.
  */
-function spawnLeased(
-	lease: ChildLease,
-	args: Array<string>,
-	options: SpawnOptions,
-): ChildProcess {
+function spawnLeased(lease: ChildLease, args: Array<string>, options: SpawnOptions): ChildProcess {
 	const { cwd, env, stdio, windowsHide } = options;
 	return (
-		lease.spawn?.({ args, command: process.execPath, options: { cwd, env, stdio, windowsHide } }) ??
-		spawn(process.execPath, args, options)
+		lease.spawn?.({
+			args,
+			command: process.execPath,
+			options: { cwd, env, stdio, windowsHide },
+		}) ?? spawn(process.execPath, args, options)
 	);
 }
 
@@ -399,17 +409,14 @@ function spawnLeased(
  * asked: config warnings and an out-of-memory report stay visible.
  *
  * @param command - The ESLint child.
- * @param cwd - The working directory ESLint lints from.
  * @param options - Spawn options (cwd, env, stdout/stderr handling).
- * @param sink - Receives the child's outcome.
+ * @param launch - The directory ESLint lints from, the lease and the sink.
  * @returns The spawned worker.
  */
 function launchEslintWorker(
 	command: EslintCommand,
-	cwd: string,
 	options: SpawnOptions,
-	sink: EslintSink,
-	lease: ChildLease,
+	{ cwd, lease, sink }: ChildLaunch,
 ): ChildProcess {
 	const stdio = Array.isArray(options.stdio) ? options.stdio : [];
 	const child = spawnLeased(lease, [resolveEslintWorker()], {
@@ -460,8 +467,8 @@ function launchEslintWorker(
  *
  * @param bin - The engine's resolved bin.
  * @param args - The engine's arguments.
- * @param lease - The child's lease.
  * @param options - Spawn options (cwd, env, stdout/stderr handling).
+ * @param lease - The child's lease, held until it ends.
  * @returns The spawned child.
  */
 function launchEngine(
@@ -493,22 +500,23 @@ function launchEngine(
  * bootstrap.
  *
  * @param command - The child to spawn.
- * @param cwd - The working directory.
  * @param options - Spawn options (cwd, env, stdout/stderr handling).
- * @param sink - Receives an ESLint child's outcome.
- * @param lease - The child's lease, held until it ends.
+ * @param launch - The working directory, the lease and the ESLint sink.
  * @returns The spawned child.
  */
 function launchChild(
 	command: ChildCommand,
-	cwd: string,
 	options: SpawnOptions,
-	sink: EslintSink,
-	lease: ChildLease,
+	launch: ChildLaunch,
 ): ChildProcess {
 	return command.bin === "eslint"
-		? launchEslintWorker(command, cwd, options, sink, lease)
-		: launchEngine(resolveLocalBin(command.bin, cwd), command.args, options, lease);
+		? launchEslintWorker(command, options, launch)
+		: launchEngine(
+				resolveLocalBin(command.bin, launch.cwd),
+				command.args,
+				options,
+				launch.lease,
+			);
 }
 
 /**
@@ -656,7 +664,7 @@ async function runGroup(
 			logger,
 			outputStream,
 			spawn: (_name, options) => {
-				const child = launchChild(command, cwd, options, sink, lease);
+				const child = launchChild(command, options, { cwd, lease, sink });
 				if (command.watchHeap) {
 					watchOutOfMemory(child, () => {
 						exhausted.add(command.label);
@@ -850,14 +858,12 @@ async function spawnChild(
 	return new Promise((resolve) => {
 		const child = launchChild(
 			command,
-			cwd,
 			{
 				cwd,
 				env: { ...process.env, ...configChildEnvironment(process.env), ...command.env },
 				stdio: ["inherit", "inherit", watched ? "pipe" : "inherit"],
 			},
-			sink,
-			lease,
+			{ cwd, lease, sink },
 		);
 		if (watched) {
 			child.stderr?.on("data", (chunk: Uint8Array) => {
