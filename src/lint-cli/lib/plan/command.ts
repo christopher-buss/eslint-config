@@ -203,12 +203,12 @@ export function eslintCliArgs(command: EslintCommand): Array<string> {
 	const { eslintArgs, request } = command;
 	const { options } = request;
 	const args: Array<string> = [];
-	if (options.cache && options.cacheLocation !== undefined) {
+	if (options.cacheLocation !== undefined) {
 		args.push("--cache", "--cache-location", options.cacheLocation);
 	}
 
 	args.push("--no-warn-ignored", "--concurrency", String(options.concurrency));
-	if (options.cache && options.cacheStrategy !== undefined) {
+	if (options.cacheStrategy !== undefined) {
 		args.push("--cache-strategy", options.cacheStrategy);
 	}
 

@@ -9,7 +9,7 @@ import { isRecord } from "../src/guards.ts";
 import { NO_ESLINT_ARGS } from "../src/lint-cli/lib/cli/eslint-args.ts";
 import type { ChildCommand, EslintCommand } from "../src/lint-cli/lib/cli/types.ts";
 import { resolveCacheKey } from "../src/lint-cli/lib/context.ts";
-import { execute, outOfMemoryHint } from "../src/lint-cli/lib/exec/execute.ts";
+import { collectOutcomes, execute, outOfMemoryHint } from "../src/lint-cli/lib/exec/execute.ts";
 import { computeWorkerCount, resolveWorkerLimits } from "../src/lint-cli/lib/plan/concurrency.ts";
 import type { HeapBudget, MemoryFacts } from "../src/lint-cli/lib/plan/heap.ts";
 import {
@@ -20,7 +20,7 @@ import {
 	resolveHeapSetting,
 } from "../src/lint-cli/lib/plan/heap.ts";
 import type { EslintOutcome } from "../src/lint-cli/lib/report/protocol.ts";
-import { collect, composeInDirectory, writeFakeEslint } from "./lint-cli-helpers.ts";
+import { composeInDirectory, writeFakeEslint } from "./lint-cli-helpers.ts";
 
 /**
  * A 32 GB machine with a 4 GB default heap: a 16 GB budget, which holds two
@@ -401,7 +401,7 @@ describe("out-of-memory hint", () => {
 
 		const outcomes: Array<EslintOutcome> = [];
 		await execute([eslintChild("fast", false), eslintChild("typed", true)], directory, false, {
-			sink: collect(outcomes),
+			sink: collectOutcomes(outcomes),
 		});
 
 		// A worker that dies replies nothing, which fails the run's ESLint part.
@@ -422,7 +422,9 @@ describe("out-of-memory hint", () => {
 		const stderr = captureStderr(onTestFinished);
 
 		const outcomes: Array<EslintOutcome> = [];
-		await execute([eslintChild("eslint", true)], directory, true, { sink: collect(outcomes) });
+		await execute([eslintChild("eslint", true)], directory, true, {
+			sink: collectOutcomes(outcomes),
+		});
 
 		expect(outcomes).toStrictEqual([{ kind: "died" }]);
 		expect(stderr()).toContain("ERR_WORKER_OUT_OF_MEMORY");
@@ -526,7 +528,7 @@ export default [{
 			],
 			directory,
 			true,
-			{ sink: collect(outcomes) },
+			{ sink: collectOutcomes(outcomes) },
 		);
 
 		const reports = readHeapReports(outcomes);

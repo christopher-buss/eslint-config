@@ -9,8 +9,7 @@ import { CliError } from "./cli/types.ts";
 import { resolveRunContext } from "./context.ts";
 import type { RunBudget } from "./exec/budget.ts";
 import { openRunBudget } from "./exec/budget.ts";
-import type { EslintSink } from "./exec/execute.ts";
-import { execute, executeStaged, resetCancellation } from "./exec/execute.ts";
+import { collectOutcomes, execute, executeStaged, resetCancellation } from "./exec/execute.ts";
 import { formatCommandLine } from "./exec/shell.ts";
 import { composeOxfmtCommand } from "./plan/command.ts";
 import { compose, composePasses } from "./plan/compose.ts";
@@ -169,18 +168,6 @@ export async function runLint(
 }
 
 /**
- * A sink that appends each ESLint outcome to a list.
- *
- * @param outcomes - The list to fill.
- * @returns The sink.
- */
-function collectInto(outcomes: Array<EslintOutcome>): EslintSink {
-	return (outcome) => {
-		outcomes.push(outcome);
-	};
-}
-
-/**
  * Run a run's ESLint check children and report which passes they covered.
  *
  * A staged run is concurrent by construction (the planner only stages when at
@@ -200,7 +187,7 @@ async function runChecks(
 ): Promise<CheckOutcome> {
 	const passes = [...staged.eager.passes];
 	const eslint: Array<EslintOutcome> = [];
-	const sink = collectInto(eslint);
+	const sink = collectOutcomes(eslint);
 	const { resolveDeferred } = staged;
 	if (resolveDeferred === undefined) {
 		const code = await execute(commands, cwd, commands.length <= 1, { budget, sink });
@@ -299,7 +286,7 @@ async function runStages(stages: RunStages): Promise<number> {
 	let fixCode = 0;
 	if (fixChild !== undefined && oxlintCode === 0) {
 		reported = [];
-		fixCode = await execute([fixChild], cwd, true, { budget, sink: collectInto(reported) });
+		fixCode = await execute([fixChild], cwd, true, { budget, sink: collectOutcomes(reported) });
 	}
 
 	const lintCode = firstFailure(
@@ -315,7 +302,7 @@ async function runStages(stages: RunStages): Promise<number> {
 	}
 
 	const formatCode = await execute([formatCommand], cwd, true, { budget });
-	return lintCode || formatCode;
+	return firstFailure(lintCode, formatCode);
 }
 
 /**

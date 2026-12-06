@@ -83,8 +83,7 @@ export async function writeEslintReport(
 		return REPORT_FAILURE;
 	}
 
-	const hasErrors = summary.results.some((result) => result.errorCount > 0);
-	if (!hasErrors && summary.maxWarningsExceeded !== undefined) {
+	if (summary.errorCount === 0 && summary.maxWarningsExceeded !== undefined) {
 		process.stderr.write(
 			`ESLint found too many warnings (maximum: ${String(eslintArgs.maxWarnings)}).\n`,
 		);

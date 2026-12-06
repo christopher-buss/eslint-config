@@ -194,8 +194,9 @@ function isFixType(value: string): value is FixType {
 }
 
 function parseMaxWarnings(value: string): number {
-	const parsed = Number(value.trim());
-	if (value.trim().length === 0 || !Number.isInteger(parsed) || parsed < -1) {
+	const trimmed = value.trim();
+	const parsed = Number(trimmed);
+	if (trimmed.length === 0 || !Number.isInteger(parsed) || parsed < -1) {
 		throw new CliError(
 			`Invalid ESLint argument --max-warnings "${value}"; expected an integer of 0 or more, or -1 for no limit.`,
 		);

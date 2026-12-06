@@ -47,7 +47,7 @@ import type {
 import { CliError } from "../src/lint-cli/lib/cli/types.ts";
 import type { RunContext } from "../src/lint-cli/lib/context.ts";
 import { configChildEnvironment, resolveCacheKey } from "../src/lint-cli/lib/context.ts";
-import { execute, executeStaged } from "../src/lint-cli/lib/exec/execute.ts";
+import { collectOutcomes, execute, executeStaged } from "../src/lint-cli/lib/exec/execute.ts";
 import { formatCommandLine } from "../src/lint-cli/lib/exec/shell.ts";
 import type { RepositoryFiles } from "../src/lint-cli/lib/files/collect.ts";
 import { collectRepositoryFiles, oxlintTargets } from "../src/lint-cli/lib/files/collect.ts";
@@ -84,7 +84,6 @@ import { runLint } from "../src/lint-cli/lib/run.ts";
 import { stateDirectory } from "../src/lint-cli/lib/state.ts";
 import { resolvePackageManifest } from "../src/resolve-package.ts";
 import {
-	collect,
 	composeInDirectory,
 	runContext,
 	TEST_MEMORY,
@@ -1712,7 +1711,7 @@ describe(execute, () => {
 			[{ args: [], bin: "oxlint", env: {}, label: "oxc", watchHeap: false }, eslintChild()],
 			directory,
 			false,
-			{ sink: collect(outcomes) },
+			{ sink: collectOutcomes(outcomes) },
 		);
 
 		expect(code).toBe(1);
@@ -1742,7 +1741,7 @@ describe(execute, () => {
 		);
 
 		const outcomes: Array<EslintOutcome> = [];
-		await execute([eslintChild("fast")], directory, true, { sink: collect(outcomes) });
+		await execute([eslintChild("fast")], directory, true, { sink: collectOutcomes(outcomes) });
 
 		expect(outcomes).toStrictEqual([
 			{
@@ -1784,7 +1783,7 @@ describe(execute, () => {
 		writeFakeEslint(directory, 'throw new Error("config exploded");');
 
 		const outcomes: Array<EslintOutcome> = [];
-		await execute([eslintChild()], directory, true, { sink: collect(outcomes) });
+		await execute([eslintChild()], directory, true, { sink: collectOutcomes(outcomes) });
 
 		expect(outcomes).toHaveLength(1);
 		expect(outcomes).toMatchObject([{ kind: "fatal", version: "0.0.0" }]);
@@ -1825,7 +1824,7 @@ describe(executeStaged, () => {
 				oxcDoneAtResolve = fs.existsSync(oxcMarker);
 				return [eslintChild("typed")];
 			},
-			{ sink: collect(outcomes) },
+			{ sink: collectOutcomes(outcomes) },
 		);
 
 		// oxlint only writes its marker after 250ms, so the resolver running

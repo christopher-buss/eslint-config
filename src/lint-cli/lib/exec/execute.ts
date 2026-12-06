@@ -39,6 +39,18 @@ export interface ExecuteSettings {
 }
 
 /**
+ * A sink that appends each ESLint outcome to a list.
+ *
+ * @param outcomes - The list to fill.
+ * @returns The sink.
+ */
+export function collectOutcomes(outcomes: Array<EslintOutcome>): EslintSink {
+	return (outcome) => {
+		outcomes.push(outcome);
+	};
+}
+
+/**
  * What V8 writes when a heap fills: `ERR_WORKER_OUT_OF_MEMORY` from a worker,
  * `JavaScript heap out of memory` from the main thread.
  */
