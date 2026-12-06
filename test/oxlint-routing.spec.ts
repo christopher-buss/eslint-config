@@ -76,6 +76,7 @@ describe("generated Oxlint routing", () => {
 	it.for([
 		"ts/no-shadow",
 		"ts/no-unsafe-class-instance-assignment",
+		"vitest/prefer-describe-function-title",
 		"vitest/prefer-each",
 		"vitest/valid-title",
 	])("should keep %s in ESLint while its native port misreports", (rule, { expect }) => {
