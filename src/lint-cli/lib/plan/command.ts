@@ -1,6 +1,6 @@
 import { HYBRID_STATUS_ENV } from "../../../hybrid-status.ts";
 import { QUIET_WARNINGS_ENV } from "../../../quiet-warnings.ts";
-import { renderEslintArgs } from "../cli/eslint-args.ts";
+import { NO_ESLINT_ARGS, renderEslintArgs } from "../cli/eslint-args.ts";
 import type {
 	ComposeContext,
 	EngineCommand,
@@ -73,10 +73,10 @@ export function composeOxlintCommand(
 		// type-aware backend), so a peak divided by the threads would be
 		// multiplied back by the thread count on the next lease.
 		command.workers = {
-			flag: "--threads",
 			maxWorkers: context.threads,
 			memoryPerWorkerMb: OXLINT_THREAD_MEMORY_MB,
 			pass: undefined,
+			unit: "threads",
 		};
 	}
 
@@ -220,8 +220,22 @@ export function eslintCliArgs(command: EslintCommand): Array<string> {
 		args.push("--fix");
 	}
 
-	const typed = options.fix ? eslintArgs : { ...eslintArgs, fixTypes: [] };
-	args.push(...renderEslintArgs(typed), ...pathArguments(request.targets));
+	const workerArgs = renderEslintArgs({
+		...NO_ESLINT_ARGS,
+		fixTypes: options.fixTypes ?? [],
+		flags: options.flags,
+		inlineConfig: options.allowInlineConfig,
+		rules: options.overrideConfig?.rules ?? {},
+	});
+	const { format, maxWarnings, outputFile, quiet } = eslintArgs;
+	const reportArgs = renderEslintArgs({
+		...NO_ESLINT_ARGS,
+		format,
+		maxWarnings,
+		outputFile,
+		quiet,
+	});
+	args.push(...workerArgs, ...reportArgs, ...pathArguments(request.targets));
 	return args;
 }
 
@@ -258,11 +272,11 @@ function eslintDemand(context: ComposeContext): WorkerDemand {
 	const buildsProgram = context.heap !== undefined;
 
 	return {
-		flag: "--concurrency",
 		maxWorkers,
 		memoryPerWorkerMb: buildsProgram
 			? programWorkerMemoryMb(filesPerWorker)
 			: FAST_WORKER_MEMORY_MB,
 		pass: buildsProgram ? `${pass}:${programSize(filesPerWorker)}` : pass,
+		unit: "workers",
 	};
 }

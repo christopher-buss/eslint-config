@@ -77,15 +77,10 @@ export interface LintCliOptions {
 }
 
 /**
- * The workers one child asks the machine budget for, and the flag that tells
- * the engine how many it got.
+ * The workers one child asks the machine budget for, and what the engine calls
+ * them.
  */
 export interface WorkerDemand {
-	/**
-	 * Where the granted count goes: ESLint's `concurrency` option (its
-	 * `--concurrency` flag), or oxlint's `--threads`.
-	 */
-	flag: "--concurrency" | "--threads";
 	/** The most workers the child can use: the planned count. */
 	maxWorkers: number;
 	/**
@@ -98,6 +93,11 @@ export interface WorkerDemand {
 	 * {@link WorkerDemand.memoryPerWorkerMb}, and its release reports no peak.
 	 */
 	pass: string | undefined;
+	/**
+	 * What the engine runs them as: ESLint's `concurrency` workers, or
+	 * oxlint's `--threads`.
+	 */
+	unit: "threads" | "workers";
 }
 
 /**

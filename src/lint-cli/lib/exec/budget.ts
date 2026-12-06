@@ -134,9 +134,9 @@ export function applyGrant(command: ChildCommand, workers: number): ChildCommand
 	}
 
 	const value = String(workers);
-	const index = command.args.indexOf(demand.flag);
+	const index = command.args.indexOf("--threads");
 	const args =
-		index === -1 ? [demand.flag, value, ...command.args] : command.args.with(index + 1, value);
+		index === -1 ? ["--threads", value, ...command.args] : command.args.with(index + 1, value);
 
 	return { ...command, args };
 }
@@ -257,14 +257,13 @@ function leased(
 	lease: JobLease,
 	watchTree: (pid: number) => TreeWatch,
 ): ChildLease {
-	const unit = planned.workers?.flag === "--threads" ? "threads" : "workers";
 	const isLearned = planned.workers?.pass !== undefined;
 	let tree: TreeWatch | undefined;
 	let released = false;
 
 	return {
 		command: applyGrant(planned, lease.workers),
-		grant: `budget: ${String(lease.workers)} of ${String(planned.workers?.maxWorkers)} ${unit}`,
+		grant: `budget: ${String(lease.workers)} of ${String(planned.workers?.maxWorkers)} ${planned.workers?.unit}`,
 		release: (end) => {
 			if (released) {
 				return;
