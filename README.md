@@ -953,6 +953,11 @@ export default isentinel({
 });
 ```
 
+The oxlint factory is async, like the ESLint one. Oxlint awaits the default
+export, but composing the config (inside `extends`, spreading it, reading its
+fields) needs `await isentinel(...)`: oxlint silently ignores a Promise in
+`extends`.
+
 Requires the optional peer dependencies: `oxlint` and a type-aware backend,
 `oxlint-tsgolint` or `tsrs`:
 
