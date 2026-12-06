@@ -36,6 +36,29 @@ export const bugProbes: Readonly<Record<string, ReadonlyArray<BugProbe>>> = {
 			oxlint: { plugins: ["typescript"], rules: { "no-shadow": "error" } },
 			title: "the native port skips members of a declare namespace in a .d.ts file",
 		},
+		{
+			eslint: { plugins: { ts: tsPlugin }, rules: { "ts/no-shadow": "error" } },
+			files: {
+				"control.ts": source(
+					"const value = 1;",
+					"export function read(): number {",
+					"\tconst value = 2;",
+					"\treturn value;",
+					"}",
+					"export { value };",
+				),
+				"types.d.ts": source(
+					"declare const value: number;",
+					"",
+					'declare module "example" {',
+					"\tconst value: string;",
+					"}",
+				),
+			},
+			issue: "https://github.com/oxc-project/oxc/issues/27469",
+			oxlint: { plugins: ["typescript"], rules: { "no-shadow": "error" } },
+			title: "the native port skips members of a declare module in a .d.ts file",
+		},
 	],
 	"unicorn/no-lonely-if": [
 		{

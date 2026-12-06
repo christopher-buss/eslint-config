@@ -74,7 +74,7 @@ export const oxlintBugHolds: Readonly<Record<string, OxlintBugHold>> = {
 	},
 	"unicorn/no-lonely-if": {
 		issues: ["https://github.com/oxc-project/oxc/issues/684"],
-		reason: "Oxlint's native port has no autofix (marked fix pending upstream)",
+		reason: "Oxlint's native port marks its fix as pending in the rule metadata, so oxlint gives no autofix; the linked issue is the umbrella tracking issue for the unicorn port",
 		runsIn: "js-plugin",
 	},
 	"vitest/prefer-describe-function-title": {
@@ -87,7 +87,7 @@ export const oxlintBugHolds: Readonly<Record<string, OxlintBugHold>> = {
 			"https://github.com/oxc-project/oxc/issues/30875",
 			"https://github.com/oxc-project/oxc/issues/30877",
 		],
-		reason: "Oxlint's native port of this rule does not use type information, so under settings.vitest.typecheck it still reports every it/test title that is not a string literal (functions, classes, string variables); the ESLint rule reads the title's type and accepts those. It also ignores the preset's [pattern, message] mustMatch",
+		reason: "Oxlint's native port of this rule does not use type information. Under settings.vitest.typecheck it skips every check on describe titles (empty titles, mustMatch and the rest), and for it/test titles it reports every non-literal title except template literals and string concatenation (functions, classes, string variables); the ESLint rule reads the title's type instead. It also ignores a [pattern, message] value inside a per-function mustMatch object",
 		runsIn: "eslint",
 	},
 };

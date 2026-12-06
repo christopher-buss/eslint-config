@@ -14,6 +14,8 @@ const VALID_TITLE: Linter.RuleEntry = [
 	},
 ];
 
+const TYPECHECK_ISSUE = "https://github.com/oxc-project/oxc/issues/30875";
+
 const JEST_SETTINGS = { jest: { globalPackage: "@rbxts/jest-globals" } };
 
 const MUST_MATCH_BODY = ['describe("x", () => {', '\tit("derives a thing", () => {});', "});"];
@@ -92,7 +94,7 @@ export const testFrameworkProbes: Readonly<Record<string, ReadonlyArray<BugProbe
 				),
 				"subject.ts": source("export function helper(): number { return 1; }"),
 			},
-			issue: "https://github.com/oxc-project/oxc/issues/30875",
+			issue: TYPECHECK_ISSUE,
 			oxlint: {
 				plugins: ["vitest"],
 				rules: { "vitest/prefer-describe-function-title": "error" },
@@ -117,13 +119,35 @@ export const testFrameworkProbes: Readonly<Record<string, ReadonlyArray<BugProbe
 					'export const LABEL = "should x";',
 				),
 			},
-			issue: "https://github.com/oxc-project/oxc/issues/30875",
+			issue: TYPECHECK_ISSUE,
 			oxlint: {
 				plugins: ["vitest"],
 				rules: { "vitest/valid-title": VALID_TITLE },
 				settings: { vitest: { typecheck: true } },
 			},
 			title: "the native port reports function, class and string-variable titles under typecheck",
+		},
+		{
+			eslint: {
+				plugins: { vitest: vitestPlugin },
+				rules: { "vitest/valid-title": VALID_TITLE },
+				settings: { vitest: { typecheck: true } },
+				typed: true,
+			},
+			files: {
+				"describe.test.ts": source(
+					'import { describe } from "vitest";',
+					"",
+					'describe("", () => {});',
+				),
+			},
+			issue: TYPECHECK_ISSUE,
+			oxlint: {
+				plugins: ["vitest"],
+				rules: { "vitest/valid-title": VALID_TITLE },
+				settings: { vitest: { typecheck: true } },
+			},
+			title: "the native port skips every describe title check under typecheck",
 		},
 		{
 			eslint: {
