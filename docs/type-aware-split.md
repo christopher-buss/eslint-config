@@ -114,10 +114,13 @@ loaded that your own config had not already loaded.
   `typeAwareRules` / a `type-aware`-named config, both of which bypass the
   snapshot. For the same reason, resolving a _different version_ of a preset
   plugin than the one shipped gets the snapshot's answer, not that version's.
-- **Unused disable directives** are only reported by the full config. A
+- **Unused disable directives** are not reported by a split config on its own. A
   directive for a rule that runs in the other pass would be a false "unused"
   report, so both split modes set
-  `linterOptions.reportUnusedDisableDirectives: "off"`.
+  `linterOptions.reportUnusedDisableDirectives: "off"`. `isentinel-lint` turns
+  the reports back on in each pass of its two-pass run, and keeps a report only
+  when every pass that linted the file makes it, which gives the full config's
+  result.
 - **Inline config comments** (`/* eslint some/type-aware-rule: "error" */`) that
   enable a type-aware rule fail in the fast pass — the split only partitions
   config-file rules.

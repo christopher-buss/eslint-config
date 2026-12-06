@@ -361,17 +361,25 @@ Other behaviours:
   or too many warnings, else 0. With `--fix`, when the fix child runs, its
   report is the only ESLint report printed.
 
-> **Unused eslint-disable directives.** The default two-pass mode does **not**
-> report unused `eslint-disable` directives: a directive naming a rule that
-> lives in the _other_ pass would look unused to the pass that runs it and
-> produce a false positive. CI and `--type-aware=full` runs use the single full
-> config and still report them.
+> **Unused eslint-disable directives.** The default two-pass mode reports unused
+> `eslint-disable` directives, as the full config does. Each pass reports the
+> directives it did not use, so a directive for a rule of the _other_ pass looks
+> unused to it. The runner merges the two reports: a directive (or one rule of
+> it) is unused only when every pass that linted the file reports it unused.
+> When the type-aware pass auto-skips, its cached result votes in its place. A
+> file only the fast pass lints (JSON, YAML, Markdown and so on) keeps the fast
+> pass's report. `--max-warnings` and the exit code count the merged reports.
+> `--type-aware=off` and `--type-aware=only` run one split pass alone, so they
+> do not report unused directives.
 >
-> A local `--fix` inherits this from its checks. The fix child runs the full
-> config and would report an unused directive, but it only ever sees the files
-> the checks reported, and a file whose _only_ problem is an unused directive is
-> not one of them — so those directives survive a local fix run. In CI the check
-> is the full config, so they are reported and removed as before.
+> `--fix` removes them: the fix child runs the full config over every file a
+> check pass reported an unused directive in. It removes a whole comment that no
+> pass uses, or only the unused rule of a comment that a pass uses in part.
+>
+> ESLint does not see the rules that oxlint runs in hybrid mode, so an
+> `eslint-disable` directive for such a rule (for example `no-debugger`) is
+> always reported as unused, by the full config too. Use `oxlint-disable` for
+> those rules.
 
 ### Hybrid detection
 
@@ -503,10 +511,10 @@ skips type-aware linting entirely.
 
 When a `CI` environment variable is set the runner skips the two-pass split and
 runs a single full-config ESLint pass (alongside oxlint). CI cores are few, so
-the two-pass parallelism does not pay off, and the full config is the only one
-that reports unused `eslint-disable` directives — which you want enforced in CI.
-The pass also switches to `--cache-strategy content` so caches key on file
-contents rather than timestamps, which are unreliable across fresh checkouts.
+the two-pass parallelism does not pay off. The full config reports unused
+`eslint-disable` directives itself, so there is nothing to merge. The pass also
+switches to `--cache-strategy content` so caches key on file contents rather
+than timestamps, which are unreliable across fresh checkouts.
 
 ### Agent output
 
