@@ -46,7 +46,7 @@ function findReactXSettings(configs: ReadonlyArray<{ settings?: object }>): unkn
 }
 
 describe("react settings", () => {
-	it("documents the defaults upstream actually ships", ({ expect }) => {
+	it("should document the defaults upstream actually ships", ({ expect }) => {
 		expect.assertions(1);
 
 		// Guards the `@default` tags on `ReactSettings`, which are the only
@@ -58,7 +58,7 @@ describe("react settings", () => {
 		});
 	});
 
-	it("produces settings upstream accepts", ({ expect }) => {
+	it("should produce settings upstream accepts", ({ expect }) => {
 		expect.assertions(1);
 
 		// The annotation is the drift check: it collapses to `never` unless our
@@ -78,7 +78,7 @@ describe("react settings", () => {
 		expect(isESLintReactSettings(settings)).toBe(true);
 	});
 
-	it("applies the roblox-ts defaults", ({ expect }) => {
+	it("should apply the roblox-ts defaults", ({ expect }) => {
 		expect.assertions(1);
 
 		expect(reactSettings()).toStrictEqual({
@@ -87,7 +87,7 @@ describe("react settings", () => {
 		});
 	});
 
-	it("forwards user settings to both engines", async ({ expect }) => {
+	it("should forward user settings to both engines", async ({ expect }) => {
 		expect.assertions(2);
 
 		const options = {

@@ -34,19 +34,19 @@ function settingsFor(
 }
 
 describe("resolvePrettierSettings", () => {
-	it("falls back to the preset defaults", ({ expect }) => {
+	it("should fall back to the preset defaults", ({ expect }) => {
 		expect.assertions(1);
 
 		expect(settingsFor({})).toStrictEqual({ ...PRETTIER_DEFAULTS });
 	});
 
-	it("reads .prettierrc as JSON", ({ expect }) => {
+	it("should read .prettierrc as JSON", ({ expect }) => {
 		expect.assertions(1);
 
 		expect(settingsFor({ ".prettierrc": '{"printWidth": 80}' })["printWidth"]).toBe(80);
 	});
 
-	it("reads .prettierrc.yaml", ({ expect }) => {
+	it("should read .prettierrc.yaml", ({ expect }) => {
 		expect.assertions(1);
 
 		const settings = settingsFor({ ".prettierrc.yaml": "printWidth: 70\ntabWidth: 2\n" });
@@ -54,7 +54,7 @@ describe("resolvePrettierSettings", () => {
 		expect(settings).toMatchObject({ printWidth: 70, tabWidth: 2 });
 	});
 
-	it("reads the package.json prettier key", ({ expect }) => {
+	it("should read the package.json prettier key", ({ expect }) => {
 		expect.assertions(1);
 
 		const settings = settingsFor({
@@ -64,7 +64,7 @@ describe("resolvePrettierSettings", () => {
 		expect(settings["printWidth"]).toBe(60);
 	});
 
-	it("ignores a package.json prettier key naming a shareable config", ({ expect }) => {
+	it("should ignore a package.json prettier key naming a shareable config", ({ expect }) => {
 		expect.assertions(1);
 
 		const settings = settingsFor({
@@ -74,7 +74,7 @@ describe("resolvePrettierSettings", () => {
 		expect(settings["printWidth"]).toBe(PRETTIER_DEFAULTS.printWidth);
 	});
 
-	it("translates EditorConfig properties", ({ expect }) => {
+	it("should translate EditorConfig properties", ({ expect }) => {
 		expect.assertions(1);
 
 		const settings = settingsFor({
@@ -97,7 +97,7 @@ describe("resolvePrettierSettings", () => {
 		});
 	});
 
-	it("applies EditorConfig sections matching source files", ({ expect }) => {
+	it("should apply EditorConfig sections matching source files", ({ expect }) => {
 		expect.assertions(1);
 
 		const settings = settingsFor({
@@ -115,7 +115,7 @@ describe("resolvePrettierSettings", () => {
 		expect(settings["tabWidth"]).toBe(3);
 	});
 
-	it("lets a Prettier config win over EditorConfig", ({ expect }) => {
+	it("should let a Prettier config win over EditorConfig", ({ expect }) => {
 		expect.assertions(1);
 
 		const settings = settingsFor({
@@ -126,7 +126,7 @@ describe("resolvePrettierSettings", () => {
 		expect(settings["printWidth"]).toBe(80);
 	});
 
-	it("lets explicit factory options win over everything", ({ expect }) => {
+	it("should let explicit factory options win over everything", ({ expect }) => {
 		expect.assertions(1);
 
 		const settings = settingsFor({ ".prettierrc": '{"printWidth": 80}' }, { printWidth: 55 });
@@ -147,7 +147,7 @@ function arrowOptions(rules: unknown): unknown {
 }
 
 describe("factory parity", () => {
-	it("gives both engines the same arrow-return-style options", async ({ expect }) => {
+	it("should give both engines the same arrow-return-style options", async ({ expect }) => {
 		expect.assertions(2);
 
 		const eslintConfigs = await isentinel({ roblox: false, type: "package" });

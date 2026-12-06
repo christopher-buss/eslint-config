@@ -8,14 +8,14 @@ function severity(options: Parameters<typeof spellingRules>[0]): unknown {
 }
 
 describe("spellingRules", () => {
-	it("turns the checker off only in the editor when inEditor is false", ({ expect }) => {
+	it("should turn the checker off only in the editor when inEditor is false", ({ expect }) => {
 		expect.assertions(2);
 
 		expect(severity({ inEditor: false, isInEditor: true })).toBe("off");
 		expect(severity({ inEditor: false, isInEditor: false })).toBe("warn");
 	});
 
-	it("keeps the checker on everywhere by default", ({ expect }) => {
+	it("should keep the checker on everywhere by default", ({ expect }) => {
 		expect.assertions(2);
 
 		expect(severity({ isInEditor: true })).toBe("warn");

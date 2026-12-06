@@ -32,7 +32,7 @@ function lint(code: string): Array<Linter.LintMessage> {
 }
 
 describe("oxfmtSingleFix", () => {
-	it("keeps every message but merges the fixes into one", ({ expect }) => {
+	it("should keep every message but merge the fixes into one", ({ expect }) => {
 		expect.assertions(3);
 
 		const messages = lint("a = b;");
@@ -42,7 +42,7 @@ describe("oxfmtSingleFix", () => {
 		expect(messages[1]!.fix).toBeUndefined();
 	});
 
-	it("applies the merged fix whole", ({ expect }) => {
+	it("should apply the merged fix whole", ({ expect }) => {
 		expect.assertions(1);
 
 		const plugin = oxfmtSingleFix({ rules: { oxfmt: twoHunks } });

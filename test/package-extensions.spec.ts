@@ -50,7 +50,7 @@ const EXTENSION_INJECTIONS = packageExtensions.map((extension) => {
 });
 
 describe("packageExtensions", () => {
-	it("has one entry per package, sorted by name", ({ expect }) => {
+	it("should have one entry per package, sorted by name", ({ expect }) => {
 		expect.assertions(2);
 
 		const names = packageExtensions.map((extension) => extension.name);
@@ -60,16 +60,19 @@ describe("packageExtensions", () => {
 		expect(names).toStrictEqual(names.toSorted());
 	});
 
-	it.for(EXTENSION_INJECTIONS)("gives $name something to inject", ({ injected }, { expect }) => {
-		expect.assertions(1);
+	it.for(EXTENSION_INJECTIONS)(
+		"should give $name something to inject",
+		({ injected }, { expect }) => {
+			expect.assertions(1);
 
-		expect(injected.length).toBeGreaterThan(0);
-	});
+			expect(injected.length).toBeGreaterThan(0);
+		},
+	);
 
 	// An injected declaration that does not resolve leaves the import it
 	// repairs unresolved, and the type an error type all the same.
 	it.for(providers)(
-		"resolves $provider from $dependent",
+		"should resolve $provider from $dependent",
 		({ dependent, directory, provider }, { expect }) => {
 			expect.assertions(1);
 
@@ -79,7 +82,7 @@ describe("packageExtensions", () => {
 });
 
 describe("applyExtensions", () => {
-	it("injects declarations as optional peers", ({ expect }) => {
+	it("should inject declarations as optional peers", ({ expect }) => {
 		expect.assertions(2);
 
 		const manifest = applyExtensions({
@@ -91,7 +94,7 @@ describe("applyExtensions", () => {
 		expect(manifest.peerDependenciesMeta).toStrictEqual({ eslint: { optional: true } });
 	});
 
-	it("leaves an existing declaration untouched", ({ expect }) => {
+	it("should leave an existing declaration untouched", ({ expect }) => {
 		expect.assertions(2);
 
 		const manifest = applyExtensions({
@@ -104,7 +107,7 @@ describe("applyExtensions", () => {
 		expect(manifest.peerDependencies).toBeUndefined();
 	});
 
-	it("returns unlisted manifests unchanged", ({ expect }) => {
+	it("should return unlisted manifests unchanged", ({ expect }) => {
 		expect.assertions(1);
 
 		expect(applyExtensions({ name: "not-in-the-table", version: "1.0.0" })).toStrictEqual({
@@ -116,7 +119,7 @@ describe("applyExtensions", () => {
 	// The shipped hook carries the whole table but applies only the entries a
 	// consumer's program loads. Everything else repairs a package ESLint loads
 	// at runtime, where resolution was never broken.
-	it("leaves an entry no consumer loads alone", ({ expect }) => {
+	it("should leave an entry no consumer loads alone", ({ expect }) => {
 		expect.assertions(2);
 
 		const names = publishedExtensions.map((extension) => extension.name);
@@ -130,7 +133,7 @@ describe("applyExtensions", () => {
 });
 
 describe("publishedExtensions", () => {
-	it("is the flagged subset of the table", ({ expect }) => {
+	it("should be the flagged subset of the table", ({ expect }) => {
 		expect.assertions(2);
 
 		const flagged = packageExtensions.filter((extension) => extension.consumerFacing === true);
@@ -139,7 +142,7 @@ describe("publishedExtensions", () => {
 		expect(publishedExtensions.length).toBeLessThan(packageExtensions.length);
 	});
 
-	it("injects something for every entry it carries", ({ expect }) => {
+	it("should inject something for every entry it carries", ({ expect }) => {
 		expect.assertions(1);
 
 		const providerCounts = publishedExtensions.map((extension) => {
@@ -207,7 +210,7 @@ describe("collectSurface", () => {
 			.toSorted();
 	}
 
-	it("follows only what the entry points reach", ({ expect, onTestFinished }) => {
+	it("should follow only what the entry points reach", ({ expect, onTestFinished }) => {
 		expect.assertions(1);
 
 		const directory = writePackage(onTestFinished);
@@ -248,7 +251,7 @@ describe("collectSurface", () => {
 			{ exports: "./dist/esm.mjs", imports: { "#private": "./dist/private.js" } },
 			"dist/private.d.ts",
 		],
-	])("reaches the surface from %s", ([, manifest, reached], { expect, onTestFinished }) => {
+	])("should reach the surface from %s", ([, manifest, reached], { expect, onTestFinished }) => {
 		expect.assertions(2);
 
 		const surface = surfaceOf(writePackage(onTestFinished), manifest);
@@ -263,7 +266,7 @@ describe("collectSurface", () => {
 		["with a folder subpath", { exports: { "./": "./dist/" } }],
 		["with typesVersions", { exports: "./dist/index.js", typesVersions: {} }],
 		["when no entry point resolves", { exports: "./dist/missing.js" }],
-	])("walks every declaration %s", ([, manifest], { expect, onTestFinished }) => {
+	])("should walk every declaration %s", ([, manifest], { expect, onTestFinished }) => {
 		expect.assertions(1);
 
 		const directory = writePackage(onTestFinished);
@@ -275,7 +278,7 @@ describe("collectSurface", () => {
 describe("extendManifest", () => {
 	const table = [{ name: "example", dependencies: { "@types/estree": "^1" }, fixedIn: "2.0.0" }];
 
-	it("extends a version below the upstream fix", ({ expect }) => {
+	it("should extend a version below the upstream fix", ({ expect }) => {
 		expect.assertions(1);
 
 		const manifest = extendManifest({ name: "example", version: "1.9.9" }, table);
@@ -283,7 +286,7 @@ describe("extendManifest", () => {
 		expect(manifest.dependencies).toStrictEqual({ "@types/estree": "^1" });
 	});
 
-	it.for(["2.0.0", "2.0.1", "10.0.0"])("leaves %s alone", (version, { expect }) => {
+	it.for(["2.0.0", "2.0.1", "10.0.0"])("should leave %s alone", (version, { expect }) => {
 		expect.assertions(1);
 
 		const manifest = extendManifest({ name: "example", version }, table);
@@ -291,7 +294,7 @@ describe("extendManifest", () => {
 		expect(manifest.dependencies).toBeUndefined();
 	});
 
-	it("treats a prerelease as its release version", ({ expect }) => {
+	it("should treat a prerelease as its release version", ({ expect }) => {
 		expect.assertions(1);
 
 		const manifest = extendManifest({ name: "example", version: "2.0.0-beta.1" }, table);

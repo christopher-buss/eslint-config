@@ -36,7 +36,10 @@ function nestedDirectory(root: string): string {
 }
 
 describe("resolveLocalBin", () => {
-	it("prefers the nearest node_modules over an ancestor's", ({ expect, onTestFinished }) => {
+	it("should prefer the nearest node_modules over an ancestor's", ({
+		expect,
+		onTestFinished,
+	}) => {
 		expect.assertions(1);
 
 		const root = temporaryDirectory(onTestFinished);
@@ -47,7 +50,7 @@ describe("resolveLocalBin", () => {
 		expect(resolveLocalBin("eslint", nested)).toBe(path.join(near, "bin", "eslint.js"));
 	});
 
-	it("falls back to an ancestor's node_modules", ({ expect, onTestFinished }) => {
+	it("should fall back to an ancestor's node_modules", ({ expect, onTestFinished }) => {
 		expect.assertions(1);
 
 		const root = temporaryDirectory(onTestFinished);
@@ -57,7 +60,7 @@ describe("resolveLocalBin", () => {
 		expect(resolveLocalBin("eslint", nested)).toBe(path.join(far, "bin", "eslint.js"));
 	});
 
-	it("resolves a string bin against the package root", ({ expect, onTestFinished }) => {
+	it("should resolve a string bin against the package root", ({ expect, onTestFinished }) => {
 		expect.assertions(1);
 
 		const root = temporaryDirectory(onTestFinished);
@@ -66,7 +69,7 @@ describe("resolveLocalBin", () => {
 		expect(resolveLocalBin("oxlint", root)).toBe(path.join(installed, "bin", "oxlint.js"));
 	});
 
-	it("reports a package it cannot find", ({ expect, onTestFinished }) => {
+	it("should report a package it cannot find", ({ expect, onTestFinished }) => {
 		expect.assertions(1);
 
 		const root = temporaryDirectory(onTestFinished);
@@ -74,7 +77,10 @@ describe("resolveLocalBin", () => {
 		expect(() => resolveLocalBin("eslint", root)).toThrow(CliError);
 	});
 
-	it("reports a package that declares no matching bin entry", ({ expect, onTestFinished }) => {
+	it("should report a package that declares no matching bin entry", ({
+		expect,
+		onTestFinished,
+	}) => {
 		expect.assertions(1);
 
 		const root = temporaryDirectory(onTestFinished);
@@ -83,7 +89,7 @@ describe("resolveLocalBin", () => {
 		expect(() => resolveLocalBin("eslint", root)).toThrow(/does not declare/u);
 	});
 
-	it("reports a manifest it cannot parse rather than throwing a parse error", ({
+	it("should report a manifest it cannot parse rather than throwing a parse error", ({
 		expect,
 		onTestFinished,
 	}) => {

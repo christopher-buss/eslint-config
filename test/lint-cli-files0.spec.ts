@@ -183,7 +183,7 @@ async function runQuietly(
 }
 
 describe("--files0-from parsing", () => {
-	it("leaves the paths empty for the list to fill, never the '.' default", ({ expect }) => {
+	it("should leave the paths empty for the list to fill, never the '.' default", ({ expect }) => {
 		expect.assertions(2);
 
 		const options = parseArguments(["--files0-from", "-"], {});
@@ -192,13 +192,13 @@ describe("--files0-from parsing", () => {
 		expect(options.paths).toStrictEqual([]);
 	});
 
-	it("accepts the inline form", ({ expect }) => {
+	it("should accept the inline form", ({ expect }) => {
 		expect.assertions(1);
 
 		expect(parseArguments(["--files0-from=list.bin"], {}).filesFrom).toBe("list.bin");
 	});
 
-	it("refuses positional paths alongside a list", ({ expect }) => {
+	it("should refuse positional paths alongside a list", ({ expect }) => {
 		expect.assertions(1);
 
 		expect(() => parseArguments(["--files0-from", "-", "src"], {})).toThrow(
@@ -206,7 +206,7 @@ describe("--files0-from parsing", () => {
 		);
 	});
 
-	it("refuses a repeated or empty --files0-from", ({ expect }) => {
+	it("should refuse a repeated or empty --files0-from", ({ expect }) => {
 		expect.assertions(3);
 
 		expect(() => parseArguments(["--files0-from", "a", "--files0-from=b"], {})).toThrow(
@@ -216,7 +216,7 @@ describe("--files0-from parsing", () => {
 		expect(() => parseArguments(["--files0-from"], {})).toThrow(CliError);
 	});
 
-	it("refuses ESLint's stdin source flags, which the engine's stdin cannot serve", ({
+	it("should refuse ESLint's stdin source flags, which the engine's stdin cannot serve", ({
 		expect,
 	}) => {
 		expect.assertions(3);
@@ -233,7 +233,7 @@ describe("--files0-from parsing", () => {
 });
 
 describe("runLint --files0-from", () => {
-	it("treats an empty list as a successful no-op that spawns nothing", async ({
+	it("should treat an empty list as a successful no-op that spawns nothing", async ({
 		expect,
 		onTestFinished,
 	}) => {
@@ -250,7 +250,7 @@ describe("runLint --files0-from", () => {
 		expect(readRecorded(log)).toStrictEqual([]);
 	});
 
-	it("rejects a list that is not valid UTF-8 without linting anything", async ({
+	it("should reject a list that is not valid UTF-8 without linting anything", async ({
 		expect,
 		onTestFinished,
 	}) => {
@@ -265,7 +265,7 @@ describe("runLint --files0-from", () => {
 		expect(readRecorded(log)).toStrictEqual([]);
 	});
 
-	it("rejects an empty entry rather than guessing what it meant", async ({
+	it("should reject an empty entry rather than guessing what it meant", async ({
 		expect,
 		onTestFinished,
 	}) => {
@@ -280,7 +280,7 @@ describe("runLint --files0-from", () => {
 		expect(readRecorded(log)).toStrictEqual([]);
 	});
 
-	it("rejects an unreadable list file", async ({ expect, onTestFinished }) => {
+	it("should reject an unreadable list file", async ({ expect, onTestFinished }) => {
 		expect.assertions(1);
 
 		const { directory } = recordingFixture(onTestFinished);
@@ -290,7 +290,7 @@ describe("runLint --files0-from", () => {
 		);
 	});
 
-	it("hands every engine of a concurrent run the exact selected paths", async ({
+	it("should hand every engine of a concurrent run the exact selected paths", async ({
 		expect,
 		onTestFinished,
 	}) => {
@@ -315,7 +315,7 @@ describe("runLint --files0-from", () => {
 		]);
 	});
 
-	it("hands a sequential run's lone engine the exact selected paths, read from a file", async ({
+	it("should hand a sequential run's lone engine the exact selected paths, read from a file", async ({
 		expect,
 		onTestFinished,
 	}) => {
@@ -337,7 +337,7 @@ describe("runLint --files0-from", () => {
 		expect(targetsOf(children[0]!, selected.length)).toStrictEqual(selected.map(asArgument));
 	});
 
-	it("carries 5,000 distinct files (well past any command-line limit) in one run", async ({
+	it("should carry 5,000 distinct files (well past any command-line limit) in one run", async ({
 		expect,
 		onTestFinished,
 	}) => {
@@ -418,7 +418,7 @@ describe("engine bootstrap", () => {
 		});
 	}
 
-	it("installs the streamed arguments as the engine's own argv", async ({
+	it("should install the streamed arguments as the engine's own argv", async ({
 		expect,
 		onTestFinished,
 	}) => {
@@ -432,7 +432,7 @@ describe("engine bootstrap", () => {
 		expect(JSON.parse(stdout)).toStrictEqual({ argv: [process.execPath, bin, ...args] });
 	});
 
-	it("exits 2 with a message when the argument payload is malformed", async ({
+	it("should exit 2 with a message when the argument payload is malformed", async ({
 		expect,
 		onTestFinished,
 	}) => {
@@ -546,7 +546,7 @@ describe.skipIf(process.platform === "win32")("cancellation", () => {
 		return { code, pids: pids() };
 	}
 
-	it("stops every engine of a concurrent run and exits with the signal's code", async ({
+	it("should stop every engine of a concurrent run and exit with the signal's code", async ({
 		expect,
 		onTestFinished,
 	}) => {
@@ -563,7 +563,7 @@ describe.skipIf(process.platform === "win32")("cancellation", () => {
 		expect(pids.filter((pid) => isAlive(pid))).toStrictEqual([]);
 	}, 40_000);
 
-	it("stops the engine of a sequential run and starts nothing after it", async ({
+	it("should stop the engine of a sequential run and start nothing after it", async ({
 		expect,
 		onTestFinished,
 	}) => {
@@ -597,7 +597,7 @@ function killRecordedPid(pidFile: string): void {
 }
 
 describe.skipIf(process.platform === "win32")("staged cancellation", () => {
-	it("starts no deferred child after a SIGINT during planning, fails, and resets per run", async ({
+	it("should start no deferred child after a SIGINT during planning, fail, and reset per run", async ({
 		expect,
 		onTestFinished,
 	}) => {
@@ -714,7 +714,7 @@ describe("isentinel-lint over real engines", () => {
 	const selected = SELECTED;
 	const checkArgs = ["--files0-from", "-", "--no-oxlint-type-aware", "--no-agents"];
 
-	it("lints exactly the listed files with both engines, then skips the typed pass", async ({
+	it("should lint exactly the listed files with both engines, then skip the typed pass", async ({
 		expect,
 		onTestFinished,
 	}) => {
@@ -742,7 +742,7 @@ describe("isentinel-lint over real engines", () => {
 		expect(second.output).toContain("skipping the type-aware ESLint pass");
 	}, 60_000);
 
-	it("fixes exactly the listed files", async ({ expect, onTestFinished }) => {
+	it("should fix exactly the listed files", async ({ expect, onTestFinished }) => {
 		expect.assertions(3);
 
 		const directory = realEngineFixture(onTestFinished, false);
@@ -756,7 +756,7 @@ describe("isentinel-lint over real engines", () => {
 		expect(fixed(UNSELECTED)).toBe(false);
 	}, 60_000);
 
-	it("lints a 5,000-path list in one invocation without overflowing a command line", async ({
+	it("should lint a 5,000-path list in one invocation without overflowing a command line", async ({
 		expect,
 		onTestFinished,
 	}) => {

@@ -287,7 +287,7 @@ function hasOxlintMarker(configs: Array<TypedFlatConfigItem>): boolean {
 }
 
 describe("hybrid marker", () => {
-	it("stamps the oxlint marker only when hybrid mode is enabled", async ({ expect }) => {
+	it("should stamp the oxlint marker only when hybrid mode is enabled", async ({ expect }) => {
 		expect.assertions(2);
 
 		const hybrid = await isentinel({
@@ -666,7 +666,7 @@ describe("scoped roblox complement", () => {
 		});
 	}
 
-	it("applies node rules to the complement with the roblox scope excluded", ({ expect }) => {
+	it("should apply node rules to the complement with the roblox scope excluded", ({ expect }) => {
 		expect.assertions(2);
 
 		const config = oxlintIsentinel({
@@ -693,7 +693,7 @@ describe("scoped roblox complement", () => {
 		});
 	}
 
-	it("turns off checkThenables for the complement only", ({ expect }) => {
+	it("should turn off checkThenables for the complement only", ({ expect }) => {
 		expect.assertions(4);
 
 		const config = oxlintIsentinel({
@@ -726,7 +726,7 @@ describe("scoped roblox complement", () => {
 		});
 	});
 
-	it("adds no node rules to the default roblox config", ({ expect }) => {
+	it("should add no node rules to the default roblox config", ({ expect }) => {
 		expect.assertions(1);
 
 		const config = oxlintIsentinel({
@@ -741,7 +741,7 @@ describe("scoped roblox complement", () => {
 	const outsideScope = ["a.ts", "a.tsx", "a.js"];
 
 	it.for(outsideScope)(
-		"gives %s the oxlint rules of roblox: false when outside the scope",
+		"should give %s the oxlint rules of roblox: false when outside the scope",
 		(filePath, { expect }) => {
 			expect.assertions(1);
 
@@ -760,7 +760,7 @@ describe("scoped roblox complement", () => {
 	);
 
 	it.for(outsideScope)(
-		"gives %s the eslint rules of roblox: false when outside the scope",
+		"should give %s the eslint rules of roblox: false when outside the scope",
 		async (filePath, { expect }) => {
 			expect.assertions(1);
 

@@ -7,7 +7,7 @@ describe("node config", () => {
 	// `nodeRules` includes unicorn rules, so the config has to register the
 	// unicorn plugin itself: ESLint rejects a rule whose plugin is missing
 	// before it lints anything.
-	it("lints on its own, without the unicorn config", async ({ expect }) => {
+	it("should lint on its own, without the unicorn config", async ({ expect }) => {
 		expect.assertions(1);
 
 		const eslint = new ESLint({

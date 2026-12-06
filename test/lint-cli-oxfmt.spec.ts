@@ -110,7 +110,7 @@ function oxfmtFixture(
 }
 
 describe("--oxfmt parsing", () => {
-	it("defaults on and turns off with --no-oxfmt", ({ expect }) => {
+	it("should default on and turn off with --no-oxfmt", ({ expect }) => {
 		expect.assertions(2);
 
 		expect(parseArguments([], {}).oxfmt).toBe(true);
@@ -119,7 +119,7 @@ describe("--oxfmt parsing", () => {
 });
 
 describe("runLint oxfmt pass", () => {
-	it("checks formatting alongside the linters", async ({ expect, onTestFinished }) => {
+	it("should check formatting alongside the linters", async ({ expect, onTestFinished }) => {
 		expect.assertions(2);
 
 		const { directory, log } = oxfmtFixture(onTestFinished);
@@ -140,7 +140,7 @@ describe("runLint oxfmt pass", () => {
 		]);
 	});
 
-	it("fails the run when a file is not formatted", async ({ expect, onTestFinished }) => {
+	it("should fail the run when a file is not formatted", async ({ expect, onTestFinished }) => {
 		expect.assertions(1);
 
 		const { directory } = oxfmtFixture(onTestFinished, { oxfmtExitCode: 1 });
@@ -149,7 +149,7 @@ describe("runLint oxfmt pass", () => {
 		expect(code).toBe(1);
 	});
 
-	it("writes last in a --fix run", async ({ expect, onTestFinished }) => {
+	it("should write last in a --fix run", async ({ expect, onTestFinished }) => {
 		expect.assertions(2);
 
 		const { directory, log } = oxfmtFixture(onTestFinished);
@@ -171,7 +171,7 @@ describe("runLint oxfmt pass", () => {
 		});
 	});
 
-	it("fails a --fix run when oxfmt --write fails", async ({ expect, onTestFinished }) => {
+	it("should fail a --fix run when oxfmt --write fails", async ({ expect, onTestFinished }) => {
 		expect.assertions(1);
 
 		const { directory } = oxfmtFixture(onTestFinished, { oxfmtExitCode: 2 });
@@ -183,7 +183,7 @@ describe("runLint oxfmt pass", () => {
 		expect(code).not.toBe(0);
 	});
 
-	it("prints the oxfmt command", async ({ expect, onTestFinished }) => {
+	it("should print the oxfmt command", async ({ expect, onTestFinished }) => {
 		expect.assertions(1);
 
 		const { directory } = oxfmtFixture(onTestFinished);
@@ -197,7 +197,7 @@ describe("runLint oxfmt pass", () => {
 		expect(printed).toContain("oxfmt --check --config");
 	});
 
-	it("skips oxfmt without a config, with --no-oxfmt, or for a single engine", async ({
+	it("should skip oxfmt without a config, with --no-oxfmt, or for a single engine", async ({
 		expect,
 		onTestFinished,
 	}) => {
@@ -220,7 +220,7 @@ describe("runLint oxfmt pass", () => {
 		expect(ranOxfmt).toStrictEqual([false, false, false]);
 	});
 
-	it("warns and formats the run's targets when the ESLint ignores cannot be resolved", ({
+	it("should warn and format the run's targets when the ESLint ignores cannot be resolved", ({
 		expect,
 		onTestFinished,
 	}) => {
@@ -238,7 +238,7 @@ describe("runLint oxfmt pass", () => {
 		expect(formatted!.notice).toMatch(/could not resolve the ESLint ignores/);
 	});
 
-	it("errors clearly when oxfmt is not installed", async ({ expect, onTestFinished }) => {
+	it("should error clearly when oxfmt is not installed", async ({ expect, onTestFinished }) => {
 		expect.assertions(1);
 
 		const { directory } = oxfmtFixture(onTestFinished, { oxfmt: false });
@@ -292,7 +292,7 @@ function formatPaths(directory: string, argv: Array<string>, mutate: boolean): A
 }
 
 describe("oxfmt targets", () => {
-	it("passes only the files ESLint lints", ({ expect, onTestFinished }) => {
+	it("should pass only the files ESLint lints", ({ expect, onTestFinished }) => {
 		expect.assertions(1);
 
 		const directory = eslintIgnoreFixture(onTestFinished);
@@ -304,7 +304,7 @@ describe("oxfmt targets", () => {
 		]);
 	});
 
-	it("filters with --no-cache and with --print as well", ({ expect, onTestFinished }) => {
+	it("should filter with --no-cache and with --print as well", ({ expect, onTestFinished }) => {
 		expect.assertions(2);
 
 		const directory = eslintIgnoreFixture(onTestFinished);
@@ -314,7 +314,7 @@ describe("oxfmt targets", () => {
 		expect(formatPaths(directory, [], false)).toStrictEqual(expected);
 	});
 
-	it("narrows explicit targets the same way", ({ expect, onTestFinished }) => {
+	it("should narrow explicit targets the same way", ({ expect, onTestFinished }) => {
 		expect.assertions(1);
 
 		const directory = eslintIgnoreFixture(onTestFinished);
@@ -324,7 +324,7 @@ describe("oxfmt targets", () => {
 		]);
 	});
 
-	it("runs no oxfmt child when ESLint ignores every target", async ({
+	it("should run no oxfmt child when ESLint ignores every target", async ({
 		expect,
 		onTestFinished,
 	}) => {
@@ -391,7 +391,7 @@ describe("runLint oxfmt targets", () => {
 		["--check", []],
 		["--write", ["--fix"]],
 	] as const)(
-		"hands oxfmt only the files ESLint lints (%s)",
+		"should hand oxfmt only the files ESLint lints (%s)",
 		async ([flag, argv], { expect, onTestFinished }) => {
 			expect.assertions(2);
 
@@ -419,7 +419,10 @@ describe("runLint oxfmt targets", () => {
 });
 
 describe("oxfmt candidates", () => {
-	it("skips files oxfmt cannot format before classifying them", ({ expect, onTestFinished }) => {
+	it("should skip files oxfmt cannot format before classifying them", ({
+		expect,
+		onTestFinished,
+	}) => {
 		expect.assertions(1);
 
 		const directory = eslintIgnoreFixture(onTestFinished);
@@ -441,7 +444,7 @@ describe("oxfmt candidates", () => {
 		]);
 	});
 
-	it("matches oxfmt's extensions and names", ({ expect }) => {
+	it("should match oxfmt's extensions and names", ({ expect }) => {
 		expect.assertions(1);
 
 		expect(
@@ -460,7 +463,7 @@ describe("oxfmt candidates", () => {
 		).toStrictEqual([true, true, true, true, false, false, true, true, false, true]);
 	});
 
-	it("keeps Lua out of the oxfmt list", ({ expect, onTestFinished }) => {
+	it("should keep Lua out of the oxfmt list", ({ expect, onTestFinished }) => {
 		expect.assertions(1);
 
 		const directory = eslintIgnoreFixture(onTestFinished);
@@ -475,7 +478,7 @@ describe("oxfmt candidates", () => {
 });
 
 describe("oxfmt targets under --no-cache", () => {
-	it("memoizes the ignore answer without spawning the helper again", ({
+	it("should memoize the ignore answer without spawning the helper again", ({
 		expect,
 		onTestFinished,
 	}) => {
@@ -512,7 +515,7 @@ describe("oxfmt targets under --no-cache", () => {
 });
 
 describe("explicit oxfmt targets", () => {
-	it("classifies a target that exists but is not listed", ({ expect, onTestFinished }) => {
+	it("should classify a target that exists but is not listed", ({ expect, onTestFinished }) => {
 		expect.assertions(1);
 
 		const directory = eslintIgnoreFixture(onTestFinished);
@@ -527,7 +530,7 @@ describe("explicit oxfmt targets", () => {
 		]);
 	});
 
-	it("falls back to the targets as given for a glob", ({ expect, onTestFinished }) => {
+	it("should fall back to the targets as given for a glob", ({ expect, onTestFinished }) => {
 		expect.assertions(2);
 
 		const directory = eslintIgnoreFixture(onTestFinished);
@@ -541,7 +544,7 @@ describe("explicit oxfmt targets", () => {
 		expect(formatted!.notice).toMatch(/matches no file/);
 	});
 
-	it("does not fall back for a deleted file the listing still holds", ({
+	it("should not fall back for a deleted file the listing still holds", ({
 		expect,
 		onTestFinished,
 	}) => {
@@ -556,7 +559,7 @@ describe("explicit oxfmt targets", () => {
 	});
 
 	it.runIf(process.platform === "win32")(
-		"falls back for a directory spelled in another case",
+		"should fall back for a directory spelled in another case",
 		({ expect, onTestFinished }) => {
 			expect.assertions(1);
 
@@ -571,7 +574,7 @@ describe("explicit oxfmt targets", () => {
 		},
 	);
 
-	it("drops targets outside the cwd, which ESLint does not lint", ({
+	it("should drop targets outside the cwd, which ESLint does not lint", ({
 		expect,
 		onTestFinished,
 	}) => {

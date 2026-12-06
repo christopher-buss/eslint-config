@@ -103,13 +103,13 @@ function budget(environment: NodeJS.ProcessEnv, memory: MemoryFacts): HeapBudget
 }
 
 describe("resolveHeapSetting", () => {
-	it("defaults to auto", ({ expect }) => {
+	it("should default to auto", ({ expect }) => {
 		expect.assertions(1);
 
 		expect(resolveHeapSetting({})).toStrictEqual({ kind: "auto" });
 	});
 
-	it("reads a size in MB, off, and falls back to auto on anything else", ({ expect }) => {
+	it("should read a size in MB, off, and fall back to auto on anything else", ({ expect }) => {
 		expect.assertions(4);
 
 		expect(resolveHeapSetting({ LINT_TYPED_HEAP_MB: "8192" })).toStrictEqual({
@@ -121,7 +121,9 @@ describe("resolveHeapSetting", () => {
 		expect(resolveHeapSetting({ LINT_TYPED_HEAP_MB: "auto" })).toStrictEqual({ kind: "auto" });
 	});
 
-	it("lets a heap size already in NODE_OPTIONS win over LINT_TYPED_HEAP_MB", ({ expect }) => {
+	it("should let a heap size already in NODE_OPTIONS win over LINT_TYPED_HEAP_MB", ({
+		expect,
+	}) => {
 		expect.assertions(2);
 
 		expect(
@@ -137,7 +139,7 @@ describe("resolveHeapSetting", () => {
 });
 
 describe("heap budget", () => {
-	it("splits half the memory across the workers under auto", ({ expect }) => {
+	it("should split half the memory across the workers under auto", ({ expect }) => {
 		expect.assertions(3);
 
 		const auto = budget({}, LARGE_MACHINE);
@@ -148,7 +150,7 @@ describe("heap budget", () => {
 		expect(heapPerWorkerMb(auto, 12)).toBeUndefined();
 	});
 
-	it("caps the workers so each keeps twice Node's default heap", ({ expect }) => {
+	it("should cap the workers so each keeps twice Node's default heap", ({ expect }) => {
 		expect.assertions(5);
 
 		expect(heapWorkerCap(budget({}, SMALL_MACHINE))).toBe(2);
@@ -161,7 +163,7 @@ describe("heap budget", () => {
 		expect(heapWorkerCap(budget({}, { availableMb: 2048, defaultHeapMb: 2048 }))).toBe(1);
 	});
 
-	it("places no cap and adds no flag when off or inherited", ({ expect }) => {
+	it("should place no cap and add no flag when off or inherited", ({ expect }) => {
 		expect.assertions(4);
 
 		const off = budget({ LINT_TYPED_HEAP_MB: "off" }, SMALL_MACHINE);
@@ -173,7 +175,7 @@ describe("heap budget", () => {
 		expect(heapPerWorkerMb(inherited, 6)).toBeUndefined();
 	});
 
-	it("never tightens an explicit LINT_MAX_WORKERS", ({ expect }) => {
+	it("should never tighten an explicit LINT_MAX_WORKERS", ({ expect }) => {
 		expect.assertions(2);
 
 		const explicit = resolveWorkerLimits({ LINT_MAX_WORKERS: "6" }, 32, false);
@@ -187,7 +189,7 @@ describe("heap budget", () => {
 });
 
 describe("heap flag on composed children", () => {
-	it("gives only the program-building child the flag", ({ expect, onTestFinished }) => {
+	it("should give only the program-building child the flag", ({ expect, onTestFinished }) => {
 		expect.assertions(5);
 
 		const directory = temporaryDirectory(onTestFinished);
@@ -208,7 +210,7 @@ describe("heap flag on composed children", () => {
 		});
 	});
 
-	it("gives the full pass the flag in CI", ({ expect, onTestFinished }) => {
+	it("should give the full pass the flag in CI", ({ expect, onTestFinished }) => {
 		expect.assertions(1);
 
 		const directory = temporaryDirectory(onTestFinished);
@@ -220,7 +222,10 @@ describe("heap flag on composed children", () => {
 		expect(byLabel(commands, "eslint").env["NODE_OPTIONS"]).toBe("--max-old-space-size=49152");
 	});
 
-	it("appends to an inherited NODE_OPTIONS without a heap size", ({ expect, onTestFinished }) => {
+	it("should append to an inherited NODE_OPTIONS without a heap size", ({
+		expect,
+		onTestFinished,
+	}) => {
 		expect.assertions(1);
 
 		const directory = temporaryDirectory(onTestFinished);
@@ -234,7 +239,7 @@ describe("heap flag on composed children", () => {
 		);
 	});
 
-	it("keeps a heap size the user put in NODE_OPTIONS", ({ expect, onTestFinished }) => {
+	it("should keep a heap size the user put in NODE_OPTIONS", ({ expect, onTestFinished }) => {
 		expect.assertions(1);
 
 		const directory = temporaryDirectory(onTestFinished);
@@ -247,7 +252,7 @@ describe("heap flag on composed children", () => {
 		expect(Object.hasOwn(byLabel(commands, "typed").env, "NODE_OPTIONS")).toBe(false);
 	});
 
-	it("uses an explicit size as given", ({ expect, onTestFinished }) => {
+	it("should use an explicit size as given", ({ expect, onTestFinished }) => {
 		expect.assertions(1);
 
 		const directory = temporaryDirectory(onTestFinished);
@@ -259,7 +264,7 @@ describe("heap flag on composed children", () => {
 		expect(byLabel(commands, "typed").env["NODE_OPTIONS"]).toBe("--max-old-space-size=6144");
 	});
 
-	it("runs fewer workers on a small machine instead of overrunning its memory", ({
+	it("should run fewer workers on a small machine instead of overrunning its memory", ({
 		expect,
 		onTestFinished,
 	}) => {
@@ -278,7 +283,7 @@ describe("heap flag on composed children", () => {
 		expect(Object.hasOwn(typed.env, "NODE_OPTIONS")).toBe(false);
 	});
 
-	it("sizes workers exactly as before when off", ({ expect, onTestFinished }) => {
+	it("should size workers exactly as before when off", ({ expect, onTestFinished }) => {
 		expect.assertions(3);
 
 		const directory = temporaryDirectory(onTestFinished);
@@ -305,7 +310,7 @@ describe("heap flag on composed children", () => {
 		expect(typed.watchHeap).toBe(false);
 	});
 
-	it("leaves the cache key alone", ({ expect }) => {
+	it("should leave the cache key alone", ({ expect }) => {
 		expect.assertions(1);
 
 		expect(
@@ -349,7 +354,7 @@ describe("out-of-memory hint", () => {
 		return () => written.join("");
 	}
 
-	it("names the override after a concurrent typed child runs out of heap", async ({
+	it("should name the override after a concurrent typed child runs out of heap", async ({
 		expect,
 		onTestFinished,
 	}) => {
@@ -374,7 +379,7 @@ describe("out-of-memory hint", () => {
 		expect(stderr()).not.toContain(outOfMemoryHint("fast"));
 	}, 15_000);
 
-	it("names the override after a lone child runs out of heap, keeping its stderr", async ({
+	it("should name the override after a lone child runs out of heap, keeping its stderr", async ({
 		expect,
 		onTestFinished,
 	}) => {
@@ -395,7 +400,7 @@ describe("out-of-memory hint", () => {
 		expect(stderr()).toContain(outOfMemoryHint("eslint"));
 	}, 15_000);
 
-	it("stays quiet when the child fails for another reason", async ({
+	it("should stay quiet when the child fails for another reason", async ({
 		expect,
 		onTestFinished,
 	}) => {
@@ -414,7 +419,7 @@ describe("out-of-memory hint", () => {
 		expect(stderr()).not.toContain("ran out of memory");
 	}, 15_000);
 
-	it("names the override after the main thread runs out of heap", async ({
+	it("should name the override after the main thread runs out of heap", async ({
 		expect,
 		onTestFinished,
 	}) => {
@@ -433,7 +438,7 @@ describe("out-of-memory hint", () => {
 		expect(stderr()).toContain(outOfMemoryHint("typed"));
 	}, 15_000);
 
-	it("leaves an unwatched child alone", async ({ expect, onTestFinished }) => {
+	it("should leave an unwatched child alone", async ({ expect, onTestFinished }) => {
 		expect.assertions(1);
 
 		const directory = temporaryDirectory(onTestFinished);
@@ -480,7 +485,7 @@ export default [{
 }];
 `;
 
-	it("inherit the limit set through NODE_OPTIONS", ({ expect, onTestFinished }) => {
+	it("should inherit the limit set through NODE_OPTIONS", ({ expect, onTestFinished }) => {
 		expect.assertions(4);
 
 		const directory = temporaryDirectory(onTestFinished);

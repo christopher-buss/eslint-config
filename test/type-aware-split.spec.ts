@@ -494,7 +494,7 @@ const environmentCases: Array<EnvironmentCase> = [
 
 describe("eslint_type_aware environment variable", () => {
 	it.for(environmentCases)(
-		"env=$env option=$option -> $expected",
+		"should resolve env=$env option=$option to $expected",
 		async ({ env, expected, option }, { expect }) => {
 			expect.assertions(1);
 

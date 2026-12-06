@@ -41,7 +41,7 @@ function nestedWorktree(root: string): string {
 }
 
 describe(resolvePackageManifest, () => {
-	it("prefers the nested worktree's copy over the parent checkout's", ({
+	it("should prefer the nested worktree's copy over the parent checkout's", ({
 		expect,
 		onTestFinished,
 	}) => {
@@ -55,7 +55,7 @@ describe(resolvePackageManifest, () => {
 		expect(resolvePackageManifest("oxlint-tsgolint", nested)).toBe(near);
 	});
 
-	it("falls back to an ancestor's node_modules", ({ expect, onTestFinished }) => {
+	it("should fall back to an ancestor's node_modules", ({ expect, onTestFinished }) => {
 		expect.assertions(1);
 
 		const root = temporaryDirectory(onTestFinished);
@@ -65,7 +65,10 @@ describe(resolvePackageManifest, () => {
 		expect(resolvePackageManifest("oxfmt", nested)).toBe(far);
 	});
 
-	it("finds a package whose exports map hides its manifest", ({ expect, onTestFinished }) => {
+	it("should find a package whose exports map hides its manifest", ({
+		expect,
+		onTestFinished,
+	}) => {
 		expect.assertions(1);
 
 		const root = temporaryDirectory(onTestFinished);
@@ -76,7 +79,10 @@ describe(resolvePackageManifest, () => {
 		expect(resolvePackageManifest("hidden", root)).toBe(manifest);
 	});
 
-	it("returns undefined for a package that is not installed", ({ expect, onTestFinished }) => {
+	it("should return undefined for a package that is not installed", ({
+		expect,
+		onTestFinished,
+	}) => {
 		expect.assertions(1);
 
 		const root = temporaryDirectory(onTestFinished);
@@ -86,7 +92,10 @@ describe(resolvePackageManifest, () => {
 });
 
 describe(isPackageInstalled, () => {
-	it("reports only what resolves from the given directory", ({ expect, onTestFinished }) => {
+	it("should report only what resolves from the given directory", ({
+		expect,
+		onTestFinished,
+	}) => {
 		expect.assertions(2);
 
 		const root = temporaryDirectory(onTestFinished);
