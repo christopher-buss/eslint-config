@@ -58,7 +58,7 @@ export function combineResults(
 	const votes = new Map<string, Array<Array<Linter.LintMessage>>>();
 	for (const result of lists.flat()) {
 		const reports = result.messages.filter(isUnusedDirective);
-		const rest = reports.length === 0 ? result : withStats(result, reports, -1);
+		const rest = reports.length === 0 ? result : withoutMessages(result, reports);
 		const seen = byFile.get(result.filePath);
 		byFile.set(result.filePath, seen === undefined ? { ...rest } : merge(seen, rest));
 		votes.set(result.filePath, [...(votes.get(result.filePath) ?? []), reports]);
@@ -69,7 +69,7 @@ export function combineResults(
 			...(votes.get(result.filePath) ?? []),
 			...cachedVotes(cached, result.filePath),
 		]);
-		const settled = kept.length === 0 ? result : withStats(result, kept, 1);
+		const settled = kept.length === 0 ? result : withMessages(result, kept);
 		return {
 			...settled,
 			messages: settled.messages.toSorted(byPosition),
@@ -131,6 +131,30 @@ export function summarize(
 }
 
 /**
+ * The outcomes without their unused-directive reports, counts kept in step. A
+ * split pass run alone reports them (see
+ * `ComposeContext.reportUnusedDirectives`) but has no other pass to settle
+ * them with, so none of them stand.
+ *
+ * @param outcomes - Each ESLint child's outcome.
+ * @returns The outcomes, their results without unused-directive reports.
+ */
+export function withoutUnusedDirectives(
+	outcomes: ReadonlyArray<EslintOutcome>,
+): Array<EslintOutcome> {
+	return outcomes.map((outcome) => {
+		if (outcome.kind !== "results") {
+			return outcome;
+		}
+
+		const results = outcome.results.map((result) => {
+			return withoutMessages(result, result.messages.filter(isUnusedDirective));
+		});
+		return { ...outcome, results };
+	});
+}
+
+/**
  * The unused-directive votes the skipped passes cast on one file.
  *
  * @param cached - The cached verdicts of the passes that did not run.
@@ -188,26 +212,18 @@ function merge(first: ESLint.LintResult, second: ESLint.LintResult): ESLint.Lint
 }
 
 /**
- * A result with messages taken out or put back, its counts kept in step the way
- * ESLint counts them.
+ * Move a result's counts by the given messages, the way ESLint counts them.
  *
- * @param result - One file's combined result.
- * @param messages - The messages to remove (`-1`) or add (`1`).
- * @param sign - Whether to remove or add them.
- * @returns The adjusted result.
+ * @param adjusted - The result, its messages already changed.
+ * @param messages - The messages added or removed.
+ * @param sign - `1` when they were added, `-1` when removed.
+ * @returns The result, its counts moved in place.
  */
-function withStats(
-	result: ESLint.LintResult,
+function countMessages(
+	adjusted: ESLint.LintResult,
 	messages: ReadonlyArray<Linter.LintMessage>,
 	sign: -1 | 1,
 ): ESLint.LintResult {
-	const adjusted = {
-		...result,
-		messages:
-			sign === 1
-				? [...result.messages, ...messages]
-				: result.messages.filter((message) => !messages.includes(message)),
-	};
 	for (const message of messages) {
 		if (message.fatal === true || message.severity === 2) {
 			adjusted.errorCount += sign;
@@ -220,6 +236,38 @@ function withStats(
 	}
 
 	return adjusted;
+}
+
+/**
+ * A result with messages put back, its counts kept in step.
+ *
+ * @param result - One file's combined result.
+ * @param messages - The messages to add.
+ * @returns The adjusted result.
+ */
+function withMessages(
+	result: ESLint.LintResult,
+	messages: ReadonlyArray<Linter.LintMessage>,
+): ESLint.LintResult {
+	return countMessages({ ...result, messages: [...result.messages, ...messages] }, messages, 1);
+}
+
+/**
+ * A result with messages taken out, its counts kept in step.
+ *
+ * @param result - One file's result.
+ * @param messages - The messages to remove.
+ * @returns The adjusted result.
+ */
+function withoutMessages(
+	result: ESLint.LintResult,
+	messages: ReadonlyArray<Linter.LintMessage>,
+): ESLint.LintResult {
+	return countMessages(
+		{ ...result, messages: result.messages.filter((message) => !messages.includes(message)) },
+		messages,
+		-1,
+	);
 }
 
 /**

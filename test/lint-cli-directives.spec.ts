@@ -147,6 +147,36 @@ describe("unused directives in the two-pass run", () => {
 		expect(messagesOf(warm.stdout)).toStrictEqual(MERGED);
 	}, 60_000);
 
+	it("should report no unused directive from one split pass alone", async ({
+		expect,
+		onTestFinished,
+	}) => {
+		expect.assertions(4);
+
+		const directory = fixture(onTestFinished);
+		const fast = await reportOf(directory, ["--type-aware=off"]);
+		const typed = await reportOf(directory, ["--type-aware=only"]);
+
+		expect(fast.code).toBe(0);
+		expect(messagesOf(fast.stdout)).toStrictEqual([]);
+		expect(typed.code).toBe(0);
+		expect(messagesOf(typed.stdout)).toStrictEqual([]);
+	}, 60_000);
+
+	it("should keep the merged report when the typed pass skips after a --type-aware=only run", async ({
+		expect,
+		onTestFinished,
+	}) => {
+		expect.assertions(2);
+
+		const directory = fixture(onTestFinished);
+		await reportOf(directory, ["--type-aware=only"]);
+		const skipped = await reportOf(directory);
+
+		expect(skipped.stderr).toContain("skipping the type-aware ESLint pass");
+		expect(messagesOf(skipped.stdout)).toStrictEqual(MERGED);
+	}, 60_000);
+
 	it("should fail --max-warnings 0 on a directive no pass uses, and only then", async ({
 		expect,
 		onTestFinished,

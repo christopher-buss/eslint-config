@@ -118,9 +118,10 @@ loaded that your own config had not already loaded.
   directive for a rule that runs in the other pass would be a false "unused"
   report, so both split modes set
   `linterOptions.reportUnusedDisableDirectives: "off"`. `isentinel-lint` turns
-  the reports back on in each pass of its two-pass run, and keeps a report only
-  when every pass that linted the file makes it, which gives the full config's
-  result.
+  the reports back on in every split pass, and keeps a report only when every
+  pass that linted the file makes it, which gives the full config's result. A
+  split pass run alone (`--type-aware=off|only`) has nothing to merge with, so
+  the runner drops its reports.
 - **Inline config comments** (`/* eslint some/type-aware-rule: "error" */`) that
   enable a type-aware rule fail in the fast pass — the split only partitions
   config-file rules.

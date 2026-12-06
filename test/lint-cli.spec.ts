@@ -1193,7 +1193,7 @@ describe("compose --print", () => {
 		expect(printLines(["--type-aware=off"], directory)).toStrictEqual([
 			`oxlint ${oxlintThreads()} --no-error-on-unmatched-pattern .`,
 			`ESLINT_TYPE_AWARE=off ISENTINEL_WRITE_HYBRID_STATUS=1 eslint --cache --cache-location ${keyedCacheFile(CACHE_FILE_FAST)} ` +
-				"--no-warn-ignored --concurrency off .",
+				"--no-warn-ignored --concurrency off --report-unused-disable-directives-severity warn .",
 		]);
 	});
 
@@ -1205,7 +1205,7 @@ describe("compose --print", () => {
 		expect(printLines(["--type-aware=only"], directory)).toStrictEqual([
 			`oxlint ${oxlintThreads()} --type-aware --no-error-on-unmatched-pattern .`,
 			`ESLINT_TYPE_AWARE=only ISENTINEL_WRITE_HYBRID_STATUS=1 ${TEST_HEAP} eslint --cache --cache-location ${keyedCacheFile(CACHE_FILE_TYPE_AWARE)} ` +
-				"--no-warn-ignored --concurrency off .",
+				"--no-warn-ignored --concurrency off --report-unused-disable-directives-severity warn .",
 		]);
 	});
 
@@ -3185,7 +3185,7 @@ describe("explicit --type-aware selection in CI", () => {
 		expect(printLines(["--type-aware=only"], directory, { CI: "true" })).toStrictEqual([
 			`oxlint ${oxlintThreads(true)} --type-aware --no-error-on-unmatched-pattern .`,
 			`ESLINT_TYPE_AWARE=only ISENTINEL_WRITE_HYBRID_STATUS=1 ${TEST_HEAP} eslint --cache --cache-location ${keyedCacheFile(CACHE_FILE_TYPE_AWARE, { CI: "true" })} ` +
-				"--no-warn-ignored --concurrency off --cache-strategy content .",
+				"--no-warn-ignored --concurrency off --cache-strategy content --report-unused-disable-directives-severity warn .",
 		]);
 	});
 
@@ -3197,7 +3197,7 @@ describe("explicit --type-aware selection in CI", () => {
 		expect(printLines(["--type-aware=off"], directory, { CI: "true" })).toStrictEqual([
 			`oxlint ${oxlintThreads(true)} --no-error-on-unmatched-pattern .`,
 			`ESLINT_TYPE_AWARE=off ISENTINEL_WRITE_HYBRID_STATUS=1 eslint --cache --cache-location ${keyedCacheFile(CACHE_FILE_FAST, { CI: "true" })} ` +
-				"--no-warn-ignored --concurrency off --cache-strategy content .",
+				"--no-warn-ignored --concurrency off --cache-strategy content --report-unused-disable-directives-severity warn .",
 		]);
 	});
 });

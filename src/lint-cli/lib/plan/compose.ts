@@ -64,7 +64,10 @@ export function composePasses(
 				paths: options.paths,
 				// One child of the run prints the config warnings.
 				quietWarnings: commands.length > 0,
-				reportUnusedDirectives: runPlan.multiPass,
+				// Every split pass reports them, alone or not, so a pass's config
+				// and cache entries do not depend on the mode. The runner drops
+				// them from a lone split pass's report: nothing to merge with.
+				reportUnusedDirectives: pass.descriptor.typeAwareEnv !== undefined,
 				typeAwareEnv: pass.descriptor.typeAwareEnv,
 			}),
 		);
