@@ -109,9 +109,10 @@ export interface RunBudget {
 export const UNBUDGETED = createRunBudget(undefined, ".");
 
 /**
- * Start a child with the workers the budget granted: rewrite the engine flag
- * its demand names. ESLint runs one worker on the main thread (`off`). A flag
- * the planner did not compose is put in front.
+ * Start a child with the workers the budget granted. An ESLint child gets them
+ * as its request's `concurrency`, which runs one worker on the main thread
+ * (`off`). An oxlint child gets them in the `--threads` flag; a flag the
+ * planner did not compose is put in front.
  *
  * @param command - The planned child.
  * @param workers - The granted workers.
@@ -123,7 +124,16 @@ export function applyGrant(command: ChildCommand, workers: number): ChildCommand
 		return command;
 	}
 
-	const value = demand.flag === "--concurrency" && workers < 2 ? "off" : String(workers);
+	if (command.bin === "eslint") {
+		const { request } = command;
+		const concurrency = workers < 2 ? "off" : workers;
+		return {
+			...command,
+			request: { ...request, options: { ...request.options, concurrency } },
+		};
+	}
+
+	const value = String(workers);
 	const index = command.args.indexOf(demand.flag);
 	const args =
 		index === -1 ? [demand.flag, value, ...command.args] : command.args.with(index + 1, value);

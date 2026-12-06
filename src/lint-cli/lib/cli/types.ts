@@ -1,4 +1,5 @@
 import type { PassHeap } from "../plan/heap.ts";
+import type { EslintRequest } from "../report/protocol.ts";
 import type { EslintArgs } from "./eslint-args.ts";
 
 /**
@@ -81,8 +82,8 @@ export interface LintCliOptions {
  */
 export interface WorkerDemand {
 	/**
-	 * The engine flag that carries the granted count: ESLint's
-	 * `--concurrency`, or oxlint's `--threads`.
+	 * Where the granted count goes: ESLint's `concurrency` option (its
+	 * `--concurrency` flag), or oxlint's `--threads`.
 	 */
 	flag: "--concurrency" | "--threads";
 	/** The most workers the child can use: the planned count. */
@@ -99,33 +100,35 @@ export interface WorkerDemand {
 	pass: string | undefined;
 }
 
-/** A single linter child process, described independently of the shell. */
-export interface ChildCommand {
+/**
+ * An oxlint or oxfmt child: the engine's CLI, launched through the bootstrap.
+ */
+export interface EngineCommand extends ChildBase {
 	/** Logical arguments (paths and flags), excluding the binary itself. */
 	args: Array<string>;
 	/** Logical binary name, resolved to a real path at spawn time. */
-	bin: ToolBin;
-	/**
-	 * Environment overrides layered on top of `process.env` at spawn time. A
-	 * value of `undefined` explicitly REMOVES the variable from the child (Node
-	 * drops undefined env entries), so an inherited `ESLINT_TYPE_AWARE` cannot
-	 * leak into the full-config pass.
-	 */
-	env: Record<string, string | undefined>;
-	/** Prefix/name used for concurrently output and logging. */
-	label: ToolLabel;
-	/**
-	 * Whether the runner reads the child's stderr for an out-of-memory report
-	 * and adds a hint that names the heap setting (see `PassHeap.watch`).
-	 */
-	watchHeap: boolean;
-	/**
-	 * What the child asks the machine budget for. The runner leases it just
-	 * before the spawn and starts the child with the workers it was granted.
-	 * `undefined` for a child that is not leased.
-	 */
-	workers?: undefined | WorkerDemand;
+	bin: "oxfmt" | "oxlint";
 }
+
+/**
+ * An ESLint child: the ESLint worker, which lints through the Node API and
+ * replies with its results.
+ */
+export interface EslintCommand extends ChildBase {
+	/**
+	 * The agent formatter `--print` names, or `undefined` when the report is
+	 * not agent-shaped.
+	 */
+	agentsFormatterPath: string | undefined;
+	bin: "eslint";
+	/** The typed ESLint arguments, which `--print` renders back as flags. */
+	eslintArgs: EslintArgs;
+	/** What the worker lints, and how. */
+	request: EslintRequest;
+}
+
+/** A single linter child process, described independently of the shell. */
+export type ChildCommand = EngineCommand | EslintCommand;
 
 /**
  * Resolved inputs for composing the ESLint child. The `cacheLocation`,
@@ -185,6 +188,30 @@ export interface OxlintComposeContext {
 	 * nothing and leaves oxlint's thread count alone.
 	 */
 	threads?: number | undefined;
+}
+
+/** What every child the runner drives has, whatever it runs. */
+interface ChildBase {
+	/**
+	 * Environment overrides layered on top of `process.env` at spawn time. A
+	 * value of `undefined` explicitly REMOVES the variable from the child (Node
+	 * drops undefined env entries), so an inherited `ESLINT_TYPE_AWARE` cannot
+	 * leak into the full-config pass.
+	 */
+	env: Record<string, string | undefined>;
+	/** Prefix/name used for concurrently output and logging. */
+	label: ToolLabel;
+	/**
+	 * Whether the runner reads the child's stderr for an out-of-memory report
+	 * and adds a hint that names the heap setting (see `PassHeap.watch`).
+	 */
+	watchHeap: boolean;
+	/**
+	 * What the child asks the machine budget for. The runner leases it just
+	 * before the spawn and starts the child with the workers it was granted.
+	 * `undefined` for a child that is not leased.
+	 */
+	workers?: undefined | WorkerDemand;
 }
 
 /**

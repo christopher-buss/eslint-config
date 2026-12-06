@@ -3,7 +3,7 @@ import path from "node:path";
 
 import { CACHE_FILE_DEFAULT, cacheFileFor } from "../cache/constants.ts";
 import { openCache } from "../cache/entries.ts";
-import type { ChildCommand, LintCliOptions } from "../cli/types.ts";
+import type { EslintCommand, LintCliOptions } from "../cli/types.ts";
 import type { RunContext } from "../context.ts";
 import type { RepositoryFiles } from "../files/collect.ts";
 import { composeEslintCommand } from "./command.ts";
@@ -103,7 +103,7 @@ export function planFixChild(
 	passes: Array<PassPlan>,
 	run: RunContext,
 	inputs: FixInputs,
-): ChildCommand | undefined {
+): EslintCommand | undefined {
 	const { files, heap, limits, options } = inputs;
 	const covered = options.cache ? collectFixTargets(passes, run, files) : [];
 	const uncovered = options.cache ? files.outsideCwdTargets : options.paths;

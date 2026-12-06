@@ -11,22 +11,31 @@ import {
 import type { ChildProcess, SpawnOptions } from "node:child_process";
 import { spawn } from "node:child_process";
 import os from "node:os";
+import path from "node:path";
 import process from "node:process";
 import { Writable } from "node:stream";
 
-import type { ChildCommand, ToolLabel } from "../cli/types.ts";
+import type { ChildCommand, EslintCommand, ToolLabel } from "../cli/types.ts";
 import { configChildEnvironment } from "../context.ts";
 import { HEAP_ENV } from "../plan/heap.ts";
+import type { EslintOutcome, EslintWorkerReply, EslintWorkerRequest } from "../report/protocol.ts";
+import { isWorkerReply } from "../report/protocol.ts";
 import type { ChildEnd, ChildLease, RunBudget } from "./budget.ts";
 import { UNBUDGETED } from "./budget.ts";
-import { resolveBootstrap, resolveLocalBin } from "./resolve.ts";
+import { resolveBootstrap, resolveEslintWorker, resolveLocalBin } from "./resolve.ts";
 
-/** An engine child ready to spawn: its command and resolved launch target. */
-interface EngineLaunch {
-	/** Absolute path to the engine's JavaScript bin. */
-	bin: string;
-	/** The composed child command. */
-	command: ChildCommand;
+/**
+ * Receives what an ESLint child came back with, once it has exited. The
+ * runner, not the child, reports ESLint's results and decides its exit code.
+ */
+export type EslintSink = (outcome: EslintOutcome) => void;
+
+/** What a run hands every group of children it executes. */
+export interface ExecuteSettings {
+	/** The run's machine budget; nothing is leased when omitted. */
+	budget?: RunBudget;
+	/** Receives each ESLint child's outcome; discarded when omitted. */
+	sink?: EslintSink;
 }
 
 /**
@@ -116,21 +125,24 @@ export function outOfMemoryHint(label: ToolLabel): string {
  * Each child leases its workers from `budget` just before it spawns, and gives
  * them back when it exits.
  *
+ * An ESLint child's exit code never counts here: what it came back with goes
+ * to `sink`, and the runner decides ESLint's exit code from that.
+ *
  * @param commands - The child commands to run.
  * @param cwd - The working directory.
  * @param sequential - Whether to run the children one at a time.
- * @param budget - The run's machine budget.
+ * @param settings - The run's machine budget and ESLint sink.
  * @returns The aggregated exit code.
  */
 export async function execute(
 	commands: Array<ChildCommand>,
 	cwd: string,
 	sequential: boolean,
-	budget: RunBudget = UNBUDGETED,
+	{ budget = UNBUDGETED, sink = discardOutcome }: ExecuteSettings = {},
 ): Promise<number> {
 	const code = await (sequential
-		? runSequential(commands, cwd, budget)
-		: launchGroup(commands, cwd, budget).done);
+		? runSequential(commands, cwd, budget, sink)
+		: launchGroup(commands, cwd, { budget, sink }).done);
 	return cancelledCode() ?? code;
 }
 
@@ -154,18 +166,18 @@ export async function execute(
  * @param cwd - The working directory.
  * @param resolveDeferred - Plans the remaining children; called once, after the
  *   eager ones have spawned. May return an empty list.
- * @param budget - The run's machine budget.
+ * @param settings - The run's machine budget and ESLint sink.
  * @returns The aggregated exit code.
  */
 export async function executeStaged(
 	commands: Array<ChildCommand>,
 	cwd: string,
 	resolveDeferred: () => Array<ChildCommand>,
-	budget: RunBudget = UNBUDGETED,
+	{ budget = UNBUDGETED, sink = discardOutcome }: ExecuteSettings = {},
 ): Promise<number> {
 	// The eager children must be spawned before the builder behind
 	// `resolveDeferred` blocks the event loop.
-	const eager = launchGroup(commands, cwd, budget);
+	const eager = launchGroup(commands, cwd, { budget, sink });
 	await eager.spawned;
 	const deferred = resolveDeferred();
 
@@ -183,7 +195,7 @@ export async function executeStaged(
 	}
 
 	const held = createHeldOutput();
-	const later = launchGroup(deferred, cwd, budget, held.stream);
+	const later = launchGroup(deferred, cwd, { budget, sink }, held.stream);
 
 	const eagerCode = await eager.done;
 	held.release();
@@ -308,14 +320,119 @@ function childEnd(code: null | number, signal: NodeJS.Signals | null): ChildEnd 
  * @param child - The spawned child.
  * @param lease - Its lease.
  */
-function holdLease(child: ChildProcess, lease: ChildLease): void {
+function holdLease(
+	child: ChildProcess,
+	lease: ChildLease,
+	endOf: (code: null | number, signal: NodeJS.Signals | null) => ChildEnd = childEnd,
+): void {
 	lease.watch(child.pid);
 	child.once("error", () => {
 		lease.release("failed");
 	});
 	child.once("close", (code, signal) => {
-		lease.release(childEnd(code, signal));
+		lease.release(endOf(code, signal));
 	});
+}
+
+/**
+ * How an ESLint worker ended, from its reply rather than its exit code: the
+ * worker exits 0 whenever ESLint linted, so a reply with errors is a failed
+ * lint, as ESLint's own CLI exits 1 on it.
+ *
+ * @param reply - What the worker replied, if anything.
+ * @param code - Its exit code.
+ * @param signal - The signal that ended it.
+ * @returns How it ended.
+ */
+function eslintEnd(
+	reply: EslintWorkerReply | undefined,
+	code: null | number,
+	signal: NodeJS.Signals | null,
+): ChildEnd {
+	const end = childEnd(code, signal);
+	if (end === "killed" || reply?.kind !== "results") {
+		return end === "passed" ? "failed" : end;
+	}
+
+	return reply.results.some((result) => result.errorCount > 0) ? "failed" : "passed";
+}
+
+/**
+ * Spawn a child inside its lease's job when the lease gives one, or here.
+ *
+ * @param lease - The child's lease.
+ * @param args - The arguments to `node`.
+ * @param options - Spawn options.
+ * @returns The spawned child.
+ */
+function spawnLeased(
+	lease: ChildLease,
+	args: Array<string>,
+	options: SpawnOptions,
+): ChildProcess {
+	const { cwd, env, stdio, windowsHide } = options;
+	return (
+		lease.spawn?.({ args, command: process.execPath, options: { cwd, env, stdio, windowsHide } }) ??
+		spawn(process.execPath, args, options)
+	);
+}
+
+/**
+ * Spawn the ESLint worker and send it its request over IPC.
+ *
+ * The OS command line is always `node <worker>`, with no shell, so its length
+ * does not depend on the file list. The worker replies once over the same
+ * channel; the reply, or `died` when the worker exited without one, goes to
+ * `sink` once it has exited. Its stdout and stderr are handled as the caller
+ * asked: config warnings and an out-of-memory report stay visible.
+ *
+ * @param command - The ESLint child.
+ * @param cwd - The working directory ESLint lints from.
+ * @param options - Spawn options (cwd, env, stdout/stderr handling).
+ * @param sink - Receives the child's outcome.
+ * @returns The spawned worker.
+ */
+function launchEslintWorker(
+	command: EslintCommand,
+	cwd: string,
+	options: SpawnOptions,
+	sink: EslintSink,
+	lease: ChildLease,
+): ChildProcess {
+	const stdio = Array.isArray(options.stdio) ? options.stdio : [];
+	const child = spawnLeased(lease, [resolveEslintWorker()], {
+		...options,
+		shell: false,
+		stdio: ["ignore", stdio[1] ?? "inherit", stdio[2] ?? "inherit", "ipc"],
+	});
+
+	let reply: EslintWorkerReply | undefined;
+	let isSettled = false;
+	function settle(): void {
+		if (isSettled) {
+			return;
+		}
+
+		isSettled = true;
+		sink(reply ?? { kind: "died" });
+	}
+
+	child.on("message", (message: unknown) => {
+		if (isWorkerReply(message)) {
+			reply = message;
+		}
+	});
+	child.once("error", settle);
+	child.once("close", settle);
+	holdLease(child, lease, (code, signal) => eslintEnd(reply, code, signal));
+
+	const request: EslintWorkerRequest = { ...command.request, cwd: path.resolve(cwd) };
+	child.send(request, () => {
+		// A worker that died before reading its request (killed, or failing at
+		// startup) closes the channel. Its close reports that, so the send
+		// error is not a second failure.
+	});
+	return child;
 }
 
 /**
@@ -329,28 +446,25 @@ function holdLease(child: ChildProcess, lease: ChildLease): void {
  * A lease with a job starts the child inside it, under the job's processor
  * mask; without one, the child is spawned here.
  *
- * @param launch - The child, its resolved bin and its lease.
+ * @param bin - The engine's resolved bin.
+ * @param args - The engine's arguments.
+ * @param lease - The child's lease.
  * @param options - Spawn options (cwd, env, stdout/stderr handling).
  * @returns The spawned child.
  */
 function launchEngine(
-	{ bin, command, lease }: EngineLaunch & { lease: ChildLease },
+	bin: string,
+	args: Array<string>,
 	options: SpawnOptions,
+	lease: ChildLease,
 ): ChildProcess {
 	const stdio = Array.isArray(options.stdio) ? options.stdio : [];
-	const args = [resolveBootstrap(), bin];
-	const childOptions = {
+	const child = spawnLeased(lease, [resolveBootstrap(), bin], {
 		...options,
 		shell: false,
 		stdio: ["pipe", stdio[1] ?? "inherit", stdio[2] ?? "inherit"],
-	} satisfies SpawnOptions;
-	const { cwd, env, windowsHide } = childOptions;
-	const child =
-		lease.spawn?.({
-			args,
-			command: process.execPath,
-			options: { cwd, env, stdio: childOptions.stdio, windowsHide },
-		}) ?? spawn(process.execPath, args, childOptions);
+	});
+	holdLease(child, lease);
 
 	// A child that dies before reading its arguments (killed, or failing at
 	// startup) breaks this pipe. Its exit status already reports that, so the
@@ -358,8 +472,31 @@ function launchEngine(
 	child.stdin?.on("error", () => {
 		// Deliberately ignored; see above.
 	});
-	child.stdin?.end(JSON.stringify(command.args));
+	child.stdin?.end(JSON.stringify(args));
 	return child;
+}
+
+/**
+ * Spawn a child: an ESLint child as the ESLint worker, any other through the
+ * bootstrap.
+ *
+ * @param command - The child to spawn.
+ * @param cwd - The working directory.
+ * @param options - Spawn options (cwd, env, stdout/stderr handling).
+ * @param sink - Receives an ESLint child's outcome.
+ * @param lease - The child's lease, held until it ends.
+ * @returns The spawned child.
+ */
+function launchChild(
+	command: ChildCommand,
+	cwd: string,
+	options: SpawnOptions,
+	sink: EslintSink,
+	lease: ChildLease,
+): ChildProcess {
+	return command.bin === "eslint"
+		? launchEslintWorker(command, cwd, options, sink, lease)
+		: launchEngine(resolveLocalBin(command.bin, cwd), command.args, options, lease);
 }
 
 /**
@@ -433,27 +570,29 @@ function watchOutOfMemory(child: ChildProcess, onExhausted: () => void): void {
  * Built on `concurrently`'s core rather than its default export, because the
  * wrapper always launches a command *string* through a shell (`cmd.exe` on
  * Windows), and that string would have to carry every lint target. Here the
- * group's spawner launches the engine directly through the bootstrap (see
- * {@link launchEngine}); the command string is only the label `concurrently`
- * logs. The controllers are the ones the wrapper wires that do anything under
- * the options this runner always used — output and error logging, exit lines,
- * signal forwarding and the broken-output-pipe guard — and nothing else.
+ * group's spawner launches the child directly, as the ESLint worker or through
+ * the bootstrap (see {@link launchChild}); the command string is only the
+ * label `concurrently` logs. The controllers are the ones the wrapper wires
+ * that do anything under the options this runner always used — output and
+ * error logging, exit lines, signal forwarding and the broken-output-pipe
+ * guard — and nothing else.
  *
  * The lease is given back by the time the group settles, also when the child
  * never spawned.
  *
  * @param lease - The leased child to run.
- * @param bin - The engine's resolved bin.
  * @param cwd - The working directory.
+ * @param sink - Receives an ESLint child's outcome.
  * @param outputStream - Where the group writes its child output; defaults to
  *   stdout. A child that must wait its turn gets a held stream (see
  *   {@link createHeldOutput}).
- * @returns The child's exit code, as 0 or 1.
+ * @returns The child's exit code, as 0 or 1; always 0 for an ESLint child,
+ *   whose outcome goes to `sink`.
  */
 async function runGroup(
 	lease: ChildLease,
-	bin: string,
 	cwd: string,
+	sink: EslintSink,
 	outputStream: Writable = process.stdout,
 ): Promise<number> {
 	if (cancelledBy !== undefined) {
@@ -493,8 +632,7 @@ async function runGroup(
 			logger,
 			outputStream,
 			spawn: (_name, options) => {
-				const child = launchEngine({ bin, command, lease }, options);
-				holdLease(child, lease);
+				const child = launchChild(command, cwd, options, sink, lease);
 				if (command.watchHeap) {
 					watchOutOfMemory(child, () => {
 						exhausted.add(command.label);
@@ -517,7 +655,7 @@ async function runGroup(
 		return 0;
 	} catch {
 		// The promise rejects when the child exited non-zero.
-		return 1;
+		return command.bin === "eslint" ? 0 : 1;
 	} finally {
 		stopTracking();
 		lease.release();
@@ -572,6 +710,21 @@ function createHeldOutput(target: Writable = process.stdout): HeldOutput {
 }
 
 /**
+ * Resolve the bin of every engine child, which throws a `CliError` for a
+ * missing engine. ESLint children run as the ESLint worker and need none.
+ *
+ * @param commands - The children about to run.
+ * @param cwd - The working directory.
+ */
+function resolveEngineBins(commands: Array<ChildCommand>, cwd: string): void {
+	for (const command of commands) {
+		if (command.bin !== "eslint") {
+			resolveLocalBin(command.bin, cwd);
+		}
+	}
+}
+
+/**
  * Start a group of children, one at a time in run order: lease a child's
  * workers, spawn it, then lease the next. A child never holds a lease while it
  * waits for another one, so a full machine slows the group down but cannot
@@ -584,40 +737,40 @@ function createHeldOutput(target: Writable = process.stdout): HeldOutput {
  *
  * @param commands - The children to run.
  * @param cwd - The working directory.
- * @param budget - The run's machine budget.
+ * @param run - The run's machine budget, and where ESLint outcomes go.
+ * @param run.budget - The run's machine budget.
+ * @param run.sink - Receives each ESLint child's outcome.
  * @param outputStream - Where the children write their output.
  * @returns The group, to wait for its spawns and its exit.
  */
 function launchGroup(
 	commands: Array<ChildCommand>,
 	cwd: string,
-	budget: RunBudget,
+	{ budget, sink }: { budget: RunBudget; sink: EslintSink },
 	outputStream: Writable = process.stdout,
 ): LaunchedGroup {
-	// Resolve every bin before anything spawns, so a missing engine is a
-	// CliError up front rather than a failure after the first child started.
-	const launches = commands.map((command) => {
-		return { bin: resolveLocalBin(command.bin, cwd), command };
-	});
+	// Resolve every engine bin before anything spawns, so a missing engine is
+	// a CliError up front rather than a failure after the first child started.
+	resolveEngineBins(commands, cwd);
 	const runs: Array<Promise<number>> = [];
 	let flushed: Promise<unknown> = Promise.resolve();
 
 	const spawned = (async () => {
-		for (const { bin, command } of launches) {
+		for (const command of commands) {
 			const lease = await leaseUnlessCancelled(command, budget);
 			if (lease === undefined) {
 				break;
 			}
 
 			if (runs.length === 0) {
-				const run = runGroup(lease, bin, cwd, outputStream);
+				const run = runGroup(lease, cwd, sink, outputStream);
 				runs.push(run);
 				flushed = run;
 				continue;
 			}
 
 			const held = createHeldOutput(outputStream);
-			const run = runGroup(lease, bin, cwd, held.stream);
+			const run = runGroup(lease, cwd, sink, held.stream);
 			runs.push(run);
 			flushed = flushed.then(async () => {
 				held.release();
@@ -649,8 +802,17 @@ function cancelledCode(): number | undefined {
 	return cancelledBy === undefined ? undefined : signalExitCode(cancelledBy);
 }
 
-async function spawnChild(planned: ChildCommand, cwd: string, budget: RunBudget): Promise<number> {
-	const bin = resolveLocalBin(planned.bin, cwd);
+function discardOutcome(): void {
+	// Nothing collects the outcomes of this run's ESLint children.
+}
+
+async function spawnChild(
+	planned: ChildCommand,
+	cwd: string,
+	budget: RunBudget,
+	sink: EslintSink,
+): Promise<number> {
+	resolveEngineBins([planned], cwd);
 	const lease = await leaseUnlessCancelled(planned, budget);
 	if (lease === undefined) {
 		// Cancelled while waiting: `execute` reports the signal's code.
@@ -662,13 +824,16 @@ async function spawnChild(planned: ChildCommand, cwd: string, budget: RunBudget)
 	const watched = command.watchHeap;
 	let exhausted = false;
 	return new Promise((resolve) => {
-		const child = launchEngine(
-			{ bin, command, lease },
+		const child = launchChild(
+			command,
+			cwd,
 			{
 				cwd,
 				env: { ...process.env, ...configChildEnvironment(process.env), ...command.env },
 				stdio: ["inherit", "inherit", watched ? "pipe" : "inherit"],
 			},
+			sink,
+			lease,
 		);
 		if (watched) {
 			child.stderr?.on("data", (chunk: Uint8Array) => {
@@ -679,19 +844,23 @@ async function spawnChild(planned: ChildCommand, cwd: string, budget: RunBudget)
 			});
 		}
 
-		holdLease(child, lease);
 		announce(command, lease.grant);
 		const stopTracking = trackCancellation((signal) => {
 			child.kill(signal);
 		});
 		child.on("error", () => {
 			stopTracking();
-			resolve(1);
+			resolve(command.bin === "eslint" ? 0 : 1);
 		});
 		child.on("close", (code, signal) => {
 			stopTracking();
 			if (exhausted) {
 				process.stderr.write(outOfMemoryHint(command.label));
+			}
+
+			if (command.bin === "eslint") {
+				resolve(0);
+				return;
 			}
 
 			resolve(code ?? (signal === null ? 1 : signalExitCode(signal)));
@@ -703,6 +872,7 @@ async function runSequential(
 	commands: Array<ChildCommand>,
 	cwd: string,
 	budget: RunBudget,
+	sink: EslintSink,
 ): Promise<number> {
 	let exitCode = 0;
 	for (const command of commands) {
@@ -710,7 +880,7 @@ async function runSequential(
 			break;
 		}
 
-		const code = await spawnChild(command, cwd, budget);
+		const code = await spawnChild(command, cwd, budget, sink);
 		if (code !== 0) {
 			exitCode = code;
 		}
