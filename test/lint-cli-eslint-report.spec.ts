@@ -89,6 +89,19 @@ async function runCli(directory: string, argv: Array<string>): Promise<CliRun> {
 }
 
 /**
+ * The report in a run's stdout, without the exit lines of its children.
+ *
+ * @param stdout - What the run printed.
+ * @returns The report's lines.
+ */
+function reportOf(stdout: string): string {
+	return stdout
+		.split("\n")
+		.filter((line) => !/^\[\w+\] /.test(line))
+		.join("\n");
+}
+
+/**
  * The rule ids of each file in a JSON report.
  *
  * @param report - ESLint's `json` formatter output.
@@ -168,6 +181,69 @@ describe("the run's ESLint report", () => {
 
 		expect(code).toBe(0);
 		expect(stdout).not.toContain("a.ts");
+	}, 60_000);
+
+	it("runs only the error rules under --quiet --fix, so a warning is not fixed", async ({
+		expect,
+		onTestFinished,
+	}) => {
+		expect.assertions(2);
+
+		const directory = fixture(onTestFinished);
+		const { code } = await runCli(directory, ["--fix", "--eslint-args", "--quiet"]);
+
+		expect(code).toBe(0);
+		expect(fs.readFileSync(path.join(directory, "a.ts"), "utf8")).toBe(SOURCE);
+	}, 60_000);
+
+	it("leaves no file without errors in a --quiet JSON report", async ({
+		expect,
+		onTestFinished,
+	}) => {
+		expect.assertions(2);
+
+		const directory = fixture(onTestFinished);
+		const { code, stdout } = await runCli(directory, [
+			"--eslint-args",
+			"--quiet --format json",
+		]);
+
+		expect(code).toBe(0);
+		expect(rulesByFile(reportOf(stdout))).toStrictEqual([]);
+	}, 60_000);
+
+	it("prints only the fix step's report under --fix", async ({ expect, onTestFinished }) => {
+		expect.assertions(2);
+
+		const directory = fixture(onTestFinished);
+		const { code, stdout } = await runCli(directory, [
+			"--fix",
+			"--eslint-args",
+			"--format json",
+		]);
+
+		expect(code).toBe(0);
+		// The checks reported both warnings; one JSON report, fixed clean, is
+		// the fix step's alone.
+		expect(rulesByFile(reportOf(stdout))).toStrictEqual([
+			["a.ts", []],
+			["eslint.config.mjs", []],
+		]);
+	}, 60_000);
+
+	it("hands the formatter the workers' rule metadata", async ({ expect, onTestFinished }) => {
+		expect.assertions(2);
+
+		const directory = fixture(onTestFinished);
+		const { code, stdout } = await runCli(directory, [
+			"--eslint-args",
+			"--format json-with-metadata",
+		]);
+
+		expect(code).toBe(0);
+		expect(JSON.parse(reportOf(stdout))).toMatchObject({
+			metadata: { rulesMeta: { "no-var": { fixable: "code", type: "suggestion" } } },
+		});
 	}, 60_000);
 
 	it("exits 2 with ESLint's message when the config is broken", async ({

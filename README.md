@@ -447,7 +447,7 @@ other argument is refused with an error that names it.
 | Argument                               | Effect                                                                     |
 | -------------------------------------- | -------------------------------------------------------------------------- |
 | `--max-warnings <n>`                   | Exit 1 when the whole run has more than `n` warnings (`-1` turns it off).  |
-| `--quiet`                              | Drop warnings from the report and the count.                               |
+| `--quiet`                              | Run only error rules, as ESLint does: no warnings, no warning fixes.       |
 | `-f`, `--format <name\|path>`          | Format the report with this ESLint formatter.                              |
 | `-o`, `--output-file <path>`           | Write the report to this file instead of stdout.                           |
 | `--rule <json>`                        | Add rules on top of the config, as a JSON object. Repeat to add more.      |

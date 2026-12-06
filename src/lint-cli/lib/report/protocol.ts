@@ -40,6 +40,11 @@ export interface EslintWorkerOptions {
 export interface EslintRequest {
 	/** The ESLint options. */
 	options: EslintWorkerOptions;
+	/**
+	 * `--quiet`: run only the rules set to `error`, as ESLint's CLI does, so a
+	 * warning's fix is never applied.
+	 */
+	quiet?: true;
 	/** The files, directories and globs to lint. */
 	targets: Array<string>;
 }

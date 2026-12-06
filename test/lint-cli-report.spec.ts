@@ -56,6 +56,19 @@ describe("combineResults", () => {
 		]);
 	});
 
+	it("sorts the files by path, whichever pass finished first", ({ expect }) => {
+		expect.assertions(1);
+
+		const fast = [result("/p/c.ts", []), result("/p/a.ts", [])];
+		const typed = [result("/p/b.ts", [])];
+
+		expect(combineResults([typed, fast]).map((entry) => entry.filePath)).toStrictEqual([
+			"/p/a.ts",
+			"/p/b.ts",
+			"/p/c.ts",
+		]);
+	});
+
 	it("sums every count and keeps suppressed messages from both passes", ({ expect }) => {
 		expect.assertions(1);
 
@@ -138,6 +151,17 @@ describe("summarize", () => {
 		expect(summary.results[0]!.messages).toStrictEqual([message(2, 1, 2, "e")]);
 		expect(summary.results[0]!.warningCount).toBe(0);
 		expect(summary.maxWarningsExceeded).toBeUndefined();
+	});
+
+	it("drops the files with no errors under --quiet", ({ expect }) => {
+		expect.assertions(1);
+
+		const summary = summarize(
+			[replied([result("/p/a.ts", [message(1, 1, 1, "w")]), result("/p/b.ts", [])])],
+			{ ...NO_ESLINT_ARGS, quiet: true },
+		);
+
+		expect(summary.results).toStrictEqual([]);
 	});
 
 	it("exits 2 with the message when a pass failed fatally", ({ expect }) => {

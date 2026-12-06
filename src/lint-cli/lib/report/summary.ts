@@ -26,10 +26,11 @@ export interface EslintSummary {
  * Combine the results of several ESLint children into one result per file:
  * messages and suppressed messages concatenated, then sorted by line and
  * column, and every count summed. This is the one place results from
- * different passes meet.
+ * different passes meet. The files are sorted by path, so the report does not
+ * depend on which child finished first.
  *
  * @param lists - Each child's results.
- * @returns One result per file path, in first-seen order.
+ * @returns One result per file path, sorted by path.
  */
 export function combineResults(
 	lists: ReadonlyArray<ReadonlyArray<ESLint.LintResult>>,
@@ -46,7 +47,7 @@ export function combineResults(
 			messages: result.messages.toSorted(byPosition),
 			suppressedMessages: result.suppressedMessages.toSorted(byPosition),
 		};
-	});
+	}).toSorted(byFilePath);
 }
 
 /**
@@ -79,7 +80,7 @@ export function summarize(
 	}
 
 	const combined = combineResults(lists);
-	const results = args.quiet ? combined.map(withoutWarnings) : combined;
+	const results = args.quiet ? errorResults(combined) : combined;
 	const errorCount = results.reduce((sum, result) => sum + result.errorCount, 0);
 	const warningCount = results.reduce((sum, result) => sum + result.warningCount, 0);
 	const maxWarningsExceeded =
@@ -95,6 +96,14 @@ export function summarize(
 	}
 
 	return { code, errorCount, failures: [...failures], maxWarningsExceeded, results, rulesMeta };
+}
+
+function byFilePath(first: ESLint.LintResult, second: ESLint.LintResult): number {
+	if (first.filePath === second.filePath) {
+		return 0;
+	}
+
+	return first.filePath < second.filePath ? -1 : 1;
 }
 
 function byPosition(first: Linter.LintMessage, second: Linter.LintMessage): number {
@@ -131,12 +140,31 @@ function fatalText(reply: EslintFatalReply): string {
 	return `\nOops! Something went wrong! :(\n\nESLint: ${reply.version}\n\n${reply.message}\n`;
 }
 
-function withoutWarnings(result: ESLint.LintResult): ESLint.LintResult {
-	return {
-		...result,
-		fixableWarningCount: 0,
-		messages: result.messages.filter((message) => message.severity === 2),
-		suppressedMessages: result.suppressedMessages.filter((message) => message.severity === 2),
-		warningCount: 0,
-	};
+/**
+ * The results without warnings, and without the files left with no errors, as
+ * ESLint's `getErrorResults` gives them under `--quiet`.
+ *
+ * @param results - The results of every child, combined.
+ * @returns The results that hold an error, with only their errors.
+ */
+function errorResults(results: Array<ESLint.LintResult>): Array<ESLint.LintResult> {
+	return results.flatMap((result) => {
+		const messages = result.messages.filter((message) => message.severity === 2);
+		if (messages.length === 0) {
+			return [];
+		}
+
+		return [
+			{
+				...result,
+				errorCount: messages.length,
+				fixableWarningCount: 0,
+				messages,
+				suppressedMessages: result.suppressedMessages.filter(
+					(message) => message.severity === 2,
+				),
+				warningCount: 0,
+			},
+		];
+	});
 }

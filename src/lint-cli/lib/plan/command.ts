@@ -156,6 +156,10 @@ export function composeEslintCommand(
 		request.options.fixTypes = eslintArgs.fixTypes;
 	}
 
+	if (eslintArgs.quiet) {
+		request.quiet = true;
+	}
+
 	if (Object.keys(eslintArgs.rules).length > 0) {
 		request.options.overrideConfig = { rules: eslintArgs.rules };
 	}
