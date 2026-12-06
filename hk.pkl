@@ -59,6 +59,34 @@ local test = new Step {
     check = "pnpm exec vitest run"
 }
 
+// The generator `--check` steps that CI runs before the build. Each reports
+// drift and writes nothing, so a catalog entry edited by hand fails here
+// instead of in CI. None needs `dist`. Each glob is what its generator reads
+// (installed packages come from the lockfile and the workspace catalog) plus
+// the file it writes. `verify-deps-before-run=false` stops pnpm from
+// installing first when a staged `pnpm-workspace.yaml` no longer matches the
+// lockfile, which would rewrite `pnpm-lock.yaml` mid-commit.
+local checkExtensions = new Step {
+    glob = List("pnpm-workspace.yaml", "pnpm-lock.yaml", "package.json", "pnpm-plugin/extensions.mjs", "scripts/*package-extensions.ts")
+    check = "pnpm --config.verify-deps-before-run=false run check:extensions"
+}
+
+// The generator loads every preset config through `src/index.ts`.
+local checkTypeAware = new Step {
+    glob = List("pnpm-workspace.yaml", "pnpm-lock.yaml", "src/**/*.ts", "scripts/type-aware-*.ts", "scripts/config-factories.ts")
+    check = "pnpm --config.verify-deps-before-run=false run check:type-aware"
+}
+
+local checkRobloxWords = new Step {
+    glob = List("pnpm-workspace.yaml", "pnpm-lock.yaml", "src/generated/roblox-allowed-words.ts", "scripts/roblox-allowed-words-*.ts")
+    check = "pnpm --config.verify-deps-before-run=false run check:roblox-words"
+}
+
+local checkVersions = new Step {
+    glob = List("pnpm-workspace.yaml", "src/cli/constants.ts", "src/cli/constants-generated.ts", "scripts/versiongen.ts")
+    check = "pnpm --config.verify-deps-before-run=false run check:versions"
+}
+
 local renovateConfig = new Step {
     glob = List("renovate.json")
     check = "pnpm dlx --package renovate renovate-config-validator --strict"
@@ -71,6 +99,10 @@ hooks {
         steps {
             ...sharedGuards
             ["renovate-config"] = renovateConfig
+            ["check-extensions"] = checkExtensions
+            ["check-type-aware"] = checkTypeAware
+            ["check-roblox-words"] = checkRobloxWords
+            ["check-versions"] = checkVersions
             ["build"] = build
             ["lint"] = lint
             ["typecheck"] = typecheck
@@ -101,6 +133,10 @@ hooks {
         steps {
             ...sharedGuards
             ["renovate-config"] = renovateConfig
+            ["check-extensions"] = checkExtensions
+            ["check-type-aware"] = checkTypeAware
+            ["check-roblox-words"] = checkRobloxWords
+            ["check-versions"] = checkVersions
             ["build"] = build
             ["lint"] = lint
             ["typecheck"] = typecheck

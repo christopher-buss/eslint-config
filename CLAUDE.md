@@ -83,7 +83,8 @@ bump is the only signal they get: the lockfile's `pnpmfileChecksum` covers
 
 The main export is `isentinel()` in `src/eslint/factory.ts` - a factory function
 that composes ESLint flat configs based on options. `src/oxlint/factory.ts` is
-its synchronous counterpart for oxlint:
+its counterpart for oxlint. Both are async and first prompt to install missing
+optional peers (`ensurePackages`):
 
 ```ts
 export default isentinel({
@@ -135,11 +136,13 @@ the committed output changes depending on who ran it.
 
 `typegen.ts` and `type-aware-gen.ts` share one list of config modules
 (`scripts/config-factories.ts`); add new modules there or they escape both
-generators. `gen-package-extensions.ts`, `type-aware-gen.ts` and
-`roblox-allowed-words-gen.ts` all take `--check` (`nr check:extensions`,
-`nr check:type-aware`, `nr check:roblox-words`), which CI runs _before_ the
-build - `pnpm gen` would otherwise repair a stale file in place and the drift
-would never be reported.
+generators. `gen-package-extensions.ts`, `type-aware-gen.ts`,
+`roblox-allowed-words-gen.ts` and `versiongen.ts` all take `--check`
+(`nr check:extensions`, `nr check:type-aware`, `nr check:roblox-words`,
+`nr check:versions`), which CI runs _before_ the build - `pnpm gen` would
+otherwise repair a stale file in place and the drift would never be reported.
+The pre-commit and `check` hooks run the same four checks when their inputs are
+staged.
 
 ### CLI Tools
 

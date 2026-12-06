@@ -84,6 +84,11 @@ jobs:
       - name: Check Roblox allowed-words snapshot
         run: nr check:roblox-words
 
+      # Same reason again. The setup wizard writes these versions into a
+      # project's devDependencies.
+      - name: Check version constants
+        run: nr check:versions
+
       - name: Build
         run: nr build
 
