@@ -17,7 +17,7 @@ import { Writable } from "node:stream";
 import type { ChildCommand, ToolLabel } from "../cli/types.ts";
 import { configChildEnvironment } from "../context.ts";
 import { HEAP_ENV } from "../plan/heap.ts";
-import type { ChildLease, RunBudget } from "./budget.ts";
+import type { ChildEnd, ChildLease, RunBudget } from "./budget.ts";
 import { UNBUDGETED } from "./budget.ts";
 import { resolveBootstrap, resolveLocalBin } from "./resolve.ts";
 
@@ -292,17 +292,30 @@ function announce(command: ChildCommand, grant: string | undefined): void {
 	process.stderr.write(`${prefix} spawned ${command.bin}${granted}\n`);
 }
 
+function childEnd(code: null | number, signal: NodeJS.Signals | null): ChildEnd {
+	if (cancelledBy !== undefined || signal !== null) {
+		return "killed";
+	}
+
+	return code === 0 ? "passed" : "failed";
+}
+
 /**
  * Tie a lease to the child it was taken for: measure the child from its spawn,
- * and give the lease back when it exits or fails to start.
+ * and give the lease back, with how the child ended, when it exits or fails to
+ * start.
  *
  * @param child - The spawned child.
  * @param lease - Its lease.
  */
 function holdLease(child: ChildProcess, lease: ChildLease): void {
 	lease.watch(child.pid);
-	child.once("error", lease.release);
-	child.once("close", lease.release);
+	child.once("error", () => {
+		lease.release("failed");
+	});
+	child.once("close", (code, signal) => {
+		lease.release(childEnd(code, signal));
+	});
 }
 
 /**
@@ -313,17 +326,31 @@ function holdLease(child: ChildProcess, lease: ChildLease): void {
  * shell. The complete argument list follows as JSON on the child's stdin,
  * which is why stdin is always a pipe here whatever the caller asked for.
  *
- * @param launch - The child and its resolved bin.
+ * A lease with a job starts the child inside it, under the job's processor
+ * mask; without one, the child is spawned here.
+ *
+ * @param launch - The child, its resolved bin and its lease.
  * @param options - Spawn options (cwd, env, stdout/stderr handling).
  * @returns The spawned child.
  */
-function launchEngine({ bin, command }: EngineLaunch, options: SpawnOptions): ChildProcess {
+function launchEngine(
+	{ bin, command, lease }: EngineLaunch & { lease: ChildLease },
+	options: SpawnOptions,
+): ChildProcess {
 	const stdio = Array.isArray(options.stdio) ? options.stdio : [];
-	const child = spawn(process.execPath, [resolveBootstrap(), bin], {
+	const args = [resolveBootstrap(), bin];
+	const childOptions = {
 		...options,
 		shell: false,
 		stdio: ["pipe", stdio[1] ?? "inherit", stdio[2] ?? "inherit"],
-	});
+	} satisfies SpawnOptions;
+	const { cwd, env, windowsHide } = childOptions;
+	const child =
+		lease.spawn?.({
+			args,
+			command: process.execPath,
+			options: { cwd, env, stdio: childOptions.stdio, windowsHide },
+		}) ?? spawn(process.execPath, args, childOptions);
 
 	// A child that dies before reading its arguments (killed, or failing at
 	// startup) breaks this pipe. Its exit status already reports that, so the
@@ -466,7 +493,7 @@ async function runGroup(
 			logger,
 			outputStream,
 			spawn: (_name, options) => {
-				const child = launchEngine({ bin, command }, options);
+				const child = launchEngine({ bin, command, lease }, options);
 				holdLease(child, lease);
 				if (command.watchHeap) {
 					watchOutOfMemory(child, () => {
@@ -636,7 +663,7 @@ async function spawnChild(planned: ChildCommand, cwd: string, budget: RunBudget)
 	let exhausted = false;
 	return new Promise((resolve) => {
 		const child = launchEngine(
-			{ bin, command },
+			{ bin, command, lease },
 			{
 				cwd,
 				env: { ...process.env, ...configChildEnvironment(process.env), ...command.env },

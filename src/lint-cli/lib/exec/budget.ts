@@ -1,30 +1,67 @@
 import type {
 	Lease,
+	LeaseRequest,
 	MachineBudget,
 	MachineBudgetOptions,
 	TreeWatch,
 } from "@isentinel/machine-budget";
 
+import type { ChildProcess, SpawnOptions } from "node:child_process";
 import path from "node:path";
 
+import packageJson from "../../../../package.json" with { type: "json" };
 import type { ChildCommand } from "../cli/types.ts";
 import { findWorkspaceRoot } from "../files/workspace.ts";
 import { toPosix } from "../paths.ts";
 
 const BYTES_PER_MB = 1024 * 1024;
 
+/** The tool name the budget's records give each run of the CLI. */
+export const BUDGET_CLIENT = { name: "isentinel-lint", version: packageJson.version };
+
 /** Prints one line of the budget's own output, such as why a lease waits. */
 export type BudgetLog = (line: string) => void;
 
+/** How a child ended, as the budget's records keep it. */
+export type ChildEnd = "failed" | "killed" | "passed";
+
+/** A child that a lease starts inside its job. */
+export interface LeasedCommand {
+	args: ReadonlyArray<string>;
+	command: string;
+	options?: Pick<SpawnOptions, "cwd" | "env" | "stdio" | "windowsHide">;
+}
+
+/**
+ * A lease of `@isentinel/machine-budget` after 0.2.1. A build that has a lease
+ * job gives `spawn`, which starts the child under the job's processor mask,
+ * and keeps the `end` of a release in its records. Version 0.2.1 has no
+ * `spawn`, and reads every release report as a peak, so a lease without
+ * `spawn` gets no `end`.
+ */
+export interface JobLease extends Omit<Lease, "release"> {
+	release(report?: { end?: ChildEnd; peakMemory?: number }): void;
+	spawn?: ((command: LeasedCommand) => ChildProcess) | undefined;
+}
+
+/** The parts of an open machine budget the runner calls. */
+export interface LeasingBudget {
+	close: MachineBudget["close"];
+	leaseAsync: (request: LeaseRequest) => Promise<JobLease>;
+}
+
 /** The parts of `@isentinel/machine-budget` the runner calls. */
 export interface BudgetModule {
-	openMachineBudget: (options: MachineBudgetOptions) => MachineBudget;
+	/** Builds after 0.2.1 keep records for a budget that names a `client`. */
+	openMachineBudget: (
+		options: MachineBudgetOptions & { client?: typeof BUDGET_CLIENT },
+	) => LeasingBudget;
 	watchTree: (pid: number) => TreeWatch;
 }
 
 /** An open machine budget and the tree watch that measures its children. */
 export interface BudgetBackend {
-	budget: Pick<MachineBudget, "close" | "leaseAsync">;
+	budget: LeasingBudget;
 	watchTree: (pid: number) => TreeWatch;
 }
 
@@ -41,10 +78,15 @@ export interface ChildLease {
 	 */
 	grant: string | undefined;
 	/**
-	 * Give the workers back, with the child's peak memory when it was
-	 * measured. Safe to call more than once; only the first call counts.
+	 * Give the workers back, with how the child ended and its peak memory when
+	 * they are known. Safe to call more than once; only the first call counts.
 	 */
-	release: () => void;
+	release: (end?: ChildEnd) => void;
+	/**
+	 * Start the child inside the lease's job. `undefined` when the lease has
+	 * no job: the runner then spawns the child itself.
+	 */
+	spawn?: JobLease["spawn"];
 	/**
 	 * Start measuring the child's process tree. Call right after the spawn,
 	 * with the child's pid (`undefined` when the spawn failed).
@@ -121,7 +163,7 @@ export function createRunBudget(
 				return withoutLease(command);
 			}
 
-			let lease: Lease;
+			let lease: JobLease;
 			try {
 				lease = await backend.budget.leaseAsync({
 					...(demand.pass === undefined ? {} : { cost: { pass: demand.pass, project } }),
@@ -165,7 +207,7 @@ export async function openRunBudget(
 	const workspaceRoot = findWorkspaceRoot(cwd);
 	try {
 		const module = await load();
-		const budget = module.openMachineBudget({ log, workspaceRoot });
+		const budget = module.openMachineBudget({ client: BUDGET_CLIENT, log, workspaceRoot });
 		const project = toPosix(path.relative(workspaceRoot, cwd)) || ".";
 		return createRunBudget({ budget, watchTree: module.watchTree }, project, log);
 	} catch (err) {
@@ -202,7 +244,7 @@ function withoutLease(command: ChildCommand): ChildLease {
  */
 function leased(
 	planned: ChildCommand,
-	lease: Lease,
+	lease: JobLease,
 	watchTree: (pid: number) => TreeWatch,
 ): ChildLease {
 	const unit = planned.workers?.flag === "--threads" ? "threads" : "workers";
@@ -213,15 +255,20 @@ function leased(
 	return {
 		command: applyGrant(planned, lease.workers),
 		grant: `budget: ${String(lease.workers)} of ${String(planned.workers?.maxWorkers)} ${unit}`,
-		release: () => {
+		release: (end) => {
 			if (released) {
 				return;
 			}
 
 			released = true;
 			const peakMemory = tree?.stop().peakMemory;
-			lease.release(peakMemory === undefined ? undefined : { peakMemory });
+			if (end !== undefined && lease.spawn !== undefined) {
+				lease.release(peakMemory === undefined ? { end } : { end, peakMemory });
+			} else {
+				lease.release(peakMemory === undefined ? undefined : { peakMemory });
+			}
 		},
+		spawn: lease.spawn,
 		watch: (pid) => {
 			if (isLearned && pid !== undefined && !released) {
 				tree = watchTree(pid);
