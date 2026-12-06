@@ -17,7 +17,9 @@ import { openPassCache, passTargets } from "./sizing.ts";
  *
  * @param passes - The planned passes, run and auto-skipped alike.
  * @param run - The run context.
- * @param files - The lint-target lists the passes were sized against.
+ * @param files - The lint-target lists before the ignore filter. The filter
+ *   reads the root config alone, so it can drop a file ESLint lints under a
+ *   nested config, and the pass would then not vote on it.
  * @param reported - Absolute paths of the files with an unused-directive
  *   report.
  * @returns One verdict per skipped pass, keyed by the reported paths, empty

@@ -384,7 +384,7 @@ export function plan(
 					}
 				: undefined,
 		resolveSkippedVerdicts: inputs.multiPass
-			? (passes, reported) => collectSkippedVerdicts(passes, run, sizingFiles, reported)
+			? (passes, reported) => collectSkippedVerdicts(passes, run, files, reported)
 			: undefined,
 	};
 }

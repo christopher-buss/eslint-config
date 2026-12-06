@@ -267,6 +267,27 @@ describe("unused directives in the two-pass run", () => {
 		expect(messagesOf(skipped.stdout)).toStrictEqual(MERGED);
 	}, 60_000);
 
+	it("should drop the fast reports of a nested-config file the typed pass has no verdict on", async ({
+		expect,
+		onTestFinished,
+	}) => {
+		expect.assertions(2);
+
+		// The root config ignores `nested`, but ESLint lints a file under it
+		// with the nearest config, `nested/eslint.config.mjs`.
+		const directory = fixture(onTestFinished);
+		writeFixture(path.join(directory, "nested"));
+		fs.writeFileSync(
+			path.join(directory, "eslint.config.mjs"),
+			`${CONFIG}\nconfigs.unshift({ ignores: ["nested"] });\n`,
+		);
+		const nested = await reportOf(directory, ["nested/cases.ts", "nested/README.md"]);
+
+		expect(nested.stderr).not.toContain("[typed] spawned eslint");
+		// Only the fast-only Markdown file keeps its report.
+		expect(messagesOf(nested.stdout)).toStrictEqual([MERGED[0]]);
+	}, 60_000);
+
 	it("should fail --max-warnings 0 on a directive no pass uses, and only then", async ({
 		expect,
 		onTestFinished,
