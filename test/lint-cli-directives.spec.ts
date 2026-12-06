@@ -217,20 +217,21 @@ describe("unused directives in the two-pass run", () => {
 		expect(messagesOf(full.stdout)).toStrictEqual(MERGED);
 	}, 60_000);
 
-	it("should give the same report from the caches, with the typed pass run or skipped", async ({
+	it("should give the same report from the caches, with both passes run or skipped", async ({
 		expect,
 		onTestFinished,
 	}) => {
-		expect.assertions(4);
+		expect.assertions(5);
 
 		const directory = fixture(onTestFinished);
 		await reportOf(directory);
 		const skipped = await reportOf(directory);
-		// A change elsewhere makes the typed pass run, on cache hits for the
+		// A change elsewhere makes both passes run, on cache hits for the
 		// cases.
 		fs.writeFileSync(path.join(directory, "other.ts"), "export const other = 2;\n");
 		const warm = await reportOf(directory);
 
+		expect(skipped.stderr).toContain("skipping the fast ESLint pass");
 		expect(skipped.stderr).toContain("skipping the type-aware ESLint pass");
 		expect(messagesOf(skipped.stdout)).toStrictEqual(MERGED);
 		expect(warm.stderr).toContain("[typed] spawned eslint");
@@ -267,25 +268,85 @@ describe("unused directives in the two-pass run", () => {
 		expect(messagesOf(skipped.stdout)).toStrictEqual(MERGED);
 	}, 60_000);
 
+	it("should keep the merged report when the fast pass skips after a --type-aware=off run", async ({
+		expect,
+		onTestFinished,
+	}) => {
+		expect.assertions(3);
+
+		const directory = fixture(onTestFinished);
+		await reportOf(directory, ["--type-aware=off"]);
+		const skipped = await reportOf(directory);
+
+		expect(skipped.stderr).toContain("skipping the fast ESLint pass");
+		expect(skipped.stderr).toContain("[typed] spawned eslint");
+		expect(messagesOf(skipped.stdout)).toStrictEqual(MERGED);
+	}, 60_000);
+
+	it("should report no unused directive when a lone split pass replays its cache", async ({
+		expect,
+		onTestFinished,
+	}) => {
+		expect.assertions(2);
+
+		const directory = fixture(onTestFinished);
+		await reportOf(directory, ["--type-aware=only"]);
+		const replayed = await reportOf(directory, ["--type-aware=only"]);
+
+		expect(replayed.stderr).toContain("skipping the type-aware ESLint pass");
+		expect(messagesOf(replayed.stdout)).toStrictEqual([]);
+	}, 60_000);
+
+	/**
+	 * Nest a second copy of the fixture under `nested`, which the root config
+	 * ignores: ESLint lints a file under it with the nearest config,
+	 * `nested/eslint.config.mjs`.
+	 *
+	 * @param directory - The fixture root.
+	 */
+	function nestFixture(directory: string): void {
+		writeFixture(path.join(directory, "nested"));
+		fs.writeFileSync(
+			path.join(directory, "eslint.config.mjs"),
+			`${CONFIG}
+configs.unshift({ ignores: ["nested"] });
+`,
+		);
+	}
+
+	const nestedTargets = ["nested/cases.ts", "nested/README.md"];
+
 	it("should drop the fast reports of a nested-config file the typed pass has no verdict on", async ({
 		expect,
 		onTestFinished,
 	}) => {
 		expect.assertions(2);
 
-		// The root config ignores `nested`, but ESLint lints a file under it
-		// with the nearest config, `nested/eslint.config.mjs`.
 		const directory = fixture(onTestFinished);
-		writeFixture(path.join(directory, "nested"));
-		fs.writeFileSync(
-			path.join(directory, "eslint.config.mjs"),
-			`${CONFIG}\nconfigs.unshift({ ignores: ["nested"] });\n`,
-		);
-		const nested = await reportOf(directory, ["nested/cases.ts", "nested/README.md"]);
+		nestFixture(directory);
+		// The typed cache holds `cases.ts` alone, so it has no verdict on the
+		// nested file.
+		await reportOf(directory, ["--type-aware=only", "cases.ts"]);
+		const nested = await reportOf(directory, nestedTargets);
 
-		expect(nested.stderr).not.toContain("[typed] spawned eslint");
+		expect(nested.stderr).toContain("skipping the type-aware ESLint pass");
 		// Only the fast-only Markdown file keeps its report.
 		expect(messagesOf(nested.stdout)).toStrictEqual([MERGED[0]]);
+	}, 60_000);
+
+	it("should settle a nested-config file on the skipped typed pass's cached verdict", async ({
+		expect,
+		onTestFinished,
+	}) => {
+		expect.assertions(2);
+
+		const directory = fixture(onTestFinished);
+		nestFixture(directory);
+		await reportOf(directory, ["--type-aware=only", ...nestedTargets]);
+		const nested = await reportOf(directory, nestedTargets);
+
+		expect(nested.stderr).toContain("skipping the type-aware ESLint pass");
+		expect(messagesOf(nested.stdout)).toStrictEqual(MERGED);
 	}, 60_000);
 
 	it("should fail --max-warnings 0 on a directive no pass uses, and only then", async ({

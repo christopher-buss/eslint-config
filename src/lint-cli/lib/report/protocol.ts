@@ -6,6 +6,7 @@
 import type { ESLint } from "eslint";
 
 import { isRecord, isStringArray } from "../../../guards.ts";
+import type { CachedVerdict } from "../cache/entries.ts";
 import type { FixType } from "../cli/eslint-args.ts";
 
 /**
@@ -91,10 +92,20 @@ export interface EslintFatalReply {
 export type EslintWorkerReply = EslintFatalReply | EslintResultsReply;
 
 /**
+ * The results a skipped pass replays from its cache in place of a child's
+ * reply, tagged with that pass's cached verdict, which is its vote on the
+ * run's unused-directive reports (see `combineResults`).
+ */
+export interface EslintReplayedResults extends EslintResultsReply {
+	/** What the skipped pass's cache holds on every file it would lint. */
+	verdict: CachedVerdict;
+}
+
+/**
  * What one ESLint child came back with: its reply, or `died` when it exited
  * without one (killed, out of memory).
  */
-export type EslintOutcome = EslintWorkerReply | { kind: "died" };
+export type EslintOutcome = EslintReplayedResults | EslintWorkerReply | { kind: "died" };
 
 /**
  * Whether an IPC message is a worker request.

@@ -79,7 +79,6 @@ import {
 } from "../src/lint-cli/lib/plan/passes.ts";
 import { plan } from "../src/lint-cli/lib/plan/plan.ts";
 import type { PassPlan } from "../src/lint-cli/lib/plan/sizing.ts";
-import { collectSkippedVerdicts } from "../src/lint-cli/lib/plan/verdicts.ts";
 import type { EslintOutcome } from "../src/lint-cli/lib/report/protocol.ts";
 import { runLint } from "../src/lint-cli/lib/run.ts";
 import { stateDirectory } from "../src/lint-cli/lib/state.ts";
@@ -1917,6 +1916,7 @@ describe(collectFixTargets, () => {
 			replay: undefined,
 			shouldRun: true,
 			skipReason: undefined,
+			verdict: undefined,
 		};
 	}
 
@@ -2146,57 +2146,6 @@ describe(collectFixTargets, () => {
 				repositoryFiles({ lintable: [service], typeAware: [service] }),
 			),
 		).toStrictEqual([service]);
-	});
-});
-
-describe(collectSkippedVerdicts, () => {
-	function skippedTyped(): PassPlan {
-		return {
-			cacheFile: cacheFileFor(TYPED_PASS.cacheFileBase, resolveCacheKey({})),
-			concurrency: "off",
-			descriptor: TYPED_PASS,
-			dirtyCount: 0,
-			heap: undefined,
-			replay: undefined,
-			shouldRun: false,
-			skipReason: undefined,
-		};
-	}
-
-	it("should give no verdict on a reported file the skipped pass has no cache for", ({
-		expect,
-		onTestFinished,
-	}) => {
-		expect.assertions(1);
-
-		const directory = temporaryDirectory(onTestFinished);
-		const service = path.join(directory, "service.ts");
-		const readme = path.join(directory, "README.md");
-
-		expect(
-			collectSkippedVerdicts(
-				[skippedTyped()],
-				runContext(directory),
-				repositoryFiles({ lintable: [readme, service], typeAware: [service] }),
-				[readme, service],
-			),
-		).toStrictEqual([new Map([[service, undefined]])]);
-	});
-
-	it("should read no cache when no file was reported", ({ expect, onTestFinished }) => {
-		expect.assertions(1);
-
-		const directory = temporaryDirectory(onTestFinished);
-		const service = path.join(directory, "service.ts");
-
-		expect(
-			collectSkippedVerdicts(
-				[skippedTyped()],
-				runContext(directory),
-				repositoryFiles({ lintable: [service], typeAware: [service] }),
-				[],
-			),
-		).toStrictEqual([]);
 	});
 });
 

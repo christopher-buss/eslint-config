@@ -1,4 +1,4 @@
-import type { ESLint, Linter } from "eslint";
+import type { ESLint } from "eslint";
 import type { FileEntryCache } from "file-entry-cache";
 import fileEntryCache from "file-entry-cache";
 import fs from "node:fs";
@@ -18,11 +18,12 @@ import { CACHE_FILE_PREFIX } from "./constants.ts";
 const CASE_INSENSITIVE_PLATFORMS = new Set<NodeJS.Platform>(["darwin", "win32"]);
 
 /**
- * The verdict of a pass that did not run this time, read from its cache: the
- * cached messages of each file it would lint, keyed by the path it was asked
- * under. `undefined` for a file the cache holds no verdict on.
+ * What a pass's cache holds on the files it lints: each file's stored lint
+ * result, keyed by {@link normalizePath}, or `undefined` when the cache has no
+ * entry for it. A pass that skipped stands by these results: it votes with
+ * them on the run's unused-directive reports (see `combineResults`).
  */
-export type CachedVerdict = ReadonlyMap<string, ReadonlyArray<Linter.LintMessage> | undefined>;
+export type CachedVerdict = ReadonlyMap<string, ESLint.LintResult | undefined>;
 
 /**
  * A loaded ESLint cache: the queries a pass runs against it, and the surgical
@@ -30,25 +31,14 @@ export type CachedVerdict = ReadonlyMap<string, ReadonlyArray<Linter.LintMessage
  */
 export interface DirtyCache {
 	/**
-	 * The stored lint results of the candidate files that carry at least one
-	 * message, exactly as ESLint would replay them on a cache hit. Never writes
-	 * the cache back.
+	 * The stored lint result of each candidate file, exactly as ESLint would
+	 * replay it on a cache hit, messages or not. Never writes the cache back.
 	 *
 	 * @param files - Absolute paths of the candidate files.
-	 * @returns The stored results, in candidate order.
+	 * @returns Each candidate's result under its candidate path, or `undefined`
+	 *   when the cache has no entry for it.
 	 */
-	cachedResults: (files: Array<string>) => Array<ESLint.LintResult>;
-	/**
-	 * The cached messages of each candidate file: the verdict a pass that did
-	 * not run this time still stands by (see `filesWithMessages`).
-	 *
-	 * Never writes the cache back.
-	 *
-	 * @param files - Absolute paths of the candidate files.
-	 * @returns Each candidate, keyed as given, with its cached messages, or
-	 *   `undefined` when the cache holds no result for it.
-	 */
-	cachedMessages: (files: Array<string>) => CachedVerdict;
+	cachedResults: (files: Array<string>) => CachedVerdict;
 	/**
 	 * The candidate files whose cached result carries at least one message.
 	 *
@@ -95,7 +85,10 @@ export interface DirtyCache {
  * about.
  */
 interface CachedEntry {
-	data?: { results?: ESLint.LintResult };
+	data?: {
+		results?: Omit<ESLint.LintResult, "suppressedMessages" | "usedDeprecatedRules"> &
+			Partial<Pick<ESLint.LintResult, "suppressedMessages" | "usedDeprecatedRules">>;
+	};
 }
 
 /**
@@ -219,7 +212,6 @@ export function openCache(cacheFilePath: string, useChecksum: boolean): DirtyCac
 	const cache = load(cacheFilePath, useChecksum);
 	return {
 		cachedResults: (files) => cachedResultsIn(cache, files),
-		cachedMessages: (files) => cachedMessagesIn(cache, files),
 		filesWithMessages: (files) => filesWithMessagesIn(cache, files),
 		getUpdatedFiles: (files) => cache.getUpdatedFiles(files),
 		removeEntries: (files) => removeEntriesFrom(load(cacheFilePath, useChecksum), files),
@@ -298,48 +290,51 @@ function keysByNormalizedPath(cache: FileEntryCache): Map<string, string> {
 	return keyByNormalized;
 }
 
-function cachedMessagesIn(cache: FileEntryCache, files: Array<string>): CachedVerdict {
-	const keyByNormalized = keysByNormalizedPath(cache);
-	return new Map(
-		files.map((file) => {
-			const key = keyByNormalized.get(normalizePath(file));
-			const messages =
-				key === undefined
-					? undefined
-					: cache.cache.getKey<CachedEntry | undefined>(key)?.data?.results?.messages;
-			return [file, messages];
-		}),
-	);
-}
-
 function filesWithMessagesIn(cache: FileEntryCache, files: Array<string>): Array<string> {
-	const messages = cachedMessagesIn(cache, files);
-	return files.filter((file) => (messages.get(file)?.length ?? 0) > 0);
+	const keyByNormalized = keysByNormalizedPath(cache);
+	return files.filter((file) => {
+		const key = keyByNormalized.get(normalizePath(file));
+		if (key === undefined) {
+			return false;
+		}
+
+		const messages = cache.cache.getKey<CachedEntry | undefined>(key)?.data?.results?.messages;
+		return messages !== undefined && messages.length > 0;
+	});
 }
 
 /**
- * The stored results of the candidate files that carry a message.
+ * The stored result of each candidate file.
  *
  * @param cache - The loaded cache.
  * @param files - Absolute paths of the candidate files.
- * @returns The stored results, in candidate order, each under its candidate
- *   path.
+ * @returns Each candidate's result under its candidate path, keyed by
+ *   {@link normalizePath}; `undefined` where the cache has no entry.
  */
-function cachedResultsIn(cache: FileEntryCache, files: Array<string>): Array<ESLint.LintResult> {
+function cachedResultsIn(cache: FileEntryCache, files: Array<string>): CachedVerdict {
 	const keyByNormalized = keysByNormalizedPath(cache);
-	const results: Array<ESLint.LintResult> = [];
+	const results = new Map<string, ESLint.LintResult | undefined>();
 	for (const file of files) {
-		const key = keyByNormalized.get(normalizePath(file));
-		if (key === undefined) {
-			continue;
-		}
-
-		const stored = cache.cache.getKey<CachedEntry | undefined>(key)?.data?.results;
-		if (stored !== undefined && stored.messages.length > 0) {
-			// ESLint nulls `source` in the cache and re-reads it on replay;
-			// formatters that need it are not supported by the replay path.
-			results.push({ ...stored, filePath: file });
-		}
+		const normalized = normalizePath(file);
+		const key = keyByNormalized.get(normalized);
+		const stored =
+			key === undefined
+				? undefined
+				: cache.cache.getKey<CachedEntry | undefined>(key)?.data?.results;
+		// ESLint nulls `source` in the cache and re-reads it on replay;
+		// formatters that need it are not supported by the replay path. It
+		// stores no `usedDeprecatedRules`, which the combine step reads.
+		results.set(
+			normalized,
+			stored === undefined
+				? undefined
+				: {
+						...stored,
+						filePath: file,
+						suppressedMessages: stored.suppressedMessages ?? [],
+						usedDeprecatedRules: stored.usedDeprecatedRules ?? [],
+					},
+		);
 	}
 
 	return results;

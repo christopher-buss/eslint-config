@@ -2,6 +2,7 @@ import type { ESLint, Linter } from "eslint";
 
 import { isUnusedDirective, settleUnusedDirectives } from "../../../unused-directives.ts";
 import type { CachedVerdict } from "../cache/entries.ts";
+import { normalizePath } from "../cache/entries.ts";
 import type { EslintArgs } from "../cli/eslint-args.ts";
 import type { EslintFatalReply, EslintOutcome, RulesMeta } from "./protocol.ts";
 
@@ -35,12 +36,14 @@ export interface EslintSummary {
  * (see `settleUnusedDirectives`): each split pass reports a directive for a
  * rule of the other pass as unused, so a report survives only when every pass
  * that linted the file makes it. A pass that linted a file returned a result
- * for it. A pass that did not run votes from its cache instead, on the files it
- * would lint; a file it has no verdict on keeps no report. The counts follow
- * the reports that survive.
+ * for it. A pass that skipped votes from its cache instead, on every file it
+ * would lint: a file it has a cached result for votes that result's reports,
+ * and a file it has no entry for keeps no report. The results a skipped pass
+ * prints come from that same cache, so their vote is the same one and counting
+ * it twice changes nothing. The counts follow the reports that survive.
  *
- * @param lists - Each child's results.
- * @param cached - The cached verdicts of the passes that did not run.
+ * @param lists - Each child's results, and each skipped pass's printed ones.
+ * @param cached - The cached verdicts of the passes that skipped.
  * @returns One result per file path, sorted by path.
  */
 export function combineResults(
@@ -77,21 +80,24 @@ export function combineResults(
  *
  * @param outcomes - Each ESLint child's outcome.
  * @param args - The `--quiet` and `--max-warnings` settings.
- * @param cached - The cached verdicts of the passes that did not run.
  * @returns The summary.
  */
 export function summarize(
 	outcomes: ReadonlyArray<EslintOutcome>,
 	args: Pick<EslintArgs, "maxWarnings" | "quiet">,
-	cached: ReadonlyArray<CachedVerdict> = [],
 ): EslintSummary {
 	const lists: Array<Array<ESLint.LintResult>> = [];
+	const cached: Array<CachedVerdict> = [];
 	const failures = new Set<string>();
 	const rulesMeta: RulesMeta = {};
 	let hasFailed = false;
 	for (const outcome of outcomes) {
 		if (outcome.kind === "results") {
 			lists.push(outcome.results);
+			if ("verdict" in outcome) {
+				cached.push(outcome.verdict);
+			}
+
 			Object.assign(rulesMeta, outcome.rulesMeta);
 			continue;
 		}
@@ -150,21 +156,22 @@ export function withoutUnusedDirectives(
 /**
  * The unused-directive votes the skipped passes cast on one file.
  *
- * @param cached - The cached verdicts of the passes that did not run.
+ * @param cached - The cached verdicts of the passes that skipped.
  * @param filePath - The path ESLint reported the file under.
  * @returns One vote per pass that would lint the file; an empty one where it
- *   has no verdict.
+ *   has no cached result.
  */
 function cachedVotes(
 	cached: ReadonlyArray<CachedVerdict>,
 	filePath: string,
 ): Array<Array<Linter.LintMessage>> {
+	const key = normalizePath(filePath);
 	return cached.flatMap((verdict) => {
-		if (!verdict.has(filePath)) {
+		if (!verdict.has(key)) {
 			return [];
 		}
 
-		return [(verdict.get(filePath) ?? []).filter(isUnusedDirective)];
+		return [(verdict.get(key)?.messages ?? []).filter(isUnusedDirective)];
 	});
 }
 

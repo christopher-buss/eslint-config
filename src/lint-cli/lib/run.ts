@@ -1,7 +1,6 @@
 import process from "node:process";
 
 import { isPackageInstalled } from "../../resolve-package.ts";
-import { isUnusedDirective } from "../../unused-directives.ts";
 import { findOxfmtConfig, hasTypeAwareBackend } from "../../utils.ts";
 import { readFileList } from "./cli/file-list.ts";
 import { parseArguments } from "./cli/options.ts";
@@ -232,30 +231,11 @@ function firstFailure(...codes: Array<number>): number {
 }
 
 /**
- * The files an ESLint child reported an unused directive in.
- *
- * @param outcomes - What the ESLint children came back with.
- * @returns Their absolute paths.
- */
-function filesWithUnusedDirectives(outcomes: Array<EslintOutcome>): Array<string> {
-	return outcomes.flatMap((outcome) => {
-		if (outcome.kind !== "results") {
-			return [];
-		}
-
-		return outcome.results
-			.filter((result) => result.messages.some(isUnusedDirective))
-			.map((result) => result.filePath);
-	});
-}
-
-/**
  * Print the run's ESLint report, when any ESLint child ran.
  *
- * @param reported - What the reported ESLint children came back with, and the
- *   check passes they came from, auto-skipped ones included, whose cached
- *   verdicts settle the unused-directive reports. No passes for the fix child,
- *   which runs the full config alone.
+ * @param reported - What the reported ESLint children came back with, the
+ *   skipped passes' replayed results among them, and the check passes they
+ *   came from. No passes for the fix child, which runs the full config alone.
  * @param stages - The planned run.
  * @returns ESLint's exit code, or 0 when no ESLint child ran.
  */
@@ -263,7 +243,12 @@ async function reportEslint(
 	{ eslint, passes }: Pick<CheckOutcome, "eslint" | "passes">,
 	{ cwd, options, staged }: RunStages,
 ): Promise<number> {
-	if (eslint.length === 0) {
+	// A skipped pass that replays nothing still votes, but prints no report of
+	// its own.
+	const printsAny = eslint.some((outcome) => {
+		return outcome.kind !== "results" || !("verdict" in outcome) || outcome.results.length > 0;
+	});
+	if (!printsAny) {
 		return 0;
 	}
 
@@ -274,7 +259,6 @@ async function reportEslint(
 	const outcomes = isLoneSplitPass ? withoutUnusedDirectives(eslint) : eslint;
 	return writeEslintReport(outcomes, {
 		agents: options.agents,
-		cached: staged.resolveSkippedVerdicts?.(passes, filesWithUnusedDirectives(outcomes)) ?? [],
 		cwd,
 		eslintArgs: options.eslintArgs,
 	});

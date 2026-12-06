@@ -4,7 +4,6 @@ import path from "node:path";
 
 import { applyHashBust, CONFIG_DRIFT, PACKAGE_RESOLUTION } from "../cache/bust.ts";
 import { computeConfigHash } from "../cache/config-hash.ts";
-import type { CachedVerdict } from "../cache/entries.ts";
 import { maxMtimeMs, normalizePath, sweepStaleCaches } from "../cache/entries.ts";
 import { computePackageJsonHash } from "../cache/package-hash.ts";
 import type { EslintCommand, LintCliOptions } from "../cli/types.ts";
@@ -27,7 +26,6 @@ import type { PassDescriptor } from "./passes.ts";
 import { selectPasses } from "./passes.ts";
 import type { PassPlan, SizingInputs } from "./sizing.ts";
 import { sizePasses } from "./sizing.ts";
-import { collectSkippedVerdicts } from "./verdicts.ts";
 
 /** The files the oxfmt child receives. */
 export interface FormatPlan {
@@ -127,17 +125,6 @@ export interface StagedPlan {
 	 * and the whole point — no fix child spawns at all.
 	 */
 	resolveFixChild: ((passes: Array<PassPlan>) => EslintCommand | undefined) | undefined;
-	/**
-	 * Read the cached verdicts of the passes that auto-skipped, for the given
-	 * files with an unused-directive report (see `collectSkippedVerdicts`).
-	 * `undefined` when the run plans no ESLint pass, or one pass alone: nothing
-	 * to settle.
-	 *
-	 * Call only after every check child has exited: it reads their caches.
-	 */
-	resolveSkippedVerdicts:
-		| ((passes: Array<PassPlan>, reported: Array<string>) => Array<CachedVerdict>)
-		| undefined;
 }
 
 /** What the caller of {@link plan} adds beyond the CLI options. */
@@ -233,7 +220,6 @@ export function plan(
 			},
 			resolveDeferred: undefined,
 			resolveFixChild: undefined,
-			resolveSkippedVerdicts: undefined,
 		};
 	}
 
@@ -344,6 +330,7 @@ export function plan(
 		multiPass: descriptors.length > 1,
 		newestBustMtime,
 		options,
+		unfilteredFiles: files,
 	};
 
 	const targetsOutsideCwd = files.outsideCwdTargets.length > 0;
@@ -383,9 +370,6 @@ export function plan(
 						});
 					}
 				: undefined,
-		resolveSkippedVerdicts: inputs.multiPass
-			? (passes, reported) => collectSkippedVerdicts(passes, run, files, reported)
-			: undefined,
 	};
 }
 
