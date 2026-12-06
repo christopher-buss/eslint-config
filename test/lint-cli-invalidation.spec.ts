@@ -251,8 +251,8 @@ function invalidate(
 	});
 }
 
-describe("computeAffectedFiles", () => {
-	it("reports every file on the first run, then nothing when unchanged", ({
+describe(computeAffectedFiles, () => {
+	it("should report every file on the first run, then nothing when unchanged", ({
 		expect,
 		onTestFinished,
 	}) => {
@@ -279,7 +279,7 @@ describe("computeAffectedFiles", () => {
 		expect(second!.affected.size).toBe(0);
 	});
 
-	it("skips gracefully when no tsconfig is present", ({ expect, onTestFinished }) => {
+	it("should skip gracefully when no tsconfig is present", ({ expect, onTestFinished }) => {
 		expect.assertions(1);
 
 		const directory = createFixture({ "src/a.ts": "export const a = 1;\n" }, onTestFinished);
@@ -287,7 +287,7 @@ describe("computeAffectedFiles", () => {
 		expect(computeAffectedFiles(runFor(directory), undefined)).toBeUndefined();
 	});
 
-	it("resolves files through a nested solution-style reference graph", ({
+	it("should resolve files through a nested solution-style reference graph", ({
 		expect,
 		onTestFinished,
 	}) => {
@@ -304,7 +304,7 @@ describe("computeAffectedFiles", () => {
 		expect(first!.affected).toContain(path.normalize(path.join(directory, "app/b.ts")));
 	});
 
-	it("keeps builder state per referenced project", ({ expect, onTestFinished }) => {
+	it("should keep builder state per referenced project", ({ expect, onTestFinished }) => {
 		expect.assertions(1);
 
 		const directory = createFixture(SOLUTION_FIXTURE, onTestFinished);
@@ -315,7 +315,7 @@ describe("computeAffectedFiles", () => {
 		expect(builderStateFiles(directory, TYPE_AWARE_BUILD_INFO)).toHaveLength(2);
 	});
 
-	it("does not report first-run when only some projects are new", ({
+	it("should not report first-run when only some projects are new", ({
 		expect,
 		onTestFinished,
 	}) => {
@@ -343,8 +343,8 @@ describe("computeAffectedFiles", () => {
 	});
 });
 
-describe("applyTypeAwareInvalidation", () => {
-	it("does not invalidate importers on an implementation-only edit", ({
+describe(applyTypeAwareInvalidation, () => {
+	it("should not invalidate importers on an implementation-only edit", ({
 		expect,
 		onTestFinished,
 	}) => {
@@ -381,7 +381,7 @@ describe("applyTypeAwareInvalidation", () => {
 		expect(cacheHasEntry(cacheFile, fileC)).toBe(true);
 	});
 
-	it("invalidates transitive importers on an exported-type change", ({
+	it("should invalidate transitive importers on an exported-type change", ({
 		expect,
 		onTestFinished,
 	}) => {
@@ -417,7 +417,10 @@ describe("applyTypeAwareInvalidation", () => {
 		expect(cacheHasEntry(cacheFile, fileC)).toBe(false);
 	});
 
-	it("invalidates an importer in another referenced project", ({ expect, onTestFinished }) => {
+	it("should invalidate an importer in another referenced project", ({
+		expect,
+		onTestFinished,
+	}) => {
 		expect.assertions(3);
 
 		const directory = createFixture(SOLUTION_FIXTURE, onTestFinished);
@@ -437,7 +440,10 @@ describe("applyTypeAwareInvalidation", () => {
 		expect(cacheHasEntry(cacheFile, fileB)).toBe(false);
 	});
 
-	it("invalidates everything on a global-augmentation edit", ({ expect, onTestFinished }) => {
+	it("should invalidate everything on a global-augmentation edit", ({
+		expect,
+		onTestFinished,
+	}) => {
 		expect.assertions(5);
 
 		const directory = createFixture(
@@ -477,7 +483,7 @@ describe("applyTypeAwareInvalidation", () => {
 		expect(cacheHasEntry(cacheFile, fileB)).toBe(false);
 	});
 
-	it("deletes the whole cache file when the affected set exceeds the threshold", ({
+	it("should delete the whole cache file when the affected set exceeds the threshold", ({
 		expect,
 		onTestFinished,
 	}) => {
@@ -511,7 +517,7 @@ describe("applyTypeAwareInvalidation", () => {
 		expect(fs.existsSync(cacheFile)).toBe(false);
 	});
 
-	it("deletes a cache that outlived the builder state on the first run", ({
+	it("should delete a cache that outlived the builder state on the first run", ({
 		expect,
 		onTestFinished,
 	}) => {
@@ -541,7 +547,7 @@ describe("applyTypeAwareInvalidation", () => {
 		expect(fs.existsSync(cacheFile)).toBe(false);
 	});
 
-	it("persists state without a bust on a first run with no cache", ({
+	it("should persist state without a bust on a first run with no cache", ({
 		expect,
 		onTestFinished,
 	}) => {
@@ -565,7 +571,7 @@ describe("applyTypeAwareInvalidation", () => {
 		expect(builderStateFiles(directory, FULL_BUILD_INFO)).toHaveLength(1);
 	});
 
-	it("keeps the cache once builder state exists", ({ expect, onTestFinished }) => {
+	it("should keep the cache once builder state exists", ({ expect, onTestFinished }) => {
 		expect.assertions(3);
 
 		const directory = createFixture(
@@ -588,7 +594,7 @@ describe("applyTypeAwareInvalidation", () => {
 		expect(cacheHasEntry(cacheFile, fileA)).toBe(true);
 	});
 
-	it("skips when there is no tsconfig", ({ expect, onTestFinished }) => {
+	it("should skip when there is no tsconfig", ({ expect, onTestFinished }) => {
 		expect.assertions(3);
 
 		const directory = createFixture({ "src/a.ts": "export const a = 1;\n" }, onTestFinished);
@@ -605,7 +611,7 @@ describe("applyTypeAwareInvalidation", () => {
 });
 
 describe("dirtyCache.removeEntries", () => {
-	it("removes only the named entries and keeps the rest", ({ expect, onTestFinished }) => {
+	it("should remove only the named entries and keep the rest", ({ expect, onTestFinished }) => {
 		expect.assertions(4);
 
 		const directory = createFixture(
@@ -648,7 +654,7 @@ const JSON_TSCONFIG = JSON.stringify({
 });
 
 describe("typed-pass skip", () => {
-	it("skips the typed pass in default mode when nothing type-relevant changed", ({
+	it("should skip the typed pass in default mode when nothing type-relevant changed", ({
 		expect,
 		onTestFinished,
 	}) => {
@@ -678,7 +684,7 @@ describe("typed-pass skip", () => {
 		expect(notice).toMatch(/skipping the type-aware/);
 	});
 
-	it("skips the typed pass when the only uncached files are ESLint-ignored", ({
+	it("should skip the typed pass when the only uncached files are ESLint-ignored", ({
 		expect,
 		onTestFinished,
 	}) => {
@@ -715,7 +721,7 @@ describe("typed-pass skip", () => {
 		expect(notice).toMatch(/skipping the type-aware/);
 	});
 
-	it("never skips the typed pass when a target resolves outside cwd", ({
+	it("should never skip the typed pass when a target resolves outside cwd", ({
 		expect,
 		onTestFinished,
 	}) => {
@@ -743,7 +749,7 @@ describe("typed-pass skip", () => {
 		expect(notice).toMatch(/resolves outside the working directory/);
 	});
 
-	it("never skips the typed pass when --type-aware=only is explicit", ({
+	it("should never skip the typed pass when --type-aware=only is explicit", ({
 		expect,
 		onTestFinished,
 	}) => {
@@ -770,7 +776,7 @@ describe("typed-pass skip", () => {
 });
 
 describe("plan mutation", () => {
-	it("performs no I/O mutation in read-only (print) mode", ({ expect, onTestFinished }) => {
+	it("should perform no I/O mutation in read-only (print) mode", ({ expect, onTestFinished }) => {
 		expect.assertions(4);
 
 		const directory = createFixture(
@@ -802,7 +808,7 @@ describe("plan mutation", () => {
 		expect(builderStateFiles(directory, TYPE_AWARE_BUILD_INFO)).toHaveLength(1);
 	});
 
-	it("marks the typed pass skipped in the plan when nothing type-relevant changed", ({
+	it("should mark the typed pass skipped in the plan when nothing type-relevant changed", ({
 		expect,
 		onTestFinished,
 	}) => {
@@ -828,7 +834,10 @@ describe("plan mutation", () => {
 		expect(typed!.skipReason).toMatch(/skipping the type-aware/);
 	});
 
-	it("loses the typed cache together with the builder state", ({ expect, onTestFinished }) => {
+	it("should lose the typed cache together with the builder state", ({
+		expect,
+		onTestFinished,
+	}) => {
 		expect.assertions(3);
 
 		const directory = createFixture(
@@ -865,7 +874,7 @@ describe("plan mutation", () => {
 		expect(cacheHasEntry(cacheFile, fileB)).toBe(false);
 	});
 
-	it("drops the typed cache when only the builder state is lost", ({
+	it("should drop the typed cache when only the builder state is lost", ({
 		expect,
 		onTestFinished,
 	}) => {
@@ -921,7 +930,7 @@ describe("per-variant cache isolation", () => {
 		return cacheFile;
 	}
 
-	it("keeps both caches warm when agent and non-agent runs alternate", ({
+	it("should keep both caches warm when agent and non-agent runs alternate", ({
 		expect,
 		onTestFinished,
 	}) => {
@@ -947,7 +956,10 @@ describe("per-variant cache isolation", () => {
 		expect(fs.existsSync(agentCache)).toBe(true);
 	});
 
-	it("busts only the stale variant when the config changes", ({ expect, onTestFinished }) => {
+	it("should bust only the stale variant when the config changes", ({
+		expect,
+		onTestFinished,
+	}) => {
 		expect.assertions(2);
 
 		const directory = createFixture(VARIANT_FIXTURE, onTestFinished);
@@ -965,7 +977,10 @@ describe("per-variant cache isolation", () => {
 		expect(fs.existsSync(humanCache)).toBe(true);
 	});
 
-	it("never deletes a stale cache in read-only (print) mode", ({ expect, onTestFinished }) => {
+	it("should never delete a stale cache in read-only (print) mode", ({
+		expect,
+		onTestFinished,
+	}) => {
 		expect.assertions(1);
 
 		const directory = createFixture(VARIANT_FIXTURE, onTestFinished);
@@ -978,7 +993,7 @@ describe("per-variant cache isolation", () => {
 		expect(fs.existsSync(agentCache)).toBe(true);
 	});
 
-	it("keys the builder state per variant", ({ expect, onTestFinished }) => {
+	it("should key the builder state per variant", ({ expect, onTestFinished }) => {
 		expect.assertions(2);
 
 		const directory = createFixture(VARIANT_FIXTURE, onTestFinished);
@@ -991,7 +1006,7 @@ describe("per-variant cache isolation", () => {
 });
 
 describe("resolveJsonModule invalidation", () => {
-	it("invalidates a .ts importer when an imported .json changes shape", ({
+	it("should invalidate a .ts importer when an imported .json changes shape", ({
 		expect,
 		onTestFinished,
 	}) => {
@@ -1103,7 +1118,7 @@ function editRules(directory: string): void {
 }
 
 describe("applyConfigDriftBust", () => {
-	it("stores the hash without busting on the first run", ({ expect, onTestFinished }) => {
+	it("should store the hash without busting on the first run", ({ expect, onTestFinished }) => {
 		expect.assertions(2);
 
 		const directory = createFixture(CONFIG_IMPORT_FIXTURE, onTestFinished);
@@ -1115,7 +1130,10 @@ describe("applyConfigDriftBust", () => {
 		expect(everyCacheExists(directory, TEST_KEY)).toBe(true);
 	});
 
-	it("busts every cache when an imported config module changes", ({ expect, onTestFinished }) => {
+	it("should bust every cache when an imported config module changes", ({
+		expect,
+		onTestFinished,
+	}) => {
 		expect.assertions(2);
 
 		const directory = createFixture(CONFIG_IMPORT_FIXTURE, onTestFinished);
@@ -1134,7 +1152,7 @@ describe("applyConfigDriftBust", () => {
 		expect(anyCacheExists(directory, TEST_KEY)).toBe(false);
 	});
 
-	it("does not bust when an imported module is only touched", ({ expect, onTestFinished }) => {
+	it("should not bust when an imported module is only touched", ({ expect, onTestFinished }) => {
 		expect.assertions(2);
 
 		const directory = createFixture(CONFIG_IMPORT_FIXTURE, onTestFinished);
@@ -1150,7 +1168,10 @@ describe("applyConfigDriftBust", () => {
 		expect(everyCacheExists(directory, TEST_KEY)).toBe(true);
 	});
 
-	it("lets each variant observe the same drift independently", ({ expect, onTestFinished }) => {
+	it("should let each variant observe the same drift independently", ({
+		expect,
+		onTestFinished,
+	}) => {
 		expect.assertions(4);
 
 		const directory = createFixture(CONFIG_IMPORT_FIXTURE, onTestFinished);
@@ -1174,7 +1195,7 @@ describe("applyConfigDriftBust", () => {
 		expect(anyCacheExists(directory, AGENT_KEY)).toBe(false);
 	});
 
-	it("no-ops when there is no config entry point", ({ expect, onTestFinished }) => {
+	it("should no-op when there is no config entry point", ({ expect, onTestFinished }) => {
 		expect.assertions(2);
 
 		const directory = createFixture(CONFIG_IMPORT_FIXTURE, onTestFinished);
@@ -1190,7 +1211,7 @@ describe("applyConfigDriftBust", () => {
 		expect(everyCacheExists(directory, TEST_KEY)).toBe(true);
 	});
 
-	it("no-ops when typescript cannot be resolved", ({ expect, onTestFinished }) => {
+	it("should no-op when typescript cannot be resolved", ({ expect, onTestFinished }) => {
 		expect.assertions(2);
 
 		const directory = fs.mkdtempSync(path.join(os.tmpdir(), "lint-cli-cfg-"));
@@ -1211,7 +1232,7 @@ describe("applyConfigDriftBust", () => {
 });
 
 describe("computeConfigHash discovery", () => {
-	it("follows transitive imports and re-exports", ({ expect, onTestFinished }) => {
+	it("should follow transitive imports and re-exports", ({ expect, onTestFinished }) => {
 		expect.assertions(2);
 
 		const directory = createFixture(
@@ -1232,7 +1253,7 @@ describe("computeConfigHash discovery", () => {
 		expect(after).not.toBe(before);
 	});
 
-	it("resolves tsconfig path aliases", ({ expect, onTestFinished }) => {
+	it("should resolve tsconfig path aliases", ({ expect, onTestFinished }) => {
 		expect.assertions(2);
 
 		const directory = createFixture(
@@ -1265,7 +1286,7 @@ describe("computeConfigHash discovery", () => {
 		expect(after).not.toBe(before);
 	});
 
-	it("ignores files the config does not import", ({ expect, onTestFinished }) => {
+	it("should ignore files the config does not import", ({ expect, onTestFinished }) => {
 		expect.assertions(2);
 
 		const directory = createFixture(
@@ -1287,8 +1308,11 @@ describe("computeConfigHash discovery", () => {
 	});
 });
 
-describe("hasBuilderState", () => {
-	it("ignores a temp file left behind by an interrupted write", ({ expect, onTestFinished }) => {
+describe(hasBuilderState, () => {
+	it("should ignore a temp file left behind by an interrupted write", ({
+		expect,
+		onTestFinished,
+	}) => {
 		expect.assertions(2);
 
 		// Both the buildinfo emit and `writeState` stage through a sibling
@@ -1313,7 +1337,7 @@ describe("config drift sizing", () => {
 		return allPasses(runPlan).find((pass) => pass.descriptor.label === "typed");
 	}
 
-	it("runs no TypeScript builder when the drift bust cleared the caches", ({
+	it("should run no TypeScript builder when the drift bust cleared the caches", ({
 		expect,
 		onTestFinished,
 	}) => {
@@ -1345,7 +1369,7 @@ describe("config drift sizing", () => {
 		expect(builderStateContents(directory)).toStrictEqual(before);
 	});
 
-	it("still seeds absent builder state when the bust cleared the caches", ({
+	it("should still seed absent builder state when the bust cleared the caches", ({
 		expect,
 		onTestFinished,
 	}) => {
@@ -1369,7 +1393,7 @@ describe("config drift sizing", () => {
 		expect(builderStateFiles(directory, TYPE_AWARE_BUILD_INFO)).toHaveLength(1);
 	});
 
-	it("un-skips the typed pass when a module the config imports changed", ({
+	it("should un-skip the typed pass when a module the config imports changed", ({
 		expect,
 		onTestFinished,
 	}) => {

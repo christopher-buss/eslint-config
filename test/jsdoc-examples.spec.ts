@@ -73,7 +73,7 @@ async function resolvedFence(eslint: ESLint, file: string): Promise<Record<strin
 }
 
 describe("jsdoc TypeScript examples", () => {
-	it("preserves CRLF and supports the typescript fence alias", async ({ expect }) => {
+	it("should preserve CRLF and support the typescript fence alias", async ({ expect }) => {
 		expect.assertions(2);
 
 		const eslint = await createLinter({ fix: true, stylistic: false });
@@ -85,7 +85,7 @@ describe("jsdoc TypeScript examples", () => {
 	});
 
 	it.for([false, true])(
-		"shares Markdown fence rules with oxlint=%s",
+		"should share Markdown fence rules with oxlint=%s",
 		async (oxlint, { expect }) => {
 			expect.assertions(3);
 
@@ -102,7 +102,7 @@ describe("jsdoc TypeScript examples", () => {
 		},
 	);
 
-	it("fixes code and formatting inside the fence", async ({ expect }) => {
+	it("should fix code and formatting inside the fence", async ({ expect }) => {
 		expect.assertions(2);
 
 		const eslint = await createLinter({ fix: true, oxlint: true });
@@ -114,7 +114,7 @@ describe("jsdoc TypeScript examples", () => {
 		expect(result!.output).toBe(example.replace("var value", "const value"));
 	});
 
-	it("fixes multiple TypeScript fences with prose and another language between them", async ({
+	it("should fix multiple TypeScript fences with prose and another language between them", async ({
 		expect,
 	}) => {
 		expect.assertions(4);
@@ -160,7 +160,7 @@ describe("jsdoc TypeScript examples", () => {
 		expect(shellFirstResult!.output).toBe(shellFirst.replaceAll("* var ", "* const "));
 	});
 
-	it("keeps example formatting active when Markdown formatting is disabled", async ({
+	it("should keep example formatting active when Markdown formatting is disabled", async ({
 		expect,
 	}) => {
 		expect.assertions(3);
@@ -176,7 +176,7 @@ describe("jsdoc TypeScript examples", () => {
 		expect(markdownResult!.output).toBeUndefined();
 	});
 
-	it("shares root file exemptions with Markdown fences", async ({ expect }) => {
+	it("should share root file exemptions with Markdown fences", async ({ expect }) => {
 		expect.assertions(1);
 
 		const eslint = await createLinter();
@@ -190,7 +190,7 @@ describe("jsdoc TypeScript examples", () => {
 	});
 
 	it.for([false, true])(
-		"still applies the fence rules when markdown is disabled with oxlint=%s",
+		"should still apply the fence rules when markdown is disabled with oxlint=%s",
 		async (oxlint, { expect }) => {
 			expect.assertions(4);
 
@@ -208,7 +208,7 @@ describe("jsdoc TypeScript examples", () => {
 		},
 	);
 
-	it("fixes an example in a source file containing JSX", async ({ expect }) => {
+	it("should fix an example in a source file containing JSX", async ({ expect }) => {
 		expect.assertions(2);
 
 		const eslint = await createLinter({ fix: true, stylistic: false });
@@ -219,7 +219,7 @@ describe("jsdoc TypeScript examples", () => {
 		expect(result!.output).toBe(source.replace("var value", "const value"));
 	});
 
-	it("can disable just the example processor", async ({ expect }) => {
+	it("should allow disabling just the example processor", async ({ expect }) => {
 		expect.assertions(3);
 
 		const eslint = await createLinter({ examples: false });

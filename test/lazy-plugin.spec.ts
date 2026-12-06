@@ -204,7 +204,7 @@ describe("lazy plugins", () => {
 	});
 });
 
-describe("lazyPlugin", () => {
+describe(lazyPlugin, () => {
 	it("should return the same object for a specifier", ({ expect }) => {
 		expect.assertions(1);
 

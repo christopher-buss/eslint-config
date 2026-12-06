@@ -71,8 +71,12 @@ export const staysInEslint: Readonly<Record<string, string>> = {
 		"Eight unicorn rules (no-invalid-well-known-symbol-methods, no-unnecessary-parameters, no-useless-coercion, prefer-abort-signal-any, prefer-combined-guards, prefer-has-check, prefer-options-parameter, prefer-then-catch) run without type information but report more with it, and oxlint has no native port, so they stay in ESLint (see optionallyTypeAwareRules). prefer-default-parameters, prefer-logical-operator-over-ternary and prefer-ternary also read types, but run as native oxlint rules",
 	"unicorn/no-unsafe-string-replacement":
 		"False positives under oxlint's jsPlugin scope analysis (template-literal replacements are not resolved)",
+	"vitest/prefer-describe-function-title":
+		"Oxlint's native port of this rule does not use type information, so under settings.vitest.typecheck it reports no string titles at all; the ESLint rule reads the import's type and reports those that name a function or class (https://github.com/oxc-project/oxc/issues/30875)",
 	"vitest/prefer-each":
 		"Oxlint's native port ignores where test functions are imported from, so it reports loops over non-vitest helpers and misses aliased imports (https://github.com/oxc-project/oxc/issues/27471)",
+	"vitest/valid-title":
+		"Oxlint's native port of this rule does not use type information, so under settings.vitest.typecheck it still reports every it/test title that is not a string literal (functions, classes, string variables); the ESLint rule reads the title's type and accepts those (https://github.com/oxc-project/oxc/issues/30875). It also ignores the preset's [pattern, message] mustMatch (https://github.com/oxc-project/oxc/issues/30877)",
 };
 
 /** Rules covered by a differently named native Oxc implementation. */
@@ -124,8 +128,12 @@ const KNOWN_INCOMPATIBLE_RULES: Readonly<Record<string, string>> = {
 		"The preset only enables this rule for Markdown virtual files, which Oxlint cannot lint.",
 	"unicorn/no-unsafe-string-replacement":
 		"Oxlint jsPlugin scope analysis cannot resolve template-literal replacements safely.",
+	"vitest/prefer-describe-function-title":
+		"Oxlint's native port of this rule does not use type information, so under settings.vitest.typecheck it reports no string titles (https://github.com/oxc-project/oxc/issues/30875).",
 	"vitest/prefer-each":
 		"Oxlint ignores where test functions are imported from (https://github.com/oxc-project/oxc/issues/27471).",
+	"vitest/valid-title":
+		"Oxlint's native port of this rule does not use type information, so under settings.vitest.typecheck it still reports function, class and string-variable titles (https://github.com/oxc-project/oxc/issues/30875), and it ignores the [pattern, message] mustMatch form (https://github.com/oxc-project/oxc/issues/30877).",
 };
 
 /**

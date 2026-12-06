@@ -110,8 +110,8 @@ function storedMode(directory: string): string | undefined {
 		?.payload.mode;
 }
 
-describe("resolveIgnoredFiles", () => {
-	it("classifies files added after the set was stored, without re-spawning", ({
+describe(resolveIgnoredFiles, () => {
+	it("should classify files added after the set was stored, without re-spawning", ({
 		expect,
 		onTestFinished,
 	}) => {
@@ -128,7 +128,7 @@ describe("resolveIgnoredFiles", () => {
 		expect(has(second, directory, "src/a.ts")).toBe(false);
 	});
 
-	it("keeps a config's own ignores from becoming a global ignore", ({
+	it("should keep a config's own ignores from becoming a global ignore", ({
 		expect,
 		onTestFinished,
 	}) => {
@@ -142,7 +142,7 @@ describe("resolveIgnoredFiles", () => {
 		expect(has(ignored, directory, "src/b.ts")).toBe(false);
 	});
 
-	it("treats a file no config matches as ignored", ({ expect, onTestFinished }) => {
+	it("should treat a file no config matches as ignored", ({ expect, onTestFinished }) => {
 		expect.assertions(1);
 
 		const directory = createFixture(GLOB_CONFIG, onTestFinished);
@@ -154,7 +154,7 @@ describe("resolveIgnoredFiles", () => {
 		expect(has(ignored, directory, "notes.txt")).toBe(true);
 	});
 
-	it("falls back to per-target answers when a matcher is a function", ({
+	it("should fall back to per-target answers when a matcher is a function", ({
 		expect,
 		onTestFinished,
 	}) => {
@@ -174,7 +174,7 @@ describe("resolveIgnoredFiles", () => {
 		expect(has(later, directory, "src/c.generated.ts")).toBe(false);
 	});
 
-	it("reports nothing when the stored hash does not match and the run may not mutate", ({
+	it("should report nothing when the stored hash does not match and the run may not mutate", ({
 		expect,
 		onTestFinished,
 	}) => {
@@ -232,8 +232,8 @@ function poisonConfig(directory: string): void {
 	fs.writeFileSync(path.join(directory, "eslint.config.mjs"), IGNORE_ALL_CONFIG);
 }
 
-describe("resolveIgnoredFilesExact", () => {
-	it("re-asks when a stored answers payload does not cover the targets", ({
+describe(resolveIgnoredFilesExact, () => {
+	it("should re-ask when a stored answers payload does not cover the targets", ({
 		expect,
 		onTestFinished,
 	}) => {
@@ -254,7 +254,7 @@ describe("resolveIgnoredFilesExact", () => {
 		expect(has(exact!, directory, "src/a.ts")).toBe(false);
 	});
 
-	it("stores its answer when the run may mutate", ({ expect, onTestFinished }) => {
+	it("should store its answer when the run may mutate", ({ expect, onTestFinished }) => {
 		expect.assertions(3);
 
 		const directory = createFixture(GLOB_CONFIG, onTestFinished);
@@ -266,7 +266,10 @@ describe("resolveIgnoredFilesExact", () => {
 		expect(storedCount(directory)).toBe(2);
 	});
 
-	it("answers without storing when the run may not mutate", ({ expect, onTestFinished }) => {
+	it("should answer without storing when the run may not mutate", ({
+		expect,
+		onTestFinished,
+	}) => {
 		expect.assertions(2);
 
 		const directory = createFixture(GLOB_CONFIG, onTestFinished);
@@ -279,7 +282,7 @@ describe("resolveIgnoredFilesExact", () => {
 		expect(storedMode(directory)).toBeUndefined();
 	});
 
-	it("answers without a config hash (--no-cache) and stores nothing", ({
+	it("should answer without a config hash (--no-cache) and store nothing", ({
 		expect,
 		onTestFinished,
 	}) => {
@@ -299,7 +302,7 @@ describe("resolveIgnoredFilesExact", () => {
 		["patterns", GLOB_CONFIG],
 		["answers", FUNCTION_CONFIG],
 	] as const)(
-		"keeps the whole-tree classification across a lintable-only run (%s)",
+		"should keep the whole-tree classification across a lintable-only run (%s)",
 		([, config], { expect, onTestFinished }) => {
 			expect.assertions(3);
 
@@ -323,7 +326,7 @@ describe("resolveIgnoredFilesExact", () => {
 		},
 	);
 
-	it("prunes entries for deleted files when it stores", ({ expect, onTestFinished }) => {
+	it("should prune entries for deleted files when it stores", ({ expect, onTestFinished }) => {
 		expect.assertions(1);
 
 		const directory = createFixture(GLOB_CONFIG, onTestFinished);

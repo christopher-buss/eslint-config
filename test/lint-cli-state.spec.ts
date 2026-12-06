@@ -25,8 +25,8 @@ function temporaryDirectory(onTestFinished: TestContext["onTestFinished"]): stri
 	return directory;
 }
 
-describe("statePath", () => {
-	it("hyphen-joins its parts inside the cache directory", ({ expect }) => {
+describe(statePath, () => {
+	it("should hyphen-join its parts inside the cache directory", ({ expect }) => {
 		expect.assertions(3);
 
 		expect(statePath("/project", "ignored", "aaaa1111")).not.toBe(
@@ -41,8 +41,11 @@ describe("statePath", () => {
 	});
 });
 
-describe("readState", () => {
-	it("round-trips a payload through a directory it creates", ({ expect, onTestFinished }) => {
+describe(readState, () => {
+	it("should round-trip a payload through a directory it creates", ({
+		expect,
+		onTestFinished,
+	}) => {
 		expect.assertions(1);
 
 		const directory = temporaryDirectory(onTestFinished);
@@ -52,7 +55,10 @@ describe("readState", () => {
 		expect(readState<{ hash: string }>(file)).toStrictEqual({ hash: "abc" });
 	});
 
-	it("returns undefined when the file is missing or malformed", ({ expect, onTestFinished }) => {
+	it("should return undefined when the file is missing or malformed", ({
+		expect,
+		onTestFinished,
+	}) => {
 		expect.assertions(2);
 
 		const directory = temporaryDirectory(onTestFinished);
@@ -66,7 +72,7 @@ describe("readState", () => {
 		expect(readState(file)).toBeUndefined();
 	});
 
-	it("rejects state written by another schema version", ({ expect, onTestFinished }) => {
+	it("should reject state written by another schema version", ({ expect, onTestFinished }) => {
 		expect.assertions(1);
 
 		const directory = temporaryDirectory(onTestFinished);
@@ -81,8 +87,8 @@ describe("readState", () => {
 	});
 });
 
-describe("writeState", () => {
-	it("leaves no temp file behind when the write fails", ({ expect, onTestFinished }) => {
+describe(writeState, () => {
+	it("should leave no temp file behind when the write fails", ({ expect, onTestFinished }) => {
 		expect.assertions(2);
 
 		const directory = temporaryDirectory(onTestFinished);
@@ -97,8 +103,8 @@ describe("writeState", () => {
 	});
 });
 
-describe("swapState", () => {
-	it("reports changed for state it cannot read back", ({ expect, onTestFinished }) => {
+describe(swapState, () => {
+	it("should report changed for state it cannot read back", ({ expect, onTestFinished }) => {
 		expect.assertions(2);
 
 		const directory = temporaryDirectory(onTestFinished);
@@ -113,7 +119,7 @@ describe("swapState", () => {
 		expect(swapState(file, "one")).toBe("unchanged");
 	});
 
-	it("reports first, unchanged and changed across successive runs", ({
+	it("should report first, unchanged and changed across successive runs", ({
 		expect,
 		onTestFinished,
 	}) => {
@@ -131,8 +137,11 @@ describe("swapState", () => {
 	});
 });
 
-describe("touchState", () => {
-	it("refreshes an existing mtime and ignores a missing file", ({ expect, onTestFinished }) => {
+describe(touchState, () => {
+	it("should refresh an existing mtime and ignore a missing file", ({
+		expect,
+		onTestFinished,
+	}) => {
 		expect.assertions(3);
 
 		const directory = temporaryDirectory(onTestFinished);
@@ -153,8 +162,8 @@ describe("touchState", () => {
 	});
 });
 
-describe("readFileIfPresent", () => {
-	it("returns undefined instead of throwing for an unreadable file", ({
+describe(readFileIfPresent, () => {
+	it("should return undefined instead of throwing for an unreadable file", ({
 		expect,
 		onTestFinished,
 	}) => {

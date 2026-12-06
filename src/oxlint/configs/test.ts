@@ -102,7 +102,7 @@ export function oxlintTest({
 				},
 				settings: {
 					vitest: {
-						typecheck: vitestOptions.typecheck ?? false,
+						typecheck: vitestOptions.typecheck ?? true,
 					},
 				},
 			}),

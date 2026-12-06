@@ -3,8 +3,8 @@ import { describe, it, vi } from "vitest";
 import type { ConfirmOverwrite } from "../src/cli/stages/update-package-json.ts";
 import { LINT_SCRIPTS, mergeScripts } from "../src/cli/stages/update-package-json.ts";
 
-describe("mergeScripts", () => {
-	it("adds both lint scripts when absent", async ({ expect }) => {
+describe(mergeScripts, () => {
+	it("should add both lint scripts when absent", async ({ expect }) => {
 		expect.assertions(3);
 
 		const scripts: Record<string, string> = {};
@@ -16,7 +16,7 @@ describe("mergeScripts", () => {
 		expect(result.overwritten).toStrictEqual([]);
 	});
 
-	it("adds only the missing script alongside unrelated scripts", async ({ expect }) => {
+	it("should add only the missing script alongside unrelated scripts", async ({ expect }) => {
 		expect.assertions(2);
 
 		const scripts: Record<string, string> = { build: "tsc" };
@@ -31,7 +31,9 @@ describe("mergeScripts", () => {
 		expect(result.added).toStrictEqual(["lint", "lint:fix"]);
 	});
 
-	it("leaves identical existing scripts untouched without prompting", async ({ expect }) => {
+	it("should leave identical existing scripts untouched without prompting", async ({
+		expect,
+	}) => {
 		expect.assertions(4);
 
 		const scripts: Record<string, string> = { ...LINT_SCRIPTS };
@@ -48,7 +50,9 @@ describe("mergeScripts", () => {
 		expect(confirmOverwrite).not.toHaveBeenCalled();
 	});
 
-	it("preserves differing scripts in skip-prompt mode and never prompts", async ({ expect }) => {
+	it("should preserve differing scripts in skip-prompt mode and never prompt", async ({
+		expect,
+	}) => {
 		expect.assertions(4);
 
 		const scripts: Record<string, string> = {
@@ -68,7 +72,7 @@ describe("mergeScripts", () => {
 		expect(confirmOverwrite).not.toHaveBeenCalled();
 	});
 
-	it("adds missing scripts but preserves differing ones in skip-prompt mode", async ({
+	it("should add missing scripts but preserve differing ones in skip-prompt mode", async ({
 		expect,
 	}) => {
 		expect.assertions(3);
@@ -82,7 +86,7 @@ describe("mergeScripts", () => {
 		expect(result.overwritten).toStrictEqual([]);
 	});
 
-	it("overwrites a differing script when the user confirms", async ({ expect }) => {
+	it("should overwrite a differing script when the user confirms", async ({ expect }) => {
 		expect.assertions(3);
 
 		const scripts: Record<string, string> = { "lint": "eslint", "lint:fix": "eslint --fix" };
@@ -98,7 +102,7 @@ describe("mergeScripts", () => {
 		expect(confirmOverwrite).toHaveBeenCalledTimes(2);
 	});
 
-	it("keeps a differing script when the user declines", async ({ expect }) => {
+	it("should keep a differing script when the user declines", async ({ expect }) => {
 		expect.assertions(4);
 
 		const scripts: Record<string, string> = { lint: "eslint" };

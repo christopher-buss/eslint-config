@@ -251,7 +251,10 @@ export interface OptionsVitest {
 	/**
 	 * Enable typecheck rules for Vitest.
 	 *
-	 * @default false
+	 * Some Vitest rules then read types, so the test files need type
+	 * information (a `tsconfig.json` that includes them).
+	 *
+	 * @default true
 	 * @see https://github.com/vitest-dev/eslint-plugin-vitest#enabling-with-type-testing
 	 */
 	typecheck?: boolean;

@@ -166,7 +166,7 @@ export async function test({
 				settings: {
 					...(useJestExtended ? { jest: { globalPackage: "vitest" } } : {}),
 					vitest: {
-						typecheck: vitestOptions.typecheck ?? false,
+						typecheck: vitestOptions.typecheck ?? true,
 					},
 				},
 			},
