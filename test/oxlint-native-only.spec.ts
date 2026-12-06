@@ -195,6 +195,40 @@ describe("oxlint native-only hybrid mode", () => {
 		expect(nativeRules.has("oxfmt/oxfmt")).toBe(true);
 	});
 
+	// Oxlint's native port of this rule does not use type information, so under
+	// `settings.vitest.typecheck` it still reports every non-literal title.
+	it.for([
+		{ oxlint: true, oxlintOptions: {} },
+		{ oxlint: "native", oxlintOptions: { jsPlugins: false } },
+	] as const)(
+		"should keep vitest/valid-title in ESLint with oxlint: $oxlint",
+		async ({ oxlint, oxlintOptions }, { expect }) => {
+			expect.assertions(2);
+
+			const testOptions = { vitest: true };
+			const composer = await isentinel({
+				name: "test/valid-title",
+				...baseOptions,
+				oxlint,
+				test: testOptions,
+			});
+			const rules = enabledFromEffective(
+				effectiveEslintRules([...composer], "src/a.spec.ts"),
+			);
+			const oxlintEnabled = enabledOxlintRules(
+				oxlintIsentinel({
+					name: "test/oxlint-valid-title",
+					...baseOptions,
+					...oxlintOptions,
+					test: testOptions,
+				}),
+			);
+
+			expect(rules.has("vitest/valid-title")).toBe(true);
+			expect(oxlintEnabled.has("vitest/valid-title")).toBe(false);
+		},
+	);
+
 	it("should stamp the hybrid marker", async ({ expect }) => {
 		expect.assertions(1);
 

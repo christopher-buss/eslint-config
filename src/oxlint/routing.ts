@@ -73,6 +73,8 @@ export const staysInEslint: Readonly<Record<string, string>> = {
 		"False positives under oxlint's jsPlugin scope analysis (template-literal replacements are not resolved)",
 	"vitest/prefer-each":
 		"Oxlint's native port ignores where test functions are imported from, so it reports loops over non-vitest helpers and misses aliased imports (https://github.com/oxc-project/oxc/issues/27471)",
+	"vitest/valid-title":
+		"Oxlint's native port of this rule does not use type information, so under settings.vitest.typecheck it still reports every it/test title that is not a string literal (functions, classes, string variables); the ESLint rule reads the title's type and accepts those",
 };
 
 /** Rules covered by a differently named native Oxc implementation. */
@@ -126,6 +128,8 @@ const KNOWN_INCOMPATIBLE_RULES: Readonly<Record<string, string>> = {
 		"Oxlint jsPlugin scope analysis cannot resolve template-literal replacements safely.",
 	"vitest/prefer-each":
 		"Oxlint ignores where test functions are imported from (https://github.com/oxc-project/oxc/issues/27471).",
+	"vitest/valid-title":
+		"Oxlint's native port of this rule does not use type information, so under settings.vitest.typecheck it still reports function, class and string-variable titles.",
 };
 
 /**
