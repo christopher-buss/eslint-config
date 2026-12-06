@@ -1,3 +1,4 @@
+// cspell:words wasip workerd
 /**
  * Package extensions for dependencies whose published type declarations import
  * packages they never declare.
@@ -203,6 +204,12 @@ export const packageExtensions = [
 			"mdast-util-from-markdown": "^2",
 			"mdast-util-to-markdown": "^2",
 		},
+	},
+	{
+		name: "oxc-parser",
+		// The opt-in `./workerd` entry re-exports a WASM binding that only
+		// Cloudflare Workers users install. Nothing here loads that entry.
+		ignore: ["@oxc-parser/binding-wasm32-wasip1"],
 	},
 	{
 		name: "pkg-types",
