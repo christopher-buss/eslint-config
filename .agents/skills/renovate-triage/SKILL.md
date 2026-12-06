@@ -27,7 +27,7 @@ A rule that adds new errors is a `patch`, not a breaking change. The README sect
 
 ## Profiles
 
-Judge every item against both profiles; the answer may differ. You decide for Node; for Roblox, you propose and the maintainer decides.
+Judge every item against both profiles; the answer may differ. You decide for Node; for Roblox, you give the evidence and the maintainer decides.
 
 - **Node**: `type: "package"`, `roblox: false`. Normal Node / TypeScript packages.
 - **Roblox**: the default, `roblox: true`. roblox-ts code compiles to Luau. The preset encodes what its Roblox projects can and cannot do in `src/eslint/configs/roblox.ts` and `src/rules/roblox.ts`. Read them, and judge against them, not against the public roblox-ts docs or compiler: the projects can use a newer TypeScript and language features that standard roblox-ts does not support. You do not decide if a rule is safe for Roblox. Put every rule that may apply to Roblox in a separate list for the maintainer: what it reports, and which Roblox code it touches.
@@ -53,7 +53,7 @@ Done when every item has its current state in the preset.
 
 ### 3. Judge
 
-For every new rule and option, write what it catches and why the authors added it, from its docs. Then apply the stance and choose (for Roblox, the decision is a proposal on the Roblox list):
+For every new rule and option, write what it catches and why the authors added it, from its docs. Then apply the stance to the Node profile and choose:
 
 - **adopt**: severity and options;
 - **replace**: adopt the new rule and turn off the overlapping one (name it);
@@ -69,9 +69,11 @@ For every overlap from step 2, compare the two rules side by side:
 
 The new rule catches everything the old one does and more, or the same at lower cost: **replace**. Each misses cases the other catches: **keep both**. The new rule catches a subset: **reject**.
 
+These decisions are for Node only. For Roblox, do not choose: put each rule that may apply on the Roblox list with the same evidence, including the overlap comparison.
+
 For each candidate you adopt or use as a replacement, enable it locally and lint this repo (`pnpm lint`). Read the reports: separate real findings from false positives. Put the config back as it was afterwards.
 
-Done when every new rule and option has a decision with its evidence, every overlap has a side-by-side comparison, and every adopted candidate has a local lint run.
+Done when every new rule and option has a Node decision with its evidence, every rule that may apply to Roblox is on the Roblox list, every overlap has a side-by-side comparison, and every adopted candidate has a local lint run.
 
 ### 4. Report
 
