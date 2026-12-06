@@ -90,6 +90,9 @@ describe("--eslint-args", () => {
 		["--config other.js", "--config"],
 		["src", "src"],
 		["-f=json", "-f=json"],
+		["constructor {}", "constructor"],
+		["__proto__ {}", "__proto__"],
+		["--toString=x", "--toString=x"],
 	] as const)(
 		"should refuse %s, naming it and the supported set",
 		([value, argument], { expect }) => {
@@ -110,10 +113,24 @@ describe("--eslint-args", () => {
 		["--fix-type nope", /--fix-type/],
 		["--rule no-console:error", /--rule.*JSON object/],
 		["--rule []", /--rule.*JSON object/],
+		["--output-file --quiet", /--output-file needs a value/],
+		["-o --quiet", /--output-file needs a value/],
+		["--format -o report.txt", /--format needs a value/],
+		["--max-warnings --quiet", /--max-warnings needs a value/],
 	] as const)("should refuse the invalid value in %s", ([value, message], { expect }) => {
 		expect.assertions(1);
 
 		expect(() => eslintArgs(value, ["--fix"])).toThrow(message);
+	});
+
+	it.for([
+		["--output-file=--quiet", { outputFile: "--quiet" }],
+		["--output-file ./--quiet", { outputFile: "./--quiet" }],
+		["--max-warnings -1 --quiet", { maxWarnings: -1, quiet: true }],
+	] as const)("should accept the dash-led value in %s", ([value, expected], { expect }) => {
+		expect.assertions(1);
+
+		expect(eslintArgs(value)).toStrictEqual({ ...NO_ESLINT_ARGS, ...expected });
 	});
 });
 

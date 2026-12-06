@@ -67,20 +67,23 @@ const SUPPORTED = [
 ].join(", ");
 
 /** The value options, by every name they accept. */
-const VALUE_OPTIONS: Record<string, string> = {
-	"-f": FORMAT,
-	"-o": OUTPUT_FILE,
-	[CACHE_STRATEGY]: CACHE_STRATEGY,
-	[FIX_TYPE]: FIX_TYPE,
-	[FLAG]: FLAG,
-	[FORMAT]: FORMAT,
-	[MAX_WARNINGS]: MAX_WARNINGS,
-	[OUTPUT_FILE]: OUTPUT_FILE,
-	[RULE]: RULE,
-};
+const VALUE_OPTIONS = new Map<string, string>([
+	["-f", FORMAT],
+	["-o", OUTPUT_FILE],
+	[CACHE_STRATEGY, CACHE_STRATEGY],
+	[FIX_TYPE, FIX_TYPE],
+	[FLAG, FLAG],
+	[FORMAT, FORMAT],
+	[MAX_WARNINGS, MAX_WARNINGS],
+	[OUTPUT_FILE, OUTPUT_FILE],
+	[RULE, RULE],
+]);
 
 /** The long options that also take the `--name=value` form. */
 const INLINE_VALUE = /^(--[a-z-]+)=(.*)$/s;
+
+/** A signed integer, the one dash-led operand a separate token may be. */
+const SIGNED_NUMBER = /^-\d+$/;
 
 /**
  * Parse the ESLint arguments into structured settings. Only the supported set
@@ -119,7 +122,7 @@ export function parseEslintArgs(tokens: ReadonlyArray<string>, fix: boolean): Es
 			);
 		}
 
-		const option = VALUE_OPTIONS[name];
+		const option = VALUE_OPTIONS.get(name);
 		if (option === undefined) {
 			throw unsupported(token);
 		}
@@ -127,7 +130,7 @@ export function parseEslintArgs(tokens: ReadonlyArray<string>, fix: boolean): Es
 		let value = inline?.[2];
 		if (value === undefined) {
 			value = tokens[index + 1];
-			if (value === undefined) {
+			if (value === undefined || !isOperand(option, value)) {
 				throw new CliError(`ESLint argument ${option} needs a value.`);
 			}
 
@@ -187,6 +190,19 @@ export function renderEslintArgs(args: Readonly<EslintArgs>): Array<string> {
 	}
 
 	return rendered;
+}
+
+/**
+ * Whether a separate token can be an option's operand. A dash-led token is the
+ * next option, so the operand is missing; only `--max-warnings` takes a signed
+ * number. A dash-led path still works as `--name=-path` or `./-path`.
+ *
+ * @param option - The option that takes the operand.
+ * @param token - The token after it.
+ * @returns Whether the token is the operand.
+ */
+function isOperand(option: string, token: string): boolean {
+	return !token.startsWith("-") || (option === MAX_WARNINGS && SIGNED_NUMBER.test(token));
 }
 
 function isFixType(value: string): value is FixType {
