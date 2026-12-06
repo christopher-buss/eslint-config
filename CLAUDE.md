@@ -155,7 +155,12 @@ Two bins:
   "fast" pass and a type-aware "typed" pass (`passes.ts`, `ESLINT_TYPE_AWARE`),
   each with its own cache keyed by config variant. `--fix` adds one further
   full-config child over just the files those passes reported messages on, read
-  back out of their caches (`plan/fix.ts`). When the project has an
+  back out of their caches (`plan/fix.ts`). Each ESLint child is a Node API
+  worker (`eslint-worker.ts`, built to `dist/lint-eslint-worker.mjs`) that gets
+  its request and returns its results over IPC (`report/protocol.ts`); the
+  runner combines them per file, formats one report and owns the exit code
+  (`report/`). `--eslint-args` is a typed set (`cli/eslint-args.ts`). oxlint and
+  oxfmt stay CLI children behind `bootstrap.ts`. When the project has an
   `oxfmt.config.*` file it also runs `oxfmt --check` with the checks, or
   `oxfmt --write` last with `--fix` (`--no-oxfmt` turns it off). Oxfmt gets only
   the files ESLint would lint (`FormatPlan` in `plan/plan.ts`). Worker counts

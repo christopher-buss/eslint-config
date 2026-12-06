@@ -6,8 +6,9 @@ import { runLint } from "./lib/run.ts";
 
 const HELP = `isentinel-lint [flags] [paths... | --files0-from <file|->]
 
-Runs oxlint and ESLint together, sizing ESLint's --concurrency from how many
-files actually need re-linting and managing per-mode caches.
+Runs oxlint and ESLint together, sizing ESLint's concurrency from how many
+files actually need re-linting and managing per-mode caches. ESLint runs
+through its Node API, and the run prints one ESLint report.
 
 Flags:
   --eslint                 Run only ESLint.
@@ -26,7 +27,12 @@ Flags:
   --no-oxlint-type-aware   Skip oxlint's type-aware rules (no tsrs or tsgolint needed).
   --no-cache               Disable ESLint's cache.
   --concurrency <n|off>    Override the concurrency heuristic.
-  --eslint-args "<args>"   Extra arguments for ESLint.
+  --eslint-args "<args>"   Extra arguments for ESLint, only: --max-warnings <n>,
+                           --quiet, -f/--format <name|path>,
+                           -o/--output-file <path>, --rule <json>, --flag <name>,
+                           --fix-type <types> (with --fix),
+                           --cache-strategy <metadata|content>, --no-inline-config.
+                           --max-warnings counts the whole run.
   --oxlint-args "<args>"   Extra arguments for oxlint.
   --files0-from <file|->   Read the paths to lint from a NUL-delimited UTF-8
                            list (- for stdin) instead of positional arguments.
