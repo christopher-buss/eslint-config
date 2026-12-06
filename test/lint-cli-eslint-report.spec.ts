@@ -122,7 +122,7 @@ function rulesByFile(report: string): Array<[string, Array<unknown>]> {
 }
 
 describe("the run's ESLint report", () => {
-	it("holds the fast and typed messages for one file once, in one report", async ({
+	it("should hold the fast and typed messages for one file once, in one report", async ({
 		expect,
 		onTestFinished,
 	}) => {
@@ -138,7 +138,10 @@ describe("the run's ESLint report", () => {
 		expect(stdout.split("\n").filter((line) => line.endsWith("a.ts"))).toHaveLength(1);
 	}, 60_000);
 
-	it("formats with --format json, into --output-file", async ({ expect, onTestFinished }) => {
+	it("should format with --format json, into --output-file", async ({
+		expect,
+		onTestFinished,
+	}) => {
 		expect.assertions(2);
 
 		const directory = fixture(onTestFinished);
@@ -156,7 +159,7 @@ describe("the run's ESLint report", () => {
 		]);
 	}, 60_000);
 
-	it("counts --max-warnings over the warnings of both passes", async ({
+	it("should count --max-warnings over the warnings of both passes", async ({
 		expect,
 		onTestFinished,
 	}) => {
@@ -170,7 +173,7 @@ describe("the run's ESLint report", () => {
 		expect(stderr).toContain("ESLint found too many warnings (maximum: 1).");
 	}, 60_000);
 
-	it("drops the warnings under --quiet", async ({ expect, onTestFinished }) => {
+	it("should drop the warnings under --quiet", async ({ expect, onTestFinished }) => {
 		expect.assertions(2);
 
 		const directory = fixture(onTestFinished);
@@ -183,7 +186,7 @@ describe("the run's ESLint report", () => {
 		expect(stdout).not.toContain("a.ts");
 	}, 60_000);
 
-	it("runs only the error rules under --quiet --fix, so a warning is not fixed", async ({
+	it("should run only the error rules under --quiet --fix, so a warning is not fixed", async ({
 		expect,
 		onTestFinished,
 	}) => {
@@ -196,7 +199,7 @@ describe("the run's ESLint report", () => {
 		expect(fs.readFileSync(path.join(directory, "a.ts"), "utf8")).toBe(SOURCE);
 	}, 60_000);
 
-	it("leaves no file without errors in a --quiet JSON report", async ({
+	it("should leave no file without errors in a --quiet JSON report", async ({
 		expect,
 		onTestFinished,
 	}) => {
@@ -212,7 +215,10 @@ describe("the run's ESLint report", () => {
 		expect(rulesByFile(reportOf(stdout))).toStrictEqual([]);
 	}, 60_000);
 
-	it("prints only the fix step's report under --fix", async ({ expect, onTestFinished }) => {
+	it("should print only the fix step's report under --fix", async ({
+		expect,
+		onTestFinished,
+	}) => {
 		expect.assertions(2);
 
 		const directory = fixture(onTestFinished);
@@ -231,7 +237,10 @@ describe("the run's ESLint report", () => {
 		]);
 	}, 60_000);
 
-	it("hands the formatter the workers' rule metadata", async ({ expect, onTestFinished }) => {
+	it("should hand the formatter the workers' rule metadata", async ({
+		expect,
+		onTestFinished,
+	}) => {
 		expect.assertions(2);
 
 		const directory = fixture(onTestFinished);
@@ -246,7 +255,7 @@ describe("the run's ESLint report", () => {
 		});
 	}, 60_000);
 
-	it("exits 2 with ESLint's message when the config is broken", async ({
+	it("should exit 2 with ESLint's message when the config is broken", async ({
 		expect,
 		onTestFinished,
 	}) => {
@@ -260,7 +269,10 @@ describe("the run's ESLint report", () => {
 		expect(stderr).toContain("broken config");
 	}, 60_000);
 
-	it("prints the typed arguments back as ESLint flags", async ({ expect, onTestFinished }) => {
+	it("should print the typed arguments back as ESLint flags", async ({
+		expect,
+		onTestFinished,
+	}) => {
 		expect.assertions(1);
 
 		const directory = fixture(onTestFinished);
