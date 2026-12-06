@@ -5,6 +5,7 @@ import path from "node:path";
 import process from "node:process";
 
 import { toPosix } from "../paths.ts";
+import { stateDirectory } from "../state.ts";
 import { CACHE_FILE_PREFIX } from "./constants.ts";
 
 // The platforms whose default filesystem reaches one file under either case.
@@ -115,7 +116,7 @@ export function isCacheStale(
 }
 
 /**
- * Delete the individually stale cache files in the working directory.
+ * Delete the individually stale cache files in the state directory.
  *
  * Deliberately per-file rather than all-or-nothing: variants this run did not
  * select still sit on disk, and {@link isCacheStale} reports a missing file as
@@ -125,7 +126,7 @@ export function isCacheStale(
  * invalidation the variant split exists to remove, relocated to the config-edit
  * path.
  *
- * @param cwd - The working directory containing the cache files.
+ * @param cwd - The project root whose state directory holds the cache files.
  * @param newestBustMtimeMs - The newest bust-file mtime (see {@link maxMtimeMs}).
  * @returns The absolute paths deleted.
  */
@@ -204,25 +205,26 @@ function safeMtimeMs(filePath: string): number | undefined {
 }
 
 /**
- * List every ESLint cache file present in the working directory, matched by
+ * List every ESLint cache file present in the state directory, matched by
  * prefix rather than by exact name: each pass's cache carries a config-variant
  * key suffix, so the set on disk is open-ended and an exact-name list would
  * miss (and therefore leak) every variant but the current run's.
  *
- * @param cwd - The working directory containing the cache files.
+ * @param cwd - The project root whose state directory holds the cache files.
  * @returns Absolute paths to the cache files found.
  */
 function listCacheFiles(cwd: string): Array<string> {
+	const directory = stateDirectory(cwd);
 	let entries: Array<string>;
 	try {
-		entries = fs.readdirSync(cwd);
+		entries = fs.readdirSync(directory);
 	} catch {
 		return [];
 	}
 
 	return entries
 		.filter((entry) => entry.startsWith(CACHE_FILE_PREFIX))
-		.map((entry) => path.resolve(cwd, entry));
+		.map((entry) => path.join(directory, entry));
 }
 
 function removeCacheFile(cacheFilePath: string): void {
