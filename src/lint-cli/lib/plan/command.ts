@@ -1,13 +1,16 @@
 import { HYBRID_STATUS_ENV } from "../../../hybrid-status.ts";
 import { QUIET_WARNINGS_ENV } from "../../../quiet-warnings.ts";
+import { NO_ESLINT_ARGS, renderEslintArgs } from "../cli/eslint-args.ts";
 import type {
-	ChildCommand,
 	ComposeContext,
+	EngineCommand,
+	EslintCommand,
 	LintCliOptions,
 	OxlintComposeContext,
 	ToolLabel,
 	WorkerDemand,
 } from "../cli/types.ts";
+import type { EslintRequest } from "../report/protocol.ts";
 import {
 	FAST_WORKER_MEMORY_MB,
 	OXLINT_THREAD_MEMORY_MB,
@@ -26,8 +29,6 @@ const ESLINT_COST_PASS: Partial<Record<ToolLabel, string>> = {
 	typed: "eslint-typed",
 };
 
-const ESLINT_CONCURRENCY_FLAG = /^--concurrency(?:=|$)/;
-
 /**
  * Compose the oxlint child command.
  *
@@ -38,7 +39,7 @@ const ESLINT_CONCURRENCY_FLAG = /^--concurrency(?:=|$)/;
 export function composeOxlintCommand(
 	options: LintCliOptions,
 	context: OxlintComposeContext,
-): ChildCommand {
+): EngineCommand {
 	// The planned count is in the arguments, so a child that runs without a
 	// lease (the budget failed) still gets it; a granted lease rewrites it.
 	const args = context.threads === undefined ? [] : ["--threads", String(context.threads)];
@@ -65,17 +66,17 @@ export function composeOxlintCommand(
 		...options.oxlintArgs,
 		...pathArguments(context.paths),
 	);
-	const command: ChildCommand = { args, bin: "oxlint", env: {}, label: "oxc", watchHeap: false };
+	const command: EngineCommand = { args, bin: "oxlint", env: {}, label: "oxc", watchHeap: false };
 	if (context.threads !== undefined) {
 		// No cost is learned:
 		// oxlint's memory does not grow with its threads (most of it is the
 		// type-aware backend), so a peak divided by the threads would be
 		// multiplied back by the thread count on the next lease.
 		command.workers = {
-			flag: "--threads",
 			maxWorkers: context.threads,
 			memoryPerWorkerMb: OXLINT_THREAD_MEMORY_MB,
 			pass: undefined,
+			unit: "threads",
 		};
 	}
 
@@ -106,7 +107,7 @@ export function composeOxfmtCommand({
 	configPath: string;
 	paths: Array<string>;
 	write: boolean;
-}): ChildCommand {
+}): EngineCommand {
 	// Oxfmt may not format every file it gets (Lua, say), or its config may
 	// ignore one; neither is a failure.
 	const args = [
@@ -120,7 +121,7 @@ export function composeOxfmtCommand({
 }
 
 /**
- * Compose the ESLint child command.
+ * Compose the ESLint child command: the request its worker lints.
  *
  * @param options - The parsed CLI options.
  * @param context - The resolved composition context.
@@ -129,27 +130,39 @@ export function composeOxfmtCommand({
 export function composeEslintCommand(
 	options: LintCliOptions,
 	context: ComposeContext,
-): ChildCommand {
-	const args: Array<string> = [];
+): EslintCommand {
+	const { eslintArgs } = options;
+	const request: EslintRequest = {
+		options: {
+			allowInlineConfig: eslintArgs.inlineConfig,
+			cache: options.cache,
+			concurrency: context.concurrency,
+			fix: context.fix,
+			flags: eslintArgs.flags,
+			warnIgnored: false,
+		},
+		targets: context.paths,
+	};
+
 	if (options.cache) {
-		args.push("--cache", "--cache-location", context.cacheLocation);
+		request.options.cacheLocation = context.cacheLocation;
+		const cacheStrategy = eslintArgs.cacheStrategy ?? (context.ci ? "content" : undefined);
+		if (cacheStrategy !== undefined) {
+			request.options.cacheStrategy = cacheStrategy;
+		}
 	}
 
-	args.push("--no-warn-ignored", "--concurrency", String(context.concurrency));
-
-	if (options.cache && context.ci) {
-		args.push("--cache-strategy", "content");
+	if (context.fix && eslintArgs.fixTypes.length > 0) {
+		request.options.fixTypes = eslintArgs.fixTypes;
 	}
 
-	if (options.agents) {
-		args.push("--format", context.agentsFormatterPath);
+	if (eslintArgs.quiet) {
+		request.quiet = true;
 	}
 
-	if (context.fix) {
-		args.push("--fix");
+	if (Object.keys(eslintArgs.rules).length > 0) {
+		request.options.overrideConfig = { rules: eslintArgs.rules };
 	}
-
-	args.push(...options.eslintArgs, ...pathArguments(context.paths));
 
 	// Always control ESLINT_TYPE_AWARE explicitly: set it for the fast/typed
 	// passes, and set it to `undefined` for the full pass so an inherited value
@@ -173,17 +186,61 @@ export function composeEslintCommand(
 	}
 
 	return {
-		args,
+		agentsFormatterPath: options.agents ? context.agentsFormatterPath : undefined,
 		bin: "eslint",
 		env: environment,
+		eslintArgs,
 		label: context.eslintLabel,
+		request,
 		watchHeap: context.heap?.watch ?? false,
-		// A `--concurrency` in `--eslint-args` comes after the planned one, so
-		// ESLint runs with it and no grant could change it: lease nothing.
-		...(options.eslintArgs.some((argument) => ESLINT_CONCURRENCY_FLAG.test(argument))
-			? {}
-			: { workers: eslintDemand(context) }),
+		workers: eslintDemand(context),
 	};
+}
+
+/**
+ * An ESLint child as the ESLint CLI arguments that reproduce it, for `--print`.
+ *
+ * @param command - The ESLint child.
+ * @returns The equivalent `eslint` arguments, lint targets last.
+ */
+export function eslintCliArgs(command: EslintCommand): Array<string> {
+	const { eslintArgs, request } = command;
+	const { options } = request;
+	const args: Array<string> = [];
+	if (options.cacheLocation !== undefined) {
+		args.push("--cache", "--cache-location", options.cacheLocation);
+	}
+
+	args.push("--no-warn-ignored", "--concurrency", String(options.concurrency));
+	if (options.cacheStrategy !== undefined) {
+		args.push("--cache-strategy", options.cacheStrategy);
+	}
+
+	if (eslintArgs.format === undefined && command.agentsFormatterPath !== undefined) {
+		args.push("--format", command.agentsFormatterPath);
+	}
+
+	if (options.fix) {
+		args.push("--fix");
+	}
+
+	const workerArgs = renderEslintArgs({
+		...NO_ESLINT_ARGS,
+		fixTypes: options.fixTypes ?? [],
+		flags: options.flags,
+		inlineConfig: options.allowInlineConfig,
+		rules: options.overrideConfig?.rules ?? {},
+	});
+	const { format, maxWarnings, outputFile, quiet } = eslintArgs;
+	const reportArgs = renderEslintArgs({
+		...NO_ESLINT_ARGS,
+		format,
+		maxWarnings,
+		outputFile,
+		quiet,
+	});
+	args.push(...workerArgs, ...reportArgs, ...pathArguments(request.targets));
+	return args;
 }
 
 /**
@@ -219,11 +276,11 @@ function eslintDemand(context: ComposeContext): WorkerDemand {
 	const buildsProgram = context.heap !== undefined;
 
 	return {
-		flag: "--concurrency",
 		maxWorkers,
 		memoryPerWorkerMb: buildsProgram
 			? programWorkerMemoryMb(filesPerWorker)
 			: FAST_WORKER_MEMORY_MB,
 		pass: buildsProgram ? `${pass}:${programSize(filesPerWorker)}` : pass,
+		unit: "workers",
 	};
 }

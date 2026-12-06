@@ -105,7 +105,64 @@ export function writeCacheFile(filePath: string, content = "{}"): void {
 	fs.writeFileSync(filePath, content);
 }
 
+/**
+ * Write a fake `eslint` package into a fixture's `node_modules`: the module
+ * from {@link fakeEslintModule} for the runner's ESLint worker, and a bin for
+ * anything that still runs ESLint's CLI.
+ *
+ * @param directory - The fixture project root.
+ * @param lintBody - The body of `lintFiles`.
+ */
+export function writeFakeEslint(directory: string, lintBody = ""): void {
+	const packageDirectory = path.join(directory, "node_modules", "eslint");
+	fs.mkdirSync(packageDirectory, { recursive: true });
+	fs.writeFileSync(
+		path.join(packageDirectory, "package.json"),
+		JSON.stringify({
+			name: "eslint",
+			bin: { eslint: "bin.js" },
+			main: "index.mjs",
+			version: "0.0.0",
+		}),
+	);
+	fs.writeFileSync(path.join(packageDirectory, "bin.js"), "");
+	fs.writeFileSync(path.join(packageDirectory, "index.mjs"), fakeEslintModule(lintBody));
+}
+
 function joinNotices(...notices: Array<string | undefined>): string | undefined {
 	const present = notices.filter((notice) => notice !== undefined);
 	return present.length > 0 ? present.join("") : undefined;
+}
+
+/**
+ * The source of a fake `eslint` module: an `ESLint` class whose
+ * `lintFiles(patterns)` runs `lintBody` with `options` (the options the worker
+ * built it with), `fs` and `process` in scope, and returns no results unless
+ * the body returns its own. Its formatter prints one `<file>:<line> <rule>`
+ * line per message.
+ *
+ * @param lintBody - The body of `lintFiles`.
+ * @returns The module source.
+ */
+function fakeEslintModule(lintBody: string): string {
+	return [
+		'import fs from "node:fs";',
+		'import process from "node:process";',
+		"export class ESLint {",
+		"constructor(options) { this.options = options; }",
+		"async lintFiles(patterns) {",
+		"const { options } = this;",
+		lintBody,
+		"return [];",
+		"}",
+		"getRulesMetaForResults() { return {}; }",
+		"async loadFormatter() {",
+		"return { format: (results) => results.flatMap((result) => result.messages.map(",
+		'(message) => result.filePath + ":" + message.line + " " + message.ruleId,',
+		")).join(String.fromCharCode(10)) };",
+		"}",
+		"static async outputFixes() {}",
+		"}",
+		"",
+	].join(String.fromCharCode(10));
 }

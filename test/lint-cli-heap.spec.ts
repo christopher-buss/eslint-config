@@ -1,6 +1,4 @@
-import { spawnSync } from "node:child_process";
 import fs from "node:fs";
-import { createRequire } from "node:module";
 import os from "node:os";
 import path from "node:path";
 import process from "node:process";
@@ -8,10 +6,10 @@ import type { TestContext } from "vitest";
 import { describe, it, vi } from "vitest";
 
 import { isRecord } from "../src/guards.ts";
-import type { ChildCommand } from "../src/lint-cli/lib/cli/types.ts";
+import { NO_ESLINT_ARGS } from "../src/lint-cli/lib/cli/eslint-args.ts";
+import type { ChildCommand, EslintCommand } from "../src/lint-cli/lib/cli/types.ts";
 import { resolveCacheKey } from "../src/lint-cli/lib/context.ts";
-import { execute, outOfMemoryHint } from "../src/lint-cli/lib/exec/execute.ts";
-import { resolveBootstrap } from "../src/lint-cli/lib/exec/resolve.ts";
+import { collectOutcomes, execute, outOfMemoryHint } from "../src/lint-cli/lib/exec/execute.ts";
 import { computeWorkerCount, resolveWorkerLimits } from "../src/lint-cli/lib/plan/concurrency.ts";
 import type { HeapBudget, MemoryFacts } from "../src/lint-cli/lib/plan/heap.ts";
 import {
@@ -21,7 +19,8 @@ import {
 	resolveHeapBudget,
 	resolveHeapSetting,
 } from "../src/lint-cli/lib/plan/heap.ts";
-import { composeInDirectory } from "./lint-cli-helpers.ts";
+import type { EslintOutcome } from "../src/lint-cli/lib/report/protocol.ts";
+import { composeInDirectory, writeFakeEslint } from "./lint-cli-helpers.ts";
 
 /**
  * A 32 GB machine with a 4 GB default heap: a 16 GB budget, which holds two
@@ -74,22 +73,68 @@ function byLabel(commands: Array<ChildCommand>, label: string): ChildCommand {
 }
 
 function concurrencyOf(command: ChildCommand): string | undefined {
-	return command.args[command.args.indexOf("--concurrency") + 1];
+	return command.bin === "eslint" ? String(command.request.options.concurrency) : undefined;
 }
 
 /**
- * Read the probing rule's reports back out of ESLint's JSON output. Each
+ * An ESLint child over the fixture.
+ *
+ * @param label - The pass it stands for.
+ * @param watchHeap - Whether the runner watches it for running out of memory.
+ * @param overrides - Its concurrency, environment and targets.
+ * @param overrides.concurrency - ESLint's worker threads.
+ * @param overrides.environment - Variables layered over the runner's own.
+ * @param overrides.targets - What it lints.
+ * @returns The child, linting through the fixture's ESLint.
+ */
+function eslintChild(
+	label: ChildCommand["label"],
+	watchHeap: boolean,
+	{
+		concurrency = "off",
+		environment = {},
+		targets = ["."],
+	}: {
+		concurrency?: "off" | number;
+		environment?: ChildCommand["env"];
+		targets?: Array<string>;
+	} = {},
+): EslintCommand {
+	return {
+		agentsFormatterPath: undefined,
+		bin: "eslint",
+		env: environment,
+		eslintArgs: NO_ESLINT_ARGS,
+		label,
+		request: {
+			options: {
+				allowInlineConfig: true,
+				cache: false,
+				concurrency,
+				fix: false,
+				flags: [],
+				warnIgnored: false,
+			},
+			targets,
+		},
+		watchHeap,
+	};
+}
+
+/**
+ * Read the probing rule's reports back out of a worker's outcomes. Each
  * message reads `<mb> worker` or `<mb> main`.
  *
- * @param stdout - ESLint's `--format json` output.
+ * @param outcomes - What the ESLint children came back with.
  * @returns One report per linted file.
  */
-function readHeapReports(stdout: string): Array<HeapReport> {
-	const parsed: unknown = JSON.parse(stdout);
-	const files: Array<unknown> = Array.isArray(parsed) ? parsed : [];
+function readHeapReports(outcomes: Array<EslintOutcome>): Array<HeapReport> {
+	const files = outcomes.flatMap((outcome) => {
+		return outcome.kind === "results" ? outcome.results : [];
+	});
 	return files.flatMap((file) => {
 		const messages: Array<unknown> =
-			isRecord(file) && Array.isArray(file["messages"]) ? file["messages"] : [];
+			isRecord(file) && Array.isArray(file.messages) ? file.messages : [];
 		return messages.flatMap((entry) => {
 			const text = isRecord(entry) ? entry["message"] : undefined;
 			const match = typeof text === "string" ? /^(\d+) (main|worker)$/.exec(text) : null;
@@ -323,23 +368,13 @@ describe("heap flag on composed children", () => {
 });
 
 describe("out-of-memory hint", () => {
-	function writeFakeEslint(directory: string, body: string): void {
-		const packageDirectory = path.join(directory, "node_modules", "eslint");
-		fs.mkdirSync(packageDirectory, { recursive: true });
-		fs.writeFileSync(
-			path.join(packageDirectory, "package.json"),
-			JSON.stringify({ name: "eslint", bin: { eslint: "bin.js" }, version: "0.0.0" }),
-		);
-		fs.writeFileSync(path.join(packageDirectory, "bin.js"), body);
-	}
-
-	const outOfMemoryBin =
+	const outOfMemory =
 		"process.stderr.write('Error [ERR_WORKER_OUT_OF_MEMORY]: Worker terminated due to " +
-		"reaching memory limit: JS heap out of memory\\n');process.exitCode=2;";
+		"reaching memory limit: JS heap out of memory\\n');process.exit(2);";
 
-	const mainThreadOutOfMemoryBin =
+	const mainThreadOutOfMemory =
 		"process.stderr.write('FATAL ERROR: Reached heap limit Allocation failed - " +
-		"JavaScript heap out of memory\\n');process.exitCode=134;";
+		"JavaScript heap out of memory\\n');process.exit(134);";
 
 	function captureStderr(onTestFinished: TestContext["onTestFinished"]): () => string {
 		const written: Array<string> = [];
@@ -361,19 +396,16 @@ describe("out-of-memory hint", () => {
 		expect.assertions(3);
 
 		const directory = temporaryDirectory(onTestFinished);
-		writeFakeEslint(directory, outOfMemoryBin);
+		writeFakeEslint(directory, outOfMemory);
 		const stderr = captureStderr(onTestFinished);
 
-		const code = await execute(
-			[
-				{ args: [], bin: "eslint", env: {}, label: "fast", watchHeap: false },
-				{ args: [], bin: "eslint", env: {}, label: "typed", watchHeap: true },
-			],
-			directory,
-			false,
-		);
+		const outcomes: Array<EslintOutcome> = [];
+		await execute([eslintChild("fast", false), eslintChild("typed", true)], directory, false, {
+			sink: collectOutcomes(outcomes),
+		});
 
-		expect(code).toBe(1);
+		// A worker that dies replies nothing, which fails the run's ESLint part.
+		expect(outcomes).toStrictEqual([{ kind: "died" }, { kind: "died" }]);
 		expect(stderr()).toContain(outOfMemoryHint("typed"));
 		// The fast pass gets no heap flag, so it gets no hint about one.
 		expect(stderr()).not.toContain(outOfMemoryHint("fast"));
@@ -386,16 +418,15 @@ describe("out-of-memory hint", () => {
 		expect.assertions(3);
 
 		const directory = temporaryDirectory(onTestFinished);
-		writeFakeEslint(directory, outOfMemoryBin);
+		writeFakeEslint(directory, outOfMemory);
 		const stderr = captureStderr(onTestFinished);
 
-		const code = await execute(
-			[{ args: [], bin: "eslint", env: {}, label: "eslint", watchHeap: true }],
-			directory,
-			true,
-		);
+		const outcomes: Array<EslintOutcome> = [];
+		await execute([eslintChild("eslint", true)], directory, true, {
+			sink: collectOutcomes(outcomes),
+		});
 
-		expect(code).toBe(2);
+		expect(outcomes).toStrictEqual([{ kind: "died" }]);
 		expect(stderr()).toContain("ERR_WORKER_OUT_OF_MEMORY");
 		expect(stderr()).toContain(outOfMemoryHint("eslint"));
 	}, 15_000);
@@ -407,14 +438,10 @@ describe("out-of-memory hint", () => {
 		expect.assertions(1);
 
 		const directory = temporaryDirectory(onTestFinished);
-		writeFakeEslint(directory, "process.stderr.write('boom\\n');process.exitCode=2;");
+		writeFakeEslint(directory, "process.stderr.write('boom\\n');process.exit(2);");
 		const stderr = captureStderr(onTestFinished);
 
-		await execute(
-			[{ args: [], bin: "eslint", env: {}, label: "typed", watchHeap: true }],
-			directory,
-			true,
-		);
+		await execute([eslintChild("typed", true)], directory, true);
 
 		expect(stderr()).not.toContain("ran out of memory");
 	}, 15_000);
@@ -426,14 +453,10 @@ describe("out-of-memory hint", () => {
 		expect.assertions(1);
 
 		const directory = temporaryDirectory(onTestFinished);
-		writeFakeEslint(directory, mainThreadOutOfMemoryBin);
+		writeFakeEslint(directory, mainThreadOutOfMemory);
 		const stderr = captureStderr(onTestFinished);
 
-		await execute(
-			[{ args: [], bin: "eslint", env: {}, label: "typed", watchHeap: true }],
-			directory,
-			true,
-		);
+		await execute([eslintChild("typed", true)], directory, true);
 
 		expect(stderr()).toContain(outOfMemoryHint("typed"));
 	}, 15_000);
@@ -442,14 +465,10 @@ describe("out-of-memory hint", () => {
 		expect.assertions(1);
 
 		const directory = temporaryDirectory(onTestFinished);
-		writeFakeEslint(directory, outOfMemoryBin);
+		writeFakeEslint(directory, outOfMemory);
 		const stderr = captureStderr(onTestFinished);
 
-		await execute(
-			[{ args: [], bin: "eslint", env: {}, label: "typed", watchHeap: false }],
-			directory,
-			true,
-		);
+		await execute([eslintChild("typed", false)], directory, true);
 
 		expect(stderr()).not.toContain("ran out of memory");
 	}, 15_000);
@@ -485,7 +504,7 @@ export default [{
 }];
 `;
 
-	it("should inherit the limit set through NODE_OPTIONS", ({ expect, onTestFinished }) => {
+	it("should inherit the limit set through NODE_OPTIONS", async ({ expect, onTestFinished }) => {
 		expect.assertions(4);
 
 		const directory = temporaryDirectory(onTestFinished);
@@ -494,24 +513,25 @@ export default [{
 			fs.writeFileSync(path.join(directory, name), "export const x = 1;\n");
 		}
 
-		const require = createRequire(import.meta.url);
-		const eslintBin = path.join(
-			path.dirname(require.resolve("eslint/package.json")),
-			"bin",
-			"eslint.js",
-		);
 		const heapMb = 1536;
 
-		// Launched the way the runner launches every engine: through the
-		// bootstrap, its arguments on stdin, the flag in the child's env.
-		const result = spawnSync(process.execPath, [resolveBootstrap(), eslintBin], {
-			cwd: directory,
-			encoding: "utf8",
-			env: { ...process.env, NODE_OPTIONS: `--max-old-space-size=${String(heapMb)}` },
-			input: JSON.stringify(["--concurrency", "2", "--format", "json", "a.js", "b.js"]),
-		});
+		// Launched the way the runner launches every ESLint child: as the
+		// ESLint worker, its request over IPC, the flag in the child's env.
+		const outcomes: Array<EslintOutcome> = [];
+		await execute(
+			[
+				eslintChild("typed", false, {
+					concurrency: 2,
+					environment: { NODE_OPTIONS: `--max-old-space-size=${String(heapMb)}` },
+					targets: ["a.js", "b.js"],
+				}),
+			],
+			directory,
+			true,
+			{ sink: collectOutcomes(outcomes) },
+		);
 
-		const reports = readHeapReports(result.stdout);
+		const reports = readHeapReports(outcomes);
 
 		expect(reports).toHaveLength(2);
 		expect(reports.every((report) => report.worker)).toBe(true);

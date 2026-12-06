@@ -91,8 +91,8 @@ export function resolveIgnoredHelper(): string {
 
 /**
  * Resolve the engine bootstrap shipped alongside this entry (built from
- * `src/lint-cli/bootstrap.ts` to `lint-bootstrap.mjs`), which every engine
- * child is launched through so its arguments travel over stdin.
+ * `src/lint-cli/bootstrap.ts` to `lint-bootstrap.mjs`), which every oxlint and
+ * oxfmt child is launched through so its arguments travel over stdin.
  *
  * Falls back to the TypeScript source exactly as {@link resolveIgnoredHelper}
  * does, for the same reason: the fixture tests run from `src`. Unlike that
@@ -106,6 +106,23 @@ export function resolveBootstrap(): string {
 	return fs.existsSync(built)
 		? built
 		: fileURLToPath(new URL("../../bootstrap.ts", import.meta.url));
+}
+
+/**
+ * Resolve the ESLint worker shipped alongside this entry (built from
+ * `src/lint-cli/eslint-worker.ts` to `lint-eslint-worker.mjs`), which every
+ * ESLint child runs as.
+ *
+ * Falls back to the TypeScript source exactly as {@link resolveBootstrap}
+ * does, for the same reason: the fixture tests run from `src`.
+ *
+ * @returns The absolute path to the worker module.
+ */
+export function resolveEslintWorker(): string {
+	const built = fileURLToPath(new URL("./lint-eslint-worker.mjs", import.meta.url));
+	return fs.existsSync(built)
+		? built
+		: fileURLToPath(new URL("../../eslint-worker.ts", import.meta.url));
 }
 
 /**

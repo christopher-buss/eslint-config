@@ -9,13 +9,15 @@ import { CliError } from "./cli/types.ts";
 import { resolveRunContext } from "./context.ts";
 import type { RunBudget } from "./exec/budget.ts";
 import { openRunBudget } from "./exec/budget.ts";
-import { execute, executeStaged, resetCancellation } from "./exec/execute.ts";
+import { collectOutcomes, execute, executeStaged, resetCancellation } from "./exec/execute.ts";
 import { formatCommandLine } from "./exec/shell.ts";
 import { composeOxfmtCommand } from "./plan/command.ts";
 import { compose, composePasses } from "./plan/compose.ts";
 import type { StagedPlan } from "./plan/plan.ts";
 import { plan } from "./plan/plan.ts";
 import type { PassPlan } from "./plan/sizing.ts";
+import type { EslintOutcome } from "./report/protocol.ts";
+import { writeEslintReport } from "./report/report.ts";
 
 /** The process seams of {@link runLint}, injected in tests. */
 export interface RunLintOptions {
@@ -45,8 +47,13 @@ interface RunStages {
 
 /** A finished check stage: its exit code and the passes it planned. */
 interface CheckOutcome {
-	/** The aggregated exit code of the check children. */
+	/**
+	 * The aggregated exit code of the check children other than ESLint's, or
+	 * the cancelling signal's.
+	 */
 	code: number;
+	/** What each ESLint check child came back with. */
+	eslint: Array<EslintOutcome>;
 	/**
 	 * Every pass the run planned, auto-skipped ones included. A skipped pass
 	 * still owns a cache whose verdict stands, which is what narrows a fix run
@@ -171,16 +178,20 @@ export async function runLint(
  *
  * @param commands - The composed check children.
  * @param stages - The planned run and its budget.
- * @returns The aggregated exit code and every pass that was planned.
+ * @returns The aggregated exit code, the ESLint outcomes and every pass that
+ *   was planned.
  */
 async function runChecks(
 	commands: Array<ChildCommand>,
 	{ budget, cwd, options, staged }: RunStages,
 ): Promise<CheckOutcome> {
 	const passes = [...staged.eager.passes];
+	const eslint: Array<EslintOutcome> = [];
+	const sink = collectOutcomes(eslint);
 	const { resolveDeferred } = staged;
 	if (resolveDeferred === undefined) {
-		return { code: await execute(commands, cwd, commands.length <= 1, budget), passes };
+		const code = await execute(commands, cwd, commands.length <= 1, { budget, sink });
+		return { code, eslint, passes };
 	}
 
 	const code = await executeStaged(
@@ -197,15 +208,56 @@ async function runChecks(
 
 			return later.commands;
 		},
-		budget,
+		{ budget, sink },
 	);
 
-	return { code, passes };
+	return { code, eslint, passes };
+}
+
+/**
+ * The first non-zero exit code, in order of precedence.
+ *
+ * @param codes - The exit codes.
+ * @returns The first non-zero code, or 0.
+ */
+function firstFailure(...codes: Array<number>): number {
+	return codes.find((code) => code !== 0) ?? 0;
+}
+
+/**
+ * Print the run's ESLint report, when any ESLint child ran.
+ *
+ * @param outcomes - What the reported ESLint children came back with.
+ * @param stages - The planned run.
+ * @returns ESLint's exit code, or 0 when no ESLint child ran.
+ */
+async function reportEslint(
+	outcomes: Array<EslintOutcome>,
+	{ cwd, options }: RunStages,
+): Promise<number> {
+	if (outcomes.length === 0) {
+		return 0;
+	}
+
+	return writeEslintReport(outcomes, {
+		agents: options.agents,
+		cwd,
+		eslintArgs: options.eslintArgs,
+	});
 }
 
 /**
  * Run a planned run's children: the checks, then for `--fix` the fix child and
  * the formatter.
+ *
+ * The run prints one ESLint report, once its ESLint children are done: the
+ * checks' combined report, or for a `--fix` run that spawned a fix child, that
+ * child's report. The fix child re-lints every file the checks reported, under
+ * a config that is a superset of theirs, so its report is what survives
+ * fixing, and a run that fixed everything it found passes. The one thing that
+ * hides is a check child that failed fatally while its sibling still reported
+ * files — rare, and the fix child runs the same type-aware rules, so it fails
+ * too. As before, a failed oxlint fix spawns no ESLint fix child.
  *
  * @param stages - The planned run and its budget.
  * @returns The process exit code.
@@ -219,35 +271,38 @@ async function runStages(stages: RunStages): Promise<number> {
 		// fixes (below).
 		const checkCommands = formatCommand === undefined ? commands : [...commands, formatCommand];
 		const checkOnly = await runChecks(checkCommands, stages);
-		return checkOnly.code;
+		return firstFailure(checkOnly.code, await reportEslint(checkOnly.eslint, stages));
 	}
 
 	// oxlint writes the files the ESLint checks read, so it goes first and
 	// alone; the checks then lint what it left behind, exactly as they would in
 	// a check run.
 	const byBin = Object.groupBy(commands, (command) => command.bin);
-	const oxlintCode = await execute(byBin.oxlint ?? [], cwd, true, budget);
+	const oxlintCode = await execute(byBin.oxlint ?? [], cwd, true, { budget });
 	const checks = await runChecks(byBin.eslint ?? [], stages);
 
 	const fixChild = resolveFixChild(checks.passes);
-	// The fix child re-lints every file the checks reported, under a config that
-	// is a superset of theirs, so what it reports is what survives fixing. Its
-	// code replaces theirs rather than joining it, or a run that fixed
-	// everything it found would still fail. The one thing that hides is a check
-	// child that died fatally while its sibling still reported files — rare, and
-	// the fix child runs the same type-aware rules, so it dies too.
-	const lintCode =
-		fixChild === undefined
-			? oxlintCode || checks.code
-			: oxlintCode || (await execute([fixChild], cwd, true, budget));
+	let reported = checks.eslint;
+	let fixCode = 0;
+	if (fixChild !== undefined && oxlintCode === 0) {
+		reported = [];
+		fixCode = await execute([fixChild], cwd, true, { budget, sink: collectOutcomes(reported) });
+	}
+
+	const lintCode = firstFailure(
+		oxlintCode,
+		checks.code,
+		fixCode,
+		await reportEslint(reported, stages),
+	);
 
 	// Formatting goes last, so it settles whatever the lint fixes wrote.
 	if (formatCommand === undefined) {
 		return lintCode;
 	}
 
-	const formatCode = await execute([formatCommand], cwd, true, budget);
-	return lintCode || formatCode;
+	const formatCode = await execute([formatCommand], cwd, true, { budget });
+	return firstFailure(lintCode, formatCode);
 }
 
 /**

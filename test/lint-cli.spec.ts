@@ -36,6 +36,7 @@ import {
 	sweepStaleCaches,
 } from "../src/lint-cli/lib/cache/entries.ts";
 import { computePackageJsonHash } from "../src/lint-cli/lib/cache/package-hash.ts";
+import { NO_ESLINT_ARGS } from "../src/lint-cli/lib/cli/eslint-args.ts";
 import { parseArguments } from "../src/lint-cli/lib/cli/options.ts";
 import { splitArgs } from "../src/lint-cli/lib/cli/split-args.ts";
 import type {
@@ -46,7 +47,7 @@ import type {
 import { CliError } from "../src/lint-cli/lib/cli/types.ts";
 import type { RunContext } from "../src/lint-cli/lib/context.ts";
 import { configChildEnvironment, resolveCacheKey } from "../src/lint-cli/lib/context.ts";
-import { execute, executeStaged } from "../src/lint-cli/lib/exec/execute.ts";
+import { collectOutcomes, execute, executeStaged } from "../src/lint-cli/lib/exec/execute.ts";
 import { formatCommandLine } from "../src/lint-cli/lib/exec/shell.ts";
 import type { RepositoryFiles } from "../src/lint-cli/lib/files/collect.ts";
 import { collectRepositoryFiles, oxlintTargets } from "../src/lint-cli/lib/files/collect.ts";
@@ -78,10 +79,17 @@ import {
 } from "../src/lint-cli/lib/plan/passes.ts";
 import { plan } from "../src/lint-cli/lib/plan/plan.ts";
 import type { PassPlan } from "../src/lint-cli/lib/plan/sizing.ts";
+import type { EslintOutcome } from "../src/lint-cli/lib/report/protocol.ts";
 import { runLint } from "../src/lint-cli/lib/run.ts";
 import { stateDirectory } from "../src/lint-cli/lib/state.ts";
 import { resolvePackageManifest } from "../src/resolve-package.ts";
-import { composeInDirectory, runContext, TEST_MEMORY, writeCacheFile } from "./lint-cli-helpers.ts";
+import {
+	composeInDirectory,
+	runContext,
+	TEST_MEMORY,
+	writeCacheFile,
+	writeFakeEslint,
+} from "./lint-cli-helpers.ts";
 
 function baseContext(overrides: Partial<ComposeContext> = {}): ComposeContext {
 	return {
@@ -105,7 +113,7 @@ function options(overrides: Partial<LintCliOptions> = {}): LintCliOptions {
 		cache: true,
 		concurrency: undefined,
 		eslint: false,
-		eslintArgs: [],
+		eslintArgs: NO_ESLINT_ARGS,
 		filesFrom: undefined,
 		fix: false,
 		oxfmt: true,
@@ -187,8 +195,7 @@ function seedFileCache(cacheFile: string, files: Array<string>): void {
 
 function concurrencyArgument(commands: Array<ChildCommand>, label: string): string {
 	const command = commands.find((entry) => entry.label === label);
-	const index = command?.args.indexOf("--concurrency") ?? -1;
-	return command?.args[index + 1] ?? "";
+	return command?.bin === "eslint" ? String(command.request.options.concurrency) : "";
 }
 
 describe(parseArguments, () => {
@@ -254,8 +261,8 @@ describe(parseArguments, () => {
 			"all",
 		]);
 		expect(
-			parseArguments(["--eslint", "--", "--max-warnings", "0"], {}).eslintArgs,
-		).toStrictEqual(["--max-warnings", "0"]);
+			parseArguments(["--eslint", "--", "--max-warnings", "0"], {}).eslintArgs.maxWarnings,
+		).toBe(0);
 	});
 
 	it("should split dash-prefixed per-tool extra args", ({ expect }) => {
@@ -266,7 +273,7 @@ describe(parseArguments, () => {
 			{},
 		);
 
-		expect(parsed.eslintArgs).toStrictEqual(["--max-warnings", "0"]);
+		expect(parsed.eslintArgs.maxWarnings).toBe(0);
 		expect(parsed.oxlintArgs).toStrictEqual(["--quiet"]);
 	});
 
@@ -965,15 +972,18 @@ describe("command composition", () => {
 			}),
 		);
 
-		expect(command.args).toStrictEqual([
-			"--cache",
-			"--cache-location",
-			".eslintcache-fast",
-			"--no-warn-ignored",
-			"--concurrency",
-			"4",
-			"src",
-		]);
+		expect(command.request).toStrictEqual({
+			options: {
+				allowInlineConfig: true,
+				cache: true,
+				cacheLocation: ".eslintcache-fast",
+				concurrency: 4,
+				fix: false,
+				flags: [],
+				warnIgnored: false,
+			},
+			targets: ["src"],
+		});
 		expect(command.env).toStrictEqual({
 			ESLINT_TYPE_AWARE: "off",
 			[HYBRID_STATUS_ENV]: "1",
@@ -985,19 +995,60 @@ describe("command composition", () => {
 		expect.assertions(2);
 
 		const command = composeEslintCommand(options(), baseContext({ ci: true, concurrency: 2 }));
-		const strategyIndex = command.args.indexOf("--cache-strategy");
 
-		expect(strategyIndex).toBeGreaterThan(-1);
-		expect(command.args[strategyIndex + 1]).toBe("content");
+		expect(command.request.options.cache).toBe(true);
+		expect(command.request.options.cacheStrategy).toBe("content");
 	});
 
-	it("should drop cache flags when caching is disabled", ({ expect }) => {
-		expect.assertions(2);
+	it("should let a user --cache-strategy win over the CI default", ({ expect }) => {
+		expect.assertions(1);
+
+		const command = composeEslintCommand(
+			options({ eslintArgs: { ...NO_ESLINT_ARGS, cacheStrategy: "metadata" } }),
+			baseContext({ ci: true }),
+		);
+
+		expect(command.request.options.cacheStrategy).toBe("metadata");
+	});
+
+	it("should drop cache options when caching is disabled", ({ expect }) => {
+		expect.assertions(3);
 
 		const command = composeEslintCommand(options({ cache: false }), baseContext({ ci: true }));
 
-		expect(command.args).not.toContain("--cache");
-		expect(command.args).not.toContain("--cache-strategy");
+		expect(command.request.options.cache).toBe(false);
+		expect(command.request.options).not.toHaveProperty("cacheLocation");
+		expect(command.request.options).not.toHaveProperty("cacheStrategy");
+	});
+
+	it("should map the typed ESLint arguments onto the request", ({ expect }) => {
+		expect.assertions(2);
+
+		const eslintArgs = {
+			...NO_ESLINT_ARGS,
+			fixTypes: ["problem" as const],
+			flags: ["unstable_a"],
+			inlineConfig: false,
+			rules: { eqeqeq: "off" },
+		};
+		const check = composeEslintCommand(options({ eslintArgs, fix: true }), baseContext());
+		const fix = composeEslintCommand(
+			options({ eslintArgs, fix: true }),
+			baseContext({ fix: true }),
+		);
+
+		expect(check.request.options).toStrictEqual({
+			allowInlineConfig: false,
+			cache: true,
+			cacheLocation: ".eslintcache",
+			concurrency: "off",
+			fix: false,
+			flags: ["unstable_a"],
+			overrideConfig: { rules: { eqeqeq: "off" } },
+			warnIgnored: false,
+		});
+		// Only the child that fixes applies the fix types.
+		expect(fix.request.options.fixTypes).toStrictEqual(["problem"]);
 	});
 
 	it("should add --fix only for the child the context marks as the fix pass", ({ expect }) => {
@@ -1005,24 +1056,32 @@ describe("command composition", () => {
 
 		// `--fix` belongs to the one narrow child that applies fixes, never to
 		// the check children of the same run.
-		expect(composeEslintCommand(options({ fix: true }), baseContext()).args).not.toContain(
-			"--fix",
-		);
 		expect(
-			composeEslintCommand(options({ fix: true }), baseContext({ fix: true })).args,
-		).toContain("--fix");
+			composeEslintCommand(options({ fix: true }), baseContext()).request.options.fix,
+		).toBe(false);
+		expect(
+			composeEslintCommand(options({ fix: true }), baseContext({ fix: true })).request.options
+				.fix,
+		).toBe(true);
 	});
 
-	it("should point ESLint at the agents formatter", ({ expect }) => {
-		expect.assertions(1);
+	it("should print the agents formatter unless --format names another", ({ expect }) => {
+		expect.assertions(2);
 
-		const command = composeEslintCommand(
+		const agents = composeEslintCommand(
 			options({ agents: true }),
 			baseContext({ agentsFormatterPath: "/dist/formatter-agents.mjs" }),
 		);
-		const formatIndex = command.args.indexOf("--format");
+		const json = composeEslintCommand(
+			options({ agents: true, eslintArgs: { ...NO_ESLINT_ARGS, format: "json" } }),
+			baseContext({ agentsFormatterPath: "/dist/formatter-agents.mjs" }),
+		);
 
-		expect(command.args[formatIndex + 1]).toBe("/dist/formatter-agents.mjs");
+		expect(formatCommandLine(agents)).toContain("--format /dist/formatter-agents.mjs");
+		expect(formatCommandLine(json)).toBe(
+			"ISENTINEL_WRITE_HYBRID_STATUS=1 eslint --cache --cache-location .eslintcache " +
+				"--no-warn-ignored --concurrency off --format json .",
+		);
 	});
 });
 
@@ -1043,6 +1102,31 @@ describe(formatCommandLine, () => {
 		expect(formatCommandLine(command)).toBe(
 			"ESLINT_TYPE_AWARE=off ISENTINEL_WRITE_HYBRID_STATUS=1 eslint --cache --cache-location .eslintcache-fast " +
 				"--no-warn-ignored --concurrency 4 --cache-strategy content .",
+		);
+	});
+
+	it("should render the typed ESLint arguments back as flags", ({ expect }) => {
+		expect.assertions(1);
+
+		const command = composeEslintCommand(
+			options({
+				eslintArgs: {
+					...NO_ESLINT_ARGS,
+					cacheStrategy: "metadata",
+					fixTypes: ["layout"],
+					maxWarnings: 0,
+					quiet: true,
+					rules: { eqeqeq: "off" },
+				},
+				fix: true,
+			}),
+			baseContext({ fix: true, paths: ["-dash.ts"] }),
+		);
+
+		expect(formatCommandLine(command)).toBe(
+			"ISENTINEL_WRITE_HYBRID_STATUS=1 eslint --cache --cache-location .eslintcache " +
+				"--no-warn-ignored --concurrency off --cache-strategy metadata --fix " +
+				'--rule \'{"eqeqeq":"off"}\' --fix-type layout --max-warnings 0 --quiet ./-dash.ts',
 		);
 	});
 
@@ -1590,49 +1674,121 @@ describe("applyPackageJsonBust", () => {
 	});
 });
 
+/**
+ * An ESLint child for the executor tests: the fast pass over the fixture.
+ *
+ * @param label - The pass it stands for.
+ * @returns The child, as `composeEslintCommand` builds it.
+ */
+function eslintChild(label: ChildCommand["label"] = "eslint"): ChildCommand {
+	return composeEslintCommand(options(), baseContext({ eslintLabel: label }));
+}
+
 describe(execute, () => {
 	it("should run every child to completion and aggregate a non-zero exit", async ({
 		expect,
 		onTestFinished,
 	}) => {
-		expect.assertions(3);
+		expect.assertions(4);
 
 		const directory = fs.mkdtempSync(path.join(os.tmpdir(), "lint-cli-run-"));
 		onTestFinished(() => {
 			fs.rmSync(directory, { force: true, recursive: true });
 		});
-		const oxcMarker = path.join(directory, "oxc-ran");
 		const eslintMarker = path.join(directory, "eslint-ran");
 
-		// oxlint succeeds but only after a delay; eslint fails immediately. A
-		// kill-on-failure would kill oxlint before it writes its marker.
-		writeFakeToolBin(
+		// oxlint fails at once; the ESLint worker only lints after a delay. A
+		// kill-on-failure would kill it before it writes its marker.
+		writeFakeOxlint(directory, "process.exit(1);");
+		writeFakeEslint(
 			directory,
-			"oxlint",
-			`const fs=require("node:fs");setTimeout(()=>{fs.writeFileSync(${JSON.stringify(
-				oxcMarker,
-			)},"ran");process.exit(0);},250);`,
-		);
-		writeFakeToolBin(
-			directory,
-			"eslint",
-			`const fs=require("node:fs");fs.writeFileSync(${JSON.stringify(
-				eslintMarker,
-			)},"ran");process.exit(1);`,
+			`await new Promise((resolve) => setTimeout(resolve, 250));
+			fs.writeFileSync(${JSON.stringify(eslintMarker)}, "ran");`,
 		);
 
+		const outcomes: Array<EslintOutcome> = [];
 		const code = await execute(
-			[
-				{ args: [], bin: "oxlint", env: {}, label: "oxc", watchHeap: false },
-				{ args: [], bin: "eslint", env: {}, label: "eslint", watchHeap: false },
-			],
+			[{ args: [], bin: "oxlint", env: {}, label: "oxc", watchHeap: false }, eslintChild()],
 			directory,
 			false,
+			{ sink: collectOutcomes(outcomes) },
 		);
 
 		expect(code).toBe(1);
 		expect(fs.existsSync(eslintMarker)).toBe(true);
-		expect(fs.existsSync(oxcMarker)).toBe(true);
+		expect(outcomes).toStrictEqual([{ kind: "results", results: [], rulesMeta: {} }]);
+
+		// The runner owns ESLint's exit code, so a worker that replied never
+		// fails the group on its own.
+		expect(await execute([eslintChild()], directory, true)).toBe(0);
+	}, 15_000);
+
+	it("should hand the worker its request over IPC and return its results", async ({
+		expect,
+		onTestFinished,
+	}) => {
+		expect.assertions(1);
+
+		const directory = fs.realpathSync(
+			fs.mkdtempSync(path.join(os.tmpdir(), "lint-cli-worker-")),
+		);
+		onTestFinished(() => {
+			fs.rmSync(directory, { force: true, recursive: true });
+		});
+		writeFakeEslint(
+			directory,
+			'return [{ filePath: "a.ts", messages: [], options, output: "y", patterns, source: "x" }];',
+		);
+
+		const outcomes: Array<EslintOutcome> = [];
+		await execute([eslintChild("fast")], directory, true, { sink: collectOutcomes(outcomes) });
+
+		expect(outcomes).toStrictEqual([
+			{
+				kind: "results",
+				// `source` and `output` never cross the channel.
+				results: [
+					{
+						filePath: "a.ts",
+						messages: [],
+						// The fake echoes what the worker handed ESLint.
+						options: {
+							allowInlineConfig: true,
+							cache: true,
+							cacheLocation: ".eslintcache",
+							concurrency: "off",
+							cwd: directory,
+							fix: false,
+							flags: [],
+							warnIgnored: false,
+						},
+						patterns: ["."],
+					},
+				],
+				rulesMeta: {},
+			},
+		]);
+	}, 15_000);
+
+	it("should reply a thrown error as fatal, with ESLint's message", async ({
+		expect,
+		onTestFinished,
+	}) => {
+		expect.assertions(3);
+
+		const directory = fs.mkdtempSync(path.join(os.tmpdir(), "lint-cli-fatal-"));
+		onTestFinished(() => {
+			fs.rmSync(directory, { force: true, recursive: true });
+		});
+		writeFakeEslint(directory, 'throw new Error("config exploded");');
+
+		const outcomes: Array<EslintOutcome> = [];
+		await execute([eslintChild()], directory, true, { sink: collectOutcomes(outcomes) });
+
+		expect(outcomes).toHaveLength(1);
+		expect(outcomes).toMatchObject([{ kind: "fatal", version: "0.0.0" }]);
+		// The message is the error's stack, as ESLint's bin prints it.
+		expect(JSON.stringify(outcomes)).toContain("Error: config exploded");
 	}, 15_000);
 });
 
@@ -1641,40 +1797,34 @@ describe(executeStaged, () => {
 		expect,
 		onTestFinished,
 	}) => {
-		expect.assertions(3);
+		expect.assertions(4);
 
 		const directory = fs.mkdtempSync(path.join(os.tmpdir(), "lint-cli-staged-"));
 		onTestFinished(() => {
 			fs.rmSync(directory, { force: true, recursive: true });
 		});
 		const oxcMarker = path.join(directory, "oxc-ran");
-		const eslintMarker = path.join(directory, "eslint-ran");
 
-		// oxlint writes its marker immediately; the resolver below asserts the
-		// file exists, which can only hold if the child really started first.
-		writeFakeToolBin(
+		// oxlint writes its marker after a delay; the resolver below checks the
+		// file, which can only be missing if the child really started first.
+		writeFakeOxlint(
 			directory,
-			"oxlint",
 			`const fs=require("node:fs");setTimeout(()=>{fs.writeFileSync(${JSON.stringify(
 				oxcMarker,
-			)},"ran");process.exit(0);},250);`,
+			)},"ran");process.exit(1);},250);`,
 		);
-		writeFakeToolBin(
-			directory,
-			"eslint",
-			`const fs=require("node:fs");fs.writeFileSync(${JSON.stringify(
-				eslintMarker,
-			)},"ran");process.exit(1);`,
-		);
+		writeFakeEslint(directory);
 
 		let oxcDoneAtResolve = true;
+		const outcomes: Array<EslintOutcome> = [];
 		const code = await executeStaged(
 			[{ args: [], bin: "oxlint", env: {}, label: "oxc", watchHeap: false }],
 			directory,
 			() => {
 				oxcDoneAtResolve = fs.existsSync(oxcMarker);
-				return [{ args: [], bin: "eslint", env: {}, label: "typed", watchHeap: false }];
+				return [eslintChild("typed")];
 			},
+			{ sink: collectOutcomes(outcomes) },
 		);
 
 		// oxlint only writes its marker after 250ms, so the resolver running
@@ -1683,6 +1833,7 @@ describe(executeStaged, () => {
 		expect(oxcDoneAtResolve).toBe(false);
 		expect(fs.existsSync(oxcMarker)).toBe(true);
 		expect(code).toBe(1);
+		expect(outcomes).toHaveLength(1);
 	}, 15_000);
 
 	it("should skip the deferred group when the resolver plans nothing", async ({
@@ -1695,7 +1846,7 @@ describe(executeStaged, () => {
 		onTestFinished(() => {
 			fs.rmSync(directory, { force: true, recursive: true });
 		});
-		writeFakeToolBin(directory, "oxlint", "process.exit(0);");
+		writeFakeOxlint(directory, "process.exit(0);");
 
 		let resolverCalls = 0;
 		const code = await executeStaged(
@@ -1844,7 +1995,9 @@ describe(collectFixTargets, () => {
 			options: options({ cache: false, fix: true, paths: ["src"] }),
 		});
 
-		expect(planFixChild(passes, runContext(directory), inputs)!.args.at(-1)).toBe("src");
+		expect(planFixChild(passes, runContext(directory), inputs)!.request.targets).toStrictEqual([
+			"src",
+		]);
 	});
 
 	it("should size a --no-cache child by the files its raw paths expand to", ({
@@ -1899,7 +2052,7 @@ describe(collectFixTargets, () => {
 			fixInputs({ files: repositoryFiles({ outsideCwdTargets: ["../sibling"] }) }),
 		);
 
-		expect(child!.args.at(-1)).toBe("../sibling");
+		expect(child!.request.targets.at(-1)).toBe("../sibling");
 	});
 
 	it("should keep the narrowing for the in-cwd half of a mixed run", ({
@@ -1925,7 +2078,7 @@ describe(collectFixTargets, () => {
 			}),
 		);
 
-		expect(child!.args.slice(-2)).toStrictEqual([dirty, "../sibling"]);
+		expect(child!.request.targets).toStrictEqual([dirty, "../sibling"]);
 	});
 
 	it("should deny the cache to a child carrying a target no verdict covers", ({
@@ -1945,7 +2098,7 @@ describe(collectFixTargets, () => {
 			fixInputs({ files: repositoryFiles({ outsideCwdTargets: ["../sibling"] }) }),
 		);
 
-		expect(child!.args).not.toContain("--cache");
+		expect(child!.request.options.cache).toBe(false);
 	});
 
 	it("should drop the full-config cache entry of every file it hands the child", ({
@@ -2447,7 +2600,44 @@ describe("plan hybrid integration", () => {
 	});
 });
 
-function writeFakeToolBin(directory: string, name: string, body: string): void {
+function captureStream(
+	stream: NodeJS.WriteStream,
+	onTestFinished: TestContext["onTestFinished"],
+): () => string {
+	const written: Array<string> = [];
+	const spy = vi.spyOn(stream, "write").mockImplementation((chunk: unknown) => {
+		written.push(String(chunk));
+		return true;
+	});
+	onTestFinished(() => {
+		spy.mockRestore();
+	});
+
+	return () => written.join("");
+}
+
+/**
+ * Capture what the run writes to stdout, keeping it off the test output.
+ *
+ * @param onTestFinished - Restores stdout after the test.
+ * @returns Reads what was written so far.
+ */
+function captureStdout(onTestFinished: TestContext["onTestFinished"]): () => string {
+	return captureStream(process.stdout, onTestFinished);
+}
+
+/**
+ * Capture what the run writes to stderr, keeping it off the test output.
+ *
+ * @param onTestFinished - Restores stderr after the test.
+ * @returns Reads what was written so far.
+ */
+function captureStderr(onTestFinished: TestContext["onTestFinished"]): () => string {
+	return captureStream(process.stderr, onTestFinished);
+}
+
+function writeFakeOxlint(directory: string, body: string): void {
+	const name = "oxlint";
 	const packageDirectory = path.join(directory, "node_modules", name);
 	fs.mkdirSync(packageDirectory, { recursive: true });
 	fs.writeFileSync(
@@ -2456,11 +2646,6 @@ function writeFakeToolBin(directory: string, name: string, body: string): void {
 	);
 	fs.writeFileSync(path.join(packageDirectory, "bin.js"), body);
 }
-
-// A no-op eslint bin so a degraded (oxlint-dropped) run completes instead of
-// failing to resolve the real binary. Neither tsrs nor oxlint-tsgolint is
-// installed in these temp dirs, so the backend check sees none.
-const NOOP_ESLINT_BIN = "process.exit(0);";
 
 describe("runLint type-aware backend check ordering", () => {
 	it("should not error without a type-aware backend when the hybrid gate drops oxlint", async ({
@@ -2474,7 +2659,10 @@ describe("runLint type-aware backend check ordering", () => {
 			fs.rmSync(directory, { force: true, recursive: true });
 		});
 		fs.mkdirSync(path.join(directory, "node_modules"), { recursive: true });
-		writeFakeToolBin(directory, "eslint", NOOP_ESLINT_BIN);
+		// A no-op ESLint so a degraded (oxlint-dropped) run completes. Neither
+		// tsrs nor oxlint-tsgolint is installed in these temp dirs, so the
+		// backend check sees none.
+		writeFakeEslint(directory);
 		// A fresh non-hybrid status drops oxlint, so no oxlint child carries
 		// --type-aware and the check must not fire.
 		writeHybridStatus(directory, false);
@@ -2578,12 +2766,14 @@ describe("runLint type-aware backend check ordering", () => {
 
 describe("runLint --fix", () => {
 	/**
-	 * A fixture whose ESLint children are fakes that record their argv, with a
-	 * warm fast cache reporting a message on one file.
+	 * A fixture whose engines are fakes that record what they were asked to
+	 * lint, with a warm fast cache reporting a message on one file. The fake
+	 * ESLint reports one `check` message on every file a check child lints, and
+	 * one `fixed` message on every file the fix child lints.
 	 *
 	 * @param reported - Fixture-relative paths the cache reports a message on.
 	 * @param onTestFinished - Registers the fixture's cleanup.
-	 * @returns The fixture root and the argv log path.
+	 * @returns The fixture root and the log path.
 	 */
 	function fixFixture(
 		reported: Array<string>,
@@ -2602,8 +2792,19 @@ describe("runLint --fix", () => {
 			'const line=process.argv.slice(2).join(" ")+String.fromCharCode(10);' +
 			`fs.appendFileSync(${JSON.stringify(argvLog)},line);` +
 			"process.exit(0);";
-		writeFakeToolBin(directory, "oxlint", body);
-		writeFakeToolBin(directory, "eslint", body);
+		writeFakeOxlint(directory, body);
+		writeFakeEslint(
+			directory,
+			`const { cacheLocation, concurrency, fix } = options;
+			const entry = JSON.stringify({ cacheLocation, concurrency, fix, patterns });
+			fs.appendFileSync(${JSON.stringify(argvLog)}, "eslint " + entry + String.fromCharCode(10));
+			return patterns.map((filePath) => ({
+				errorCount: 0, fatalErrorCount: 0, filePath, fixableErrorCount: 0,
+				fixableWarningCount: 0, suppressedMessages: [], usedDeprecatedRules: [],
+				warningCount: 1,
+				messages: [{ column: 1, line: 1, message: "m", ruleId: fix ? "fixed" : "check", severity: 1 }],
+			}));`,
+		);
 
 		const cacheFile = path.join(directory, keyedCacheFile(CACHE_FILE_FAST));
 		const cache = fileEntryCache.createFromFile(cacheFile);
@@ -2653,9 +2854,10 @@ describe("runLint --fix", () => {
 		expect,
 		onTestFinished,
 	}) => {
-		expect.assertions(2);
+		expect.assertions(3);
 
 		const { argvLog, directory } = fixFixture([], onTestFinished);
+		const stdout = captureStdout(onTestFinished);
 		const code = await runLint(["--fix", "--no-oxlint-type-aware"], {
 			cwd: directory,
 			environment: {},
@@ -2665,29 +2867,52 @@ describe("runLint --fix", () => {
 		const threads = resolveOxlintThreads(options(), os.availableParallelism(), false);
 
 		expect(code).toBe(0);
-		expect(spawnedArgv(argvLog).filter((line) => line.includes("--fix"))).toStrictEqual([
+		expect(spawnedArgv(argvLog).filter((line) => /--fix|"fix":true/.test(line))).toStrictEqual([
 			`--threads ${String(threads)} --fix --no-error-on-unmatched-pattern .`,
 		]);
+		// With no fix child, the run prints the checks' report.
+		expect(stdout()).toContain(".:1 check");
 	});
 
 	it("should hand the fix child only the files the checks reported", async ({
 		expect,
 		onTestFinished,
 	}) => {
-		expect.assertions(2);
+		expect.assertions(4);
 
 		const { argvLog, directory } = fixFixture(["dirty.ts"], onTestFinished);
+		const stdout = captureStdout(onTestFinished);
 		const code = await runLint(["--fix", "--no-oxlint-type-aware"], {
 			cwd: directory,
 			environment: {},
 		});
-		const fixChild = spawnedArgv(argvLog).at(-1);
+		const fixChild = spawnedArgv(argvLog).at(-1)!;
 
 		expect(code).toBe(0);
-		expect(fixChild).toBe(
-			`--cache --cache-location ${keyedCacheFile(CACHE_FILE_DEFAULT)} ` +
-				`--no-warn-ignored --concurrency off --fix ${path.join(directory, "dirty.ts")}`,
+		expect(JSON.parse(fixChild.slice("eslint ".length))).toStrictEqual({
+			cacheLocation: keyedCacheFile(CACHE_FILE_DEFAULT),
+			concurrency: "off",
+			fix: true,
+			patterns: [path.join(directory, "dirty.ts")],
+		});
+		// The fix child's report is the run's report; the checks' is dropped.
+		expect(stdout()).toContain("dirty.ts:1 fixed");
+		expect(stdout()).not.toContain(" check");
+	});
+
+	it("should fail on what the fix child still reports", async ({ expect, onTestFinished }) => {
+		expect.assertions(2);
+
+		const { directory } = fixFixture(["dirty.ts"], onTestFinished);
+		const stderr = captureStderr(onTestFinished);
+		captureStdout(onTestFinished);
+		const code = await runLint(
+			["--fix", "--no-oxlint-type-aware", "--eslint-args", "--max-warnings 0"],
+			{ cwd: directory, environment: {} },
 		);
+
+		expect(code).toBe(1);
+		expect(stderr()).toContain("ESLint found too many warnings (maximum: 0).");
 	});
 
 	it("should run the oxlint child alone, before the ESLint checks", async ({
@@ -2704,8 +2929,13 @@ describe("runLint --fix", () => {
 		writeHybridStatus(directory, true);
 
 		const logPath = path.join(directory, "children.log");
-		writeFakeToolBin(directory, "oxlint", loggingBin(logPath, "oxlint"));
-		writeFakeToolBin(directory, "eslint", loggingBin(logPath, "eslint"));
+		writeFakeOxlint(directory, loggingBin(logPath, "oxlint"));
+		writeFakeEslint(
+			directory,
+			`fs.appendFileSync(${JSON.stringify(logPath)}, "eslint:start\\n");
+			await new Promise((resolve) => setTimeout(resolve, 200));
+			fs.appendFileSync(${JSON.stringify(logPath)}, "eslint:end\\n");`,
+		);
 
 		const code = await runLint(["--fix", "--no-oxlint-type-aware"], {
 			cwd: directory,

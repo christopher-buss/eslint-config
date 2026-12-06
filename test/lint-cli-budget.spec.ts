@@ -7,9 +7,12 @@ import process from "node:process";
 import type { TestContext } from "vitest";
 import { describe, it, vi } from "vitest";
 
+import { NO_ESLINT_ARGS } from "../src/lint-cli/lib/cli/eslint-args.ts";
 import type {
 	ChildCommand,
 	ComposeContext,
+	EngineCommand,
+	EslintCommand,
 	LintCliOptions,
 	WorkerDemand,
 } from "../src/lint-cli/lib/cli/types.ts";
@@ -30,6 +33,7 @@ import {
 	resolveOxlintThreads,
 } from "../src/lint-cli/lib/plan/concurrency.ts";
 import type { PassHeap } from "../src/lint-cli/lib/plan/heap.ts";
+import { writeFakeEslint } from "./lint-cli-helpers.ts";
 
 const MIB = 1024 * 1024;
 
@@ -85,22 +89,11 @@ function fakeBackend(fake: FakeOptions = {}): { backend: BudgetBackend; record: 
 
 function demand(overrides: Partial<WorkerDemand> = {}): WorkerDemand {
 	return {
-		flag: "--concurrency",
 		maxWorkers: 4,
 		memoryPerWorkerMb: 512,
 		pass: "eslint-fast",
+		unit: "workers",
 		...overrides,
-	};
-}
-
-function eslintChild(workers: WorkerDemand = demand()): ChildCommand {
-	return {
-		args: ["--cache", "--no-warn-ignored", "--concurrency", "4", "src"],
-		bin: "eslint",
-		env: {},
-		label: "fast",
-		watchHeap: false,
-		workers,
 	};
 }
 
@@ -110,7 +103,7 @@ function options(overrides: Partial<LintCliOptions> = {}): LintCliOptions {
 		cache: true,
 		concurrency: undefined,
 		eslint: false,
-		eslintArgs: [],
+		eslintArgs: NO_ESLINT_ARGS,
 		filesFrom: undefined,
 		fix: false,
 		oxfmt: true,
@@ -140,38 +133,61 @@ function baseContext(overrides: Partial<ComposeContext> = {}): ComposeContext {
 	};
 }
 
-describe(applyGrant, () => {
-	it("should replace the planned ESLint concurrency with the granted workers", ({ expect }) => {
-		expect.assertions(1);
+function eslintChild(workers: WorkerDemand = demand()): EslintCommand {
+	return {
+		...composeEslintCommand(
+			options(),
+			baseContext({ concurrency: 4, eslintLabel: "fast", paths: ["src"] }),
+		),
+		workers,
+	};
+}
 
-		expect(applyGrant(eslintChild(), 3).args).toStrictEqual([
-			"--cache",
-			"--no-warn-ignored",
-			"--concurrency",
-			"3",
-			"src",
-		]);
+function concurrencyOf(command: ChildCommand): "off" | number | undefined {
+	return command.bin === "eslint" ? command.request.options.concurrency : undefined;
+}
+
+function argsOf(command: ChildCommand): Array<string> {
+	return command.bin === "eslint" ? [] : command.args;
+}
+
+describe(applyGrant, () => {
+	it("should set the request's concurrency to the granted workers", ({ expect }) => {
+		expect.assertions(2);
+
+		const planned = eslintChild();
+		const granted = applyGrant(planned, 3);
+
+		expect(concurrencyOf(granted)).toBe(3);
+		// Nothing else about the request changes.
+		expect(granted).toStrictEqual({
+			...planned,
+			request: {
+				...planned.request,
+				options: { ...planned.request.options, concurrency: 3 },
+			},
+		});
 	});
 
 	it("should run ESLint on the main thread when one worker is granted", ({ expect }) => {
 		expect.assertions(1);
 
-		expect(applyGrant(eslintChild(), 1).args).toContain("off");
+		expect(concurrencyOf(applyGrant(eslintChild(), 1))).toBe("off");
 	});
 
 	it("should add the granted thread count to oxlint", ({ expect }) => {
 		expect.assertions(1);
 
-		const oxlint: ChildCommand = {
+		const oxlint: EngineCommand = {
 			args: ["--no-error-on-unmatched-pattern", "."],
 			bin: "oxlint",
 			env: {},
 			label: "oxc",
 			watchHeap: false,
-			workers: demand({ flag: "--threads", pass: undefined }),
+			workers: demand({ pass: undefined, unit: "threads" }),
 		};
 
-		expect(applyGrant(oxlint, 2).args).toStrictEqual([
+		expect(argsOf(applyGrant(oxlint, 2))).toStrictEqual([
 			"--threads",
 			"2",
 			"--no-error-on-unmatched-pattern",
@@ -217,7 +233,7 @@ describe(createRunBudget, () => {
 
 		const { backend, record } = fakeBackend();
 		const lease = await createRunBudget(backend, "app").lease(
-			eslintChild(demand({ flag: "--threads", pass: undefined })),
+			eslintChild(demand({ pass: undefined, unit: "threads" })),
 		);
 		lease.watch(4242);
 		lease.release();
@@ -233,7 +249,7 @@ describe(createRunBudget, () => {
 		const { backend } = fakeBackend({ grant: () => 2 });
 		const lease = await createRunBudget(backend, "app").lease(eslintChild());
 
-		expect(lease.command.args).toContain("2");
+		expect(concurrencyOf(lease.command)).toBe(2);
 		expect(lease.grant).toBe("budget: 2 of 4 workers");
 	});
 
@@ -423,10 +439,10 @@ describe("worker demands on composed children", () => {
 		);
 
 		expect(command.workers).toStrictEqual({
-			flag: "--concurrency",
 			maxWorkers: 3,
 			memoryPerWorkerMb: FAST_WORKER_MEMORY_MB,
 			pass: "eslint-fast",
+			unit: "workers",
 		});
 	});
 
@@ -495,10 +511,10 @@ describe("worker demands on composed children", () => {
 
 		// 640 files per worker: 340 past the medium share.
 		expect(command.workers).toStrictEqual({
-			flag: "--concurrency",
 			maxWorkers: 5,
 			memoryPerWorkerMb: PROGRAM_WORKER_MEMORY_MB + Math.ceil(340 * PROGRAM_FILE_MEMORY_MB),
 			pass: "eslint-full:large",
+			unit: "workers",
 		});
 	});
 
@@ -524,10 +540,10 @@ describe("worker demands on composed children", () => {
 		});
 
 		expect(command.workers).toStrictEqual({
-			flag: "--threads",
 			maxWorkers: 4,
 			memoryPerWorkerMb: OXLINT_THREAD_MEMORY_MB,
 			pass: undefined,
+			unit: "threads",
 		});
 	});
 
@@ -542,27 +558,13 @@ describe("worker demands on composed children", () => {
 
 		// A child that runs without a lease keeps the planned count.
 		expect(command.args.slice(0, 2)).toStrictEqual(["--threads", "4"]);
-		expect(applyGrant(command, 2).args).toStrictEqual([
+		expect(argsOf(applyGrant(command, 2))).toStrictEqual([
 			"--threads",
 			"2",
 			"--no-error-on-unmatched-pattern",
 			".",
 		]);
 	});
-
-	it.for([["--concurrency", "8"], ["--concurrency=8"]])(
-		"should lease nothing for ESLint when the user forwards %s",
-		(eslintArgs, { expect }) => {
-			expect.assertions(1);
-
-			const command = composeEslintCommand(
-				options({ eslintArgs }),
-				baseContext({ concurrency: 4, eslintLabel: "fast" }),
-			);
-
-			expect(command.workers).toBeUndefined();
-		},
-	);
 
 	it("should lease nothing for oxlint without a thread count", ({ expect }) => {
 		expect.assertions(1);
@@ -608,13 +610,7 @@ describe("leasing in execute", () => {
 			fs.rmSync(directory, { force: true, recursive: true });
 		});
 
-		const packageDirectory = path.join(directory, "node_modules", "eslint");
-		fs.mkdirSync(packageDirectory, { recursive: true });
-		fs.writeFileSync(
-			path.join(packageDirectory, "package.json"),
-			JSON.stringify({ name: "eslint", bin: { eslint: "bin.js" }, version: "0.0.0" }),
-		);
-		fs.writeFileSync(path.join(packageDirectory, "bin.js"), "");
+		writeFakeEslint(directory);
 		return directory;
 	}
 
@@ -642,7 +638,7 @@ describe("leasing in execute", () => {
 	}
 
 	function child(label: ChildCommand["label"]): ChildCommand {
-		return { args: [], bin: "eslint", env: {}, label, watchHeap: false, workers: demand() };
+		return { ...eslintChild(), label };
 	}
 
 	function heldLease(command: ChildCommand, onRelease: () => void): ChildLease {
@@ -663,7 +659,7 @@ describe("leasing in execute", () => {
 			},
 		};
 
-		const code = await execute([child("fast"), child("typed")], directory, false, budget);
+		const code = await execute([child("fast"), child("typed")], directory, false, { budget });
 
 		expect(code).toBe(0);
 		expect(events).toStrictEqual(["lease fast", "spawn fast", "lease typed", "spawn typed"]);
@@ -690,7 +686,7 @@ describe("leasing in execute", () => {
 				},
 			};
 
-			const run = execute([child("typed")], directory, sequential, budget);
+			const run = execute([child("typed")], directory, sequential, { budget });
 			// The run listens for a cancel before it asks for the lease.
 			const command = await asked.promise;
 			process.emit("SIGINT", "SIGINT");
