@@ -126,12 +126,13 @@ export async function isentinel(
 	factoryOptions?: OxlintFactoryOptions,
 	...userConfigs: Array<TypedOxlintConfigItem>
 ): Promise<OxlintConfig> {
-	const packages = requiredPeerPackages(factoryOptions ?? {});
+	const options = factoryOptions ?? { name: "isentinel" };
+	const packages = requiredPeerPackages(options);
 	if (packages.length > 0) {
 		await ensurePackages(packages);
 	}
 
-	return buildOxlintConfig(factoryOptions, ...userConfigs);
+	return buildOxlintConfig(options, ...userConfigs);
 }
 
 /**

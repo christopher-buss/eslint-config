@@ -3,10 +3,15 @@ import { describe, it, vi } from "vitest";
 import packageJson from "../package.json" with { type: "json" };
 import type { OxlintConfig, OxlintFactoryOptions } from "../src/oxlint/index.ts";
 import { isentinel } from "../src/oxlint/index.ts";
-import { ensurePackages } from "../src/utils.ts";
+import { ensurePackages, findWorkspaceRootSync } from "../src/utils.ts";
 
 vi.mock(import("../src/utils.ts"), async (importOriginal) => {
-	return { ...(await importOriginal()), ensurePackages: vi.fn<typeof ensurePackages>() };
+	const original = await importOriginal();
+	return {
+		...original,
+		ensurePackages: vi.fn<typeof ensurePackages>(),
+		findWorkspaceRootSync: vi.fn<typeof findWorkspaceRootSync>(original.findWorkspaceRootSync),
+	};
 });
 
 type Options = Omit<OxlintFactoryOptions, "name">;
@@ -19,7 +24,9 @@ const CASES: Array<[string, Options]> = [
 	["roblox game", {}],
 	["roblox: false", { roblox: false }],
 	["scoped roblox", { roblox: { files: ["src/**"] } }],
+	["scoped roblox with test", { roblox: { files: ["src/**"] }, test: true }],
 	["test in a game", { test: true }],
+	["test in an app", { test: true, type: "app" }],
 	["jest extended", { test: { jest: { extended: true } } }],
 	["test in a package", { roblox: false, test: true, type: "package" }],
 	["vitest extended", { roblox: false, test: { vitest: { extended: true } }, type: "package" }],
@@ -71,14 +78,6 @@ function registeredPeers(config: OxlintConfig): Array<string> {
 }
 
 describe("oxlint ensurePackages", () => {
-	it("asks for eslint-plugin-n when node rules run", async ({ expect }) => {
-		expect.assertions(1);
-
-		const { asked } = await build({ roblox: false });
-
-		expect(asked).toStrictEqual(["eslint-plugin-n"]);
-	});
-
 	it.for(CASES)(
 		"asks for exactly the optional peers the config loads: %s",
 		async ([, options], { expect }) => {
@@ -89,6 +88,25 @@ describe("oxlint ensurePackages", () => {
 			expect(asked).toStrictEqual(registeredPeers(config));
 		},
 	);
+
+	it("waits for ensurePackages before it builds the config", async ({ expect }) => {
+		expect.assertions(1);
+
+		const order: Array<string> = [];
+		vi.mocked(ensurePackages).mockImplementationOnce(async () => {
+			await Promise.resolve();
+			order.push("ensurePackages");
+		});
+		const actual = await vi.importActual<typeof import("../src/utils.ts")>("../src/utils.ts");
+		vi.mocked(findWorkspaceRootSync).mockImplementationOnce((...args) => {
+			order.push("build");
+			return actual.findWorkspaceRootSync(...args);
+		});
+
+		await build({ roblox: false });
+
+		expect(order.slice(0, 2)).toStrictEqual(["ensurePackages", "build"]);
+	});
 
 	it("asks for nothing in native-only mode", async ({ expect }) => {
 		expect.assertions(1);
