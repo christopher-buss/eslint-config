@@ -192,25 +192,25 @@ function concurrencyArgument(commands: Array<ChildCommand>, label: string): stri
 }
 
 describe("parseArguments", () => {
-	it("defaults paths to '.'", ({ expect }) => {
+	it("should default paths to '.'", ({ expect }) => {
 		expect.assertions(1);
 
 		expect(parseArguments([], {}).paths).toStrictEqual(["."]);
 	});
 
-	it("keeps explicit paths", ({ expect }) => {
+	it("should keep explicit paths", ({ expect }) => {
 		expect.assertions(1);
 
 		expect(parseArguments(["src", "test"], {}).paths).toStrictEqual(["src", "test"]);
 	});
 
-	it("errors when --eslint and --oxlint are combined", ({ expect }) => {
+	it("should error when --eslint and --oxlint are combined", ({ expect }) => {
 		expect.assertions(1);
 
 		expect(() => parseArguments(["--eslint", "--oxlint"], {})).toThrow(CliError);
 	});
 
-	it("errors when --fix is combined with --type-aware", ({ expect }) => {
+	it("should error when --fix is combined with --type-aware", ({ expect }) => {
 		expect.assertions(1);
 
 		expect(() => parseArguments(["--fix", "--type-aware=only"], {})).toThrow(
@@ -218,13 +218,13 @@ describe("parseArguments", () => {
 		);
 	});
 
-	it("errors on unknown flags", ({ expect }) => {
+	it("should error on unknown flags", ({ expect }) => {
 		expect.assertions(1);
 
 		expect(() => parseArguments(["--nope"], {})).toThrow(CliError);
 	});
 
-	it("errors on invalid --concurrency", ({ expect }) => {
+	it("should error on invalid --concurrency", ({ expect }) => {
 		expect.assertions(1);
 
 		expect(() => parseArguments(["--concurrency", "banana"], {})).toThrow(
@@ -232,21 +232,21 @@ describe("parseArguments", () => {
 		);
 	});
 
-	it("accepts numeric and off concurrency overrides", ({ expect }) => {
+	it("should accept numeric and off concurrency overrides", ({ expect }) => {
 		expect.assertions(2);
 
 		expect(parseArguments(["--concurrency", "6"], {}).concurrency).toBe(6);
 		expect(parseArguments(["--concurrency", "off"], {}).concurrency).toBe("off");
 	});
 
-	it("errors when bare -- passthrough is used without a single tool", ({ expect }) => {
+	it("should error when bare -- passthrough is used without a single tool", ({ expect }) => {
 		expect.assertions(2);
 
 		expect(() => parseArguments(["--", "--foo"], {})).toThrow(/single tool/);
 		expect(() => parseArguments(["--eslint", "--oxlint", "--", "--foo"], {})).toThrow(CliError);
 	});
 
-	it("forwards -- passthrough to the selected tool", ({ expect }) => {
+	it("should forward -- passthrough to the selected tool", ({ expect }) => {
 		expect.assertions(2);
 
 		expect(parseArguments(["--oxlint", "--", "--deny", "all"], {}).oxlintArgs).toStrictEqual([
@@ -258,7 +258,7 @@ describe("parseArguments", () => {
 		).toStrictEqual(["--max-warnings", "0"]);
 	});
 
-	it("splits dash-prefixed per-tool extra args", ({ expect }) => {
+	it("should split dash-prefixed per-tool extra args", ({ expect }) => {
 		expect.assertions(2);
 
 		const parsed = parseArguments(
@@ -270,7 +270,7 @@ describe("parseArguments", () => {
 		expect(parsed.oxlintArgs).toStrictEqual(["--quiet"]);
 	});
 
-	it("parses cache and type-aware toggles", ({ expect }) => {
+	it("should parse cache and type-aware toggles", ({ expect }) => {
 		expect.assertions(3);
 
 		const parsed = parseArguments(
@@ -283,14 +283,14 @@ describe("parseArguments", () => {
 		expect(parsed.typeAware).toBe("off");
 	});
 
-	it("defaults --agents to the detected agent session", ({ expect }) => {
+	it("should default --agents to the detected agent session", ({ expect }) => {
 		expect.assertions(2);
 
 		expect(parseArguments([], {}).agents).toBe(false);
 		expect(parseArguments([], { CLAUDECODE: "1" }).agents).toBe(true);
 	});
 
-	it("lets --agents and --no-agents override the detection", ({ expect }) => {
+	it("should let --agents and --no-agents override the detection", ({ expect }) => {
 		expect.assertions(2);
 
 		expect(parseArguments(["--agents"], {}).agents).toBe(true);
@@ -299,27 +299,27 @@ describe("parseArguments", () => {
 });
 
 describe("computeWorkerCount", () => {
-	it("returns off for zero or single-worker workloads", ({ expect }) => {
+	it("should return off for zero or single-worker workloads", ({ expect }) => {
 		expect.assertions(2);
 
 		expect(workerCount(0, 8)).toBe("off");
 		expect(workerCount(350, 8)).toBe("off");
 	});
 
-	it("scales with the dirty count", ({ expect }) => {
+	it("should scale with the dirty count", ({ expect }) => {
 		expect.assertions(2);
 
 		expect(workerCount(400, 8)).toBe(2);
 		expect(workerCount(1400, 8)).toBe(4);
 	});
 
-	it("caps at maxWorkers", ({ expect }) => {
+	it("should cap at maxWorkers", ({ expect }) => {
 		expect.assertions(1);
 
 		expect(workerCount(100_000, 3)).toBe(3);
 	});
 
-	it("returns off when the cap is below two", ({ expect }) => {
+	it("should return off when the cap is below two", ({ expect }) => {
 		expect.assertions(1);
 
 		expect(workerCount(100_000, 1)).toBe("off");
@@ -327,7 +327,7 @@ describe("computeWorkerCount", () => {
 });
 
 describe("per-pass worker caps", () => {
-	it("caps the program-building passes below the shared cap", ({ expect }) => {
+	it("should cap the program-building passes below the shared cap", ({ expect }) => {
 		expect.assertions(4);
 
 		const limits = resolveWorkerLimits({}, 64, false);
@@ -338,7 +338,7 @@ describe("per-pass worker caps", () => {
 		expect(maxWorkersFor(FAST_PASS, limits)).toBe(16);
 	});
 
-	it("leaves the shared cap alone when it is already the tighter one", ({ expect }) => {
+	it("should leave the shared cap alone when it is already the tighter one", ({ expect }) => {
 		expect.assertions(1);
 
 		const limits = resolveWorkerLimits({}, 16, false);
@@ -346,7 +346,7 @@ describe("per-pass worker caps", () => {
 		expect(maxWorkersFor(TYPED_PASS, limits)).toBe(4);
 	});
 
-	it("never overrides an explicit LINT_MAX_WORKERS", ({ expect }) => {
+	it("should never override an explicit LINT_MAX_WORKERS", ({ expect }) => {
 		expect.assertions(2);
 
 		const limits = resolveWorkerLimits({ LINT_MAX_WORKERS: "12" }, 64, false);
@@ -357,7 +357,7 @@ describe("per-pass worker caps", () => {
 });
 
 describe("resolveWorkerLimits", () => {
-	it("defaults to 300 files per worker and a quarter of the CPUs", ({ expect }) => {
+	it("should default to 300 files per worker and a quarter of the CPUs", ({ expect }) => {
 		expect.assertions(1);
 
 		expect(resolveWorkerLimits({}, 16, false)).toStrictEqual({
@@ -368,7 +368,7 @@ describe("resolveWorkerLimits", () => {
 		});
 	});
 
-	it("honours env overrides", ({ expect }) => {
+	it("should honour env overrides", ({ expect }) => {
 		expect.assertions(1);
 
 		const limits = resolveWorkerLimits(
@@ -385,7 +385,7 @@ describe("resolveWorkerLimits", () => {
 		});
 	});
 
-	it("ignores invalid env overrides", ({ expect }) => {
+	it("should ignore invalid env overrides", ({ expect }) => {
 		expect.assertions(1);
 
 		const limits = resolveWorkerLimits(
@@ -402,7 +402,7 @@ describe("resolveWorkerLimits", () => {
 		});
 	});
 
-	it("uses the full parallelism in CI", ({ expect }) => {
+	it("should use the full parallelism in CI", ({ expect }) => {
 		expect.assertions(1);
 
 		expect(resolveWorkerLimits({}, 4, true)).toStrictEqual({
@@ -413,13 +413,15 @@ describe("resolveWorkerLimits", () => {
 		});
 	});
 
-	it("caps the program-building passes at five workers on a 32-thread machine", ({ expect }) => {
+	it("should cap the program-building passes at five workers on a 32-thread machine", ({
+		expect,
+	}) => {
 		expect.assertions(1);
 
 		expect(resolveWorkerLimits({}, 32, false).typedMaxWorkers).toBe(5);
 	});
 
-	it("still caps the program-building passes in CI", ({ expect }) => {
+	it("should still cap the program-building passes in CI", ({ expect }) => {
 		expect.assertions(2);
 
 		const limits = resolveWorkerLimits({}, 16, true);
@@ -428,7 +430,7 @@ describe("resolveWorkerLimits", () => {
 		expect(limits.typedMaxWorkers).toBe(TYPED_MAX_WORKERS);
 	});
 
-	it("prefers an explicit LINT_MAX_WORKERS over the CI sizing", ({ expect }) => {
+	it("should prefer an explicit LINT_MAX_WORKERS over the CI sizing", ({ expect }) => {
 		expect.assertions(2);
 
 		const limits = resolveWorkerLimits({ LINT_MAX_WORKERS: "2" }, 16, true);
@@ -439,7 +441,7 @@ describe("resolveWorkerLimits", () => {
 });
 
 describe("cache helpers", () => {
-	it("folds case only where the filesystem is case-insensitive", ({ expect }) => {
+	it("should fold case only where the filesystem is case-insensitive", ({ expect }) => {
 		expect.assertions(2);
 
 		const upper = path.resolve("/repo/src/Foo.ts");
@@ -449,7 +451,7 @@ describe("cache helpers", () => {
 		expect(normalizePath(upper, "win32")).toBe(normalizePath(lower, "win32"));
 	});
 
-	it("detects a bust file newer than the cache", ({ expect, onTestFinished }) => {
+	it("should detect a bust file newer than the cache", ({ expect, onTestFinished }) => {
 		expect.assertions(1);
 
 		const directory = temporaryDirectory(onTestFinished);
@@ -463,7 +465,7 @@ describe("cache helpers", () => {
 		expect(isCacheStale(cacheFile, maxMtimeMs([configFile]))).toBe(true);
 	});
 
-	it("returns false when the cache is newer than every bust file", ({
+	it("should return false when the cache is newer than every bust file", ({
 		expect,
 		onTestFinished,
 	}) => {
@@ -480,7 +482,7 @@ describe("cache helpers", () => {
 		expect(isCacheStale(cacheFile, maxMtimeMs([configFile]))).toBe(false);
 	});
 
-	it("returns false when the cache file is missing", ({ expect, onTestFinished }) => {
+	it("should return false when the cache file is missing", ({ expect, onTestFinished }) => {
 		expect.assertions(1);
 
 		const directory = temporaryDirectory(onTestFinished);
@@ -488,7 +490,7 @@ describe("cache helpers", () => {
 		expect(isCacheStale(path.join(directory, "missing"), maxMtimeMs([]))).toBe(false);
 	});
 
-	it("sweeps every managed cache file when all are stale", ({ expect, onTestFinished }) => {
+	it("should sweep every managed cache file when all are stale", ({ expect, onTestFinished }) => {
 		expect.assertions(1);
 
 		const directory = temporaryDirectory(onTestFinished);
@@ -503,7 +505,10 @@ describe("cache helpers", () => {
 		expect(caches.every((cacheFile) => !fs.existsSync(cacheFile))).toBe(true);
 	});
 
-	it("sweeps keyed cache variants, not just the base names", ({ expect, onTestFinished }) => {
+	it("should sweep keyed cache variants, not just the base names", ({
+		expect,
+		onTestFinished,
+	}) => {
 		expect.assertions(1);
 
 		const directory = temporaryDirectory(onTestFinished);
@@ -534,7 +539,7 @@ describe("cache helpers", () => {
 			fs.utimesSync(filePath, mtimeSeconds, mtimeSeconds);
 		}
 
-		it("deletes only the individually stale variants", ({ expect, onTestFinished }) => {
+		it("should delete only the individually stale variants", ({ expect, onTestFinished }) => {
 			expect.assertions(3);
 
 			const directory = temporaryDirectory(onTestFinished);
@@ -555,7 +560,7 @@ describe("cache helpers", () => {
 			expect(fs.existsSync(fresh)).toBe(true);
 		});
 
-		it("deletes nothing when there is no bust file", ({ expect, onTestFinished }) => {
+		it("should delete nothing when there is no bust file", ({ expect, onTestFinished }) => {
 			expect.assertions(2);
 
 			const directory = temporaryDirectory(onTestFinished);
@@ -568,7 +573,7 @@ describe("cache helpers", () => {
 	});
 
 	describe("resolveCacheKey", () => {
-		it("separates the CI, no-autofix and default variants", ({ expect }) => {
+		it("should separate the CI, no-autofix and default variants", ({ expect }) => {
 			expect.assertions(1);
 
 			const keys = [
@@ -582,7 +587,9 @@ describe("cache helpers", () => {
 			expect(unique.size).toBe(keys.length);
 		});
 
-		it("shares one variant across agent, editor-terminal and plain runs", ({ expect }) => {
+		it("should share one variant across agent, editor-terminal and plain runs", ({
+			expect,
+		}) => {
 			expect.assertions(2);
 
 			// Agent detection never changes the config, and every child gets
@@ -591,7 +598,7 @@ describe("cache helpers", () => {
 			expect(resolveCacheKey({ VSCODE_PID: "1" })).toBe(resolveCacheKey({}));
 		});
 
-		it("keys on an explicit ESLINT_IN_EDITOR only when it turns editor mode on", ({
+		it("should key on an explicit ESLINT_IN_EDITOR only when it turns editor mode on", ({
 			expect,
 		}) => {
 			expect.assertions(3);
@@ -605,7 +612,7 @@ describe("cache helpers", () => {
 	});
 
 	describe("configChildEnvironment", () => {
-		it("pins editor mode off unless the user set ESLINT_IN_EDITOR", ({ expect }) => {
+		it("should pin editor mode off unless the user set ESLINT_IN_EDITOR", ({ expect }) => {
 			expect.assertions(3);
 
 			expect(configChildEnvironment({})).toStrictEqual({ ESLINT_IN_EDITOR: "false" });
@@ -615,7 +622,7 @@ describe("cache helpers", () => {
 			expect(configChildEnvironment({ ESLINT_IN_EDITOR: "true" })).toStrictEqual({});
 		});
 
-		it("honours the ISENTINEL_LINT_CACHE_KEY escape hatch", ({ expect }) => {
+		it("should honour the ISENTINEL_LINT_CACHE_KEY escape hatch", ({ expect }) => {
 			expect.assertions(2);
 
 			expect(resolveCacheKey({ ISENTINEL_LINT_CACHE_KEY: "strict" })).not.toBe(
@@ -639,7 +646,7 @@ describe("cache helpers", () => {
 		return openCache(cacheFile, false)?.getUpdatedFiles(files) ?? files;
 	}
 
-	it("counts all files when the cache is missing", ({ expect, onTestFinished }) => {
+	it("should count all files when the cache is missing", ({ expect, onTestFinished }) => {
 		expect.assertions(1);
 
 		const directory = temporaryDirectory(onTestFinished);
@@ -651,7 +658,7 @@ describe("cache helpers", () => {
 		expect(dirtyFiles(path.join(directory, "missing"), [fileA, fileB])).toHaveLength(2);
 	});
 
-	it("counts only changed and uncached files", ({ expect, onTestFinished }) => {
+	it("should count only changed and uncached files", ({ expect, onTestFinished }) => {
 		expect.assertions(2);
 
 		const directory = temporaryDirectory(onTestFinished);
@@ -694,7 +701,7 @@ describe("cache helpers", () => {
 		return isRecord(parsed) ? String(parsed["version"]) : "";
 	}
 
-	it("resolves a file-entry-cache ESLint would load itself", ({ expect }) => {
+	it("should resolve a file-entry-cache ESLint would load itself", ({ expect }) => {
 		expect.assertions(1);
 
 		// The runner and ESLint read and write the same `.eslintcache` files
@@ -707,7 +714,7 @@ describe("cache helpers", () => {
 		expect(satisfies(version, eslintDependencyRange("file-entry-cache"))).toBe(true);
 	});
 
-	it("removes one entry from a cache without disturbing the rest", ({
+	it("should remove one entry from a cache without disturbing the rest", ({
 		expect,
 		onTestFinished,
 	}) => {
@@ -734,7 +741,7 @@ describe("cache helpers", () => {
 		);
 	});
 
-	it("leaves a changed file dirty after a removal writes the cache", ({
+	it("should leave a changed file dirty after a removal writes the cache", ({
 		expect,
 		onTestFinished,
 	}) => {
@@ -762,7 +769,10 @@ describe("cache helpers", () => {
 		expect(openCache(cacheFile, false)!.getUpdatedFiles([edited])).toStrictEqual([edited]);
 	});
 
-	it("reports the cached files a check run left messages on", ({ expect, onTestFinished }) => {
+	it("should report the cached files a check run left messages on", ({
+		expect,
+		onTestFinished,
+	}) => {
 		expect.assertions(2);
 
 		const directory = temporaryDirectory(onTestFinished);
@@ -791,7 +801,7 @@ describe("cache helpers", () => {
 });
 
 describe("collectRepositoryFiles lintable set", () => {
-	it("collects the TS/JS family plus JSONC, YAML, TOML, Markdown and Lua", ({
+	it("should collect the TS/JS family plus JSONC, YAML, TOML, Markdown and Lua", ({
 		expect,
 		onTestFinished,
 	}) => {
@@ -824,7 +834,7 @@ describe("collectRepositoryFiles lintable set", () => {
 });
 
 describe("oxlintTargets", () => {
-	it("keeps the TS/JS family, directories and extensionless paths", ({
+	it("should keep the TS/JS family, directories and extensionless paths", ({
 		expect,
 		onTestFinished,
 	}) => {
@@ -838,7 +848,7 @@ describe("oxlintTargets", () => {
 		).toStrictEqual(["a.ts", "b.tsx", "c.js", "src", "Makefile"]);
 	});
 
-	it("drops non-TS/JS file extensions", ({ expect, onTestFinished }) => {
+	it("should drop non-TS/JS file extensions", ({ expect, onTestFinished }) => {
 		expect.assertions(1);
 
 		const directory = temporaryDirectory(onTestFinished);
@@ -846,7 +856,7 @@ describe("oxlintTargets", () => {
 		expect(oxlintTargets(directory, ["pnpm-lock.yaml", "README.md"])).toStrictEqual([]);
 	});
 
-	it("drops a gitignored file oxlint would refuse, collapsing an all-ignored set", ({
+	it("should drop a gitignored file oxlint would refuse, collapsing an all-ignored set", ({
 		expect,
 		onTestFinished,
 	}) => {
@@ -862,7 +872,7 @@ describe("oxlintTargets", () => {
 		expect(oxlintTargets(directory, ["pnpm-lock.yaml", "src/typegen.d.ts"])).toStrictEqual([]);
 	});
 
-	it("keeps non-ignored targets alongside an ignored one", ({ expect, onTestFinished }) => {
+	it("should keep non-ignored targets alongside an ignored one", ({ expect, onTestFinished }) => {
 		expect.assertions(1);
 
 		const directory = temporaryDirectory(onTestFinished);
@@ -874,7 +884,7 @@ describe("oxlintTargets", () => {
 		]);
 	});
 
-	it("filters nothing outside a git repository", ({ expect, onTestFinished }) => {
+	it("should filter nothing outside a git repository", ({ expect, onTestFinished }) => {
 		expect.assertions(1);
 
 		const directory = temporaryDirectory(onTestFinished);
@@ -884,7 +894,7 @@ describe("oxlintTargets", () => {
 });
 
 describe("splitArgs", () => {
-	it("splits on whitespace and respects quotes", ({ expect }) => {
+	it("should split on whitespace and respect quotes", ({ expect }) => {
 		expect.assertions(3);
 
 		expect(splitArgs("--max-warnings 0")).toStrictEqual(["--max-warnings", "0"]);
@@ -897,7 +907,7 @@ describe("splitArgs", () => {
 });
 
 describe("command composition", () => {
-	it("composes the oxlint command with type-aware, agents and fix", ({ expect }) => {
+	it("should compose the oxlint command with type-aware, agents and fix", ({ expect }) => {
 		expect.assertions(2);
 
 		const command = composeOxlintCommand(options({ agents: true, fix: true }), {
@@ -916,7 +926,7 @@ describe("command composition", () => {
 		expect(command.env).toStrictEqual({});
 	});
 
-	it("omits --type-aware from oxlint when disabled", ({ expect }) => {
+	it("should omit --type-aware from oxlint when disabled", ({ expect }) => {
 		expect.assertions(1);
 
 		const command = composeOxlintCommand(options(), { oxlintTypeAware: false, paths: ["."] });
@@ -927,7 +937,7 @@ describe("command composition", () => {
 	// A tracked file the oxlint config ignores (`src/generated/*.ts`) survives
 	// `oxlintTargets`, which only sees git's ignores, and leaves oxlint with
 	// nothing to lint. Bare, that exits non-zero and fails a hook.
-	it("never lets an all-ignored target set fail the oxlint pass", ({ expect }) => {
+	it("should never let an all-ignored target set fail the oxlint pass", ({ expect }) => {
 		expect.assertions(1);
 
 		const command = composeOxlintCommand(options(), {
@@ -941,7 +951,7 @@ describe("command composition", () => {
 		]);
 	});
 
-	it("composes the ESLint command with cache location and concurrency", ({ expect }) => {
+	it("should compose the ESLint command with cache location and concurrency", ({ expect }) => {
 		expect.assertions(3);
 
 		const command = composeEslintCommand(
@@ -971,7 +981,7 @@ describe("command composition", () => {
 		expect(command.label).toBe("fast");
 	});
 
-	it("adds the content cache strategy in CI", ({ expect }) => {
+	it("should add the content cache strategy in CI", ({ expect }) => {
 		expect.assertions(2);
 
 		const command = composeEslintCommand(options(), baseContext({ ci: true, concurrency: 2 }));
@@ -981,7 +991,7 @@ describe("command composition", () => {
 		expect(command.args[strategyIndex + 1]).toBe("content");
 	});
 
-	it("drops cache flags when caching is disabled", ({ expect }) => {
+	it("should drop cache flags when caching is disabled", ({ expect }) => {
 		expect.assertions(2);
 
 		const command = composeEslintCommand(options({ cache: false }), baseContext({ ci: true }));
@@ -990,7 +1000,7 @@ describe("command composition", () => {
 		expect(command.args).not.toContain("--cache-strategy");
 	});
 
-	it("adds --fix only for the child the context marks as the fix pass", ({ expect }) => {
+	it("should add --fix only for the child the context marks as the fix pass", ({ expect }) => {
 		expect.assertions(2);
 
 		// `--fix` belongs to the one narrow child that applies fixes, never to
@@ -1003,7 +1013,7 @@ describe("command composition", () => {
 		).toContain("--fix");
 	});
 
-	it("points ESLint at the agents formatter", ({ expect }) => {
+	it("should point ESLint at the agents formatter", ({ expect }) => {
 		expect.assertions(1);
 
 		const command = composeEslintCommand(
@@ -1017,7 +1027,7 @@ describe("command composition", () => {
 });
 
 describe("formatCommandLine", () => {
-	it("renders a shell-equivalent line with an env prefix", ({ expect }) => {
+	it("should render a shell-equivalent line with an env prefix", ({ expect }) => {
 		expect.assertions(1);
 
 		const command = composeEslintCommand(
@@ -1036,7 +1046,7 @@ describe("formatCommandLine", () => {
 		);
 	});
 
-	it("renders oxlint without an env prefix", ({ expect }) => {
+	it("should render oxlint without an env prefix", ({ expect }) => {
 		expect.assertions(1);
 
 		const command = composeOxlintCommand(options(), { oxlintTypeAware: true, paths: ["."] });
@@ -1073,7 +1083,7 @@ function oxlintThreads(ci = false): string {
 }
 
 describe("compose --print", () => {
-	it("composes the default concurrent two-pass mode plus oxlint", ({
+	it("should compose the default concurrent two-pass mode plus oxlint", ({
 		expect,
 		onTestFinished,
 	}) => {
@@ -1090,7 +1100,7 @@ describe("compose --print", () => {
 		]);
 	});
 
-	it("composes only the fast pass for --type-aware=off", ({ expect, onTestFinished }) => {
+	it("should compose only the fast pass for --type-aware=off", ({ expect, onTestFinished }) => {
 		expect.assertions(1);
 
 		const directory = temporaryDirectory(onTestFinished);
@@ -1102,7 +1112,7 @@ describe("compose --print", () => {
 		]);
 	});
 
-	it("composes only the typed pass for --type-aware=only", ({ expect, onTestFinished }) => {
+	it("should compose only the typed pass for --type-aware=only", ({ expect, onTestFinished }) => {
 		expect.assertions(1);
 
 		const directory = temporaryDirectory(onTestFinished);
@@ -1114,7 +1124,10 @@ describe("compose --print", () => {
 		]);
 	});
 
-	it("composes the agent formatters from the environment alone", ({ expect, onTestFinished }) => {
+	it("should compose the agent formatters from the environment alone", ({
+		expect,
+		onTestFinished,
+	}) => {
 		expect.assertions(3);
 
 		const directory = temporaryDirectory(onTestFinished);
@@ -1129,7 +1142,7 @@ describe("compose --print", () => {
 		).not.toContain("--format");
 	});
 
-	it("composes the full config for the --type-aware=full escape hatch", ({
+	it("should compose the full config for the --type-aware=full escape hatch", ({
 		expect,
 		onTestFinished,
 	}) => {
@@ -1143,7 +1156,7 @@ describe("compose --print", () => {
 		]);
 	});
 
-	it("composes a single full pass with the content cache strategy in CI", ({
+	it("should compose a single full pass with the content cache strategy in CI", ({
 		expect,
 		onTestFinished,
 	}) => {
@@ -1157,7 +1170,7 @@ describe("compose --print", () => {
 		]);
 	});
 
-	it("drops oxlint when no target is a file it can lint", ({ expect, onTestFinished }) => {
+	it("should drop oxlint when no target is a file it can lint", ({ expect, onTestFinished }) => {
 		expect.assertions(1);
 
 		const directory = temporaryDirectory(onTestFinished);
@@ -1170,7 +1183,7 @@ describe("compose --print", () => {
 		]);
 	});
 
-	it("passes oxlint only the targets it can lint", ({ expect, onTestFinished }) => {
+	it("should pass oxlint only the targets it can lint", ({ expect, onTestFinished }) => {
 		expect.assertions(1);
 
 		const directory = temporaryDirectory(onTestFinished);
@@ -1180,7 +1193,7 @@ describe("compose --print", () => {
 		);
 	});
 
-	it("composes a fix run's check children without --fix", ({ expect, onTestFinished }) => {
+	it("should compose a fix run's check children without --fix", ({ expect, onTestFinished }) => {
 		expect.assertions(1);
 
 		const directory = temporaryDirectory(onTestFinished);
@@ -1198,7 +1211,7 @@ describe("compose --print", () => {
 });
 
 describe("plan", () => {
-	it("returns the default fast + typed passes as data", ({ expect, onTestFinished }) => {
+	it("should return the default fast + typed passes as data", ({ expect, onTestFinished }) => {
 		expect.assertions(5);
 
 		const directory = temporaryDirectory(onTestFinished);
@@ -1216,7 +1229,7 @@ describe("plan", () => {
 		expect(staged.resolveDeferred).toBeUndefined();
 	});
 
-	it("plans no ESLint passes for an oxlint-only run", ({ expect, onTestFinished }) => {
+	it("should plan no ESLint passes for an oxlint-only run", ({ expect, onTestFinished }) => {
 		expect.assertions(3);
 
 		const directory = temporaryDirectory(onTestFinished);
@@ -1227,7 +1240,7 @@ describe("plan", () => {
 		expect(staged.resolveDeferred).toBeUndefined();
 	});
 
-	it("collapses to a single pass for the explicit modes", ({ expect, onTestFinished }) => {
+	it("should collapse to a single pass for the explicit modes", ({ expect, onTestFinished }) => {
 		expect.assertions(2);
 
 		const directory = temporaryDirectory(onTestFinished);
@@ -1273,7 +1286,7 @@ describe("plan staging", () => {
 		return directory;
 	}
 
-	it("holds the typed pass back from a default run", ({ expect, onTestFinished }) => {
+	it("should hold the typed pass back from a default run", ({ expect, onTestFinished }) => {
 		expect.assertions(2);
 
 		const { deferred, eager } = stagedLabels([], hybridDirectory(onTestFinished));
@@ -1282,7 +1295,7 @@ describe("plan staging", () => {
 		expect(deferred).toStrictEqual(["typed"]);
 	});
 
-	it("holds a lone typed or full pass back behind the oxlint child", ({
+	it("should hold a lone typed or full pass back behind the oxlint child", ({
 		expect,
 		onTestFinished,
 	}) => {
@@ -1297,7 +1310,7 @@ describe("plan staging", () => {
 		expect(ci.deferred).toStrictEqual(["eslint"]);
 	});
 
-	it("never stages --print", ({ expect, onTestFinished }) => {
+	it("should never stage --print", ({ expect, onTestFinished }) => {
 		expect.assertions(1);
 
 		const directory = hybridDirectory(onTestFinished);
@@ -1306,7 +1319,7 @@ describe("plan staging", () => {
 		expect(printed.resolveDeferred).toBeUndefined();
 	});
 
-	it("never stages a fix run, whose oxlint child is not a sibling", ({
+	it("should never stage a fix run, whose oxlint child is not a sibling", ({
 		expect,
 		onTestFinished,
 	}) => {
@@ -1321,7 +1334,7 @@ describe("plan staging", () => {
 		expect(deferred).toStrictEqual([]);
 	});
 
-	it("never stages a run whose eager half could end up a lone child", ({
+	it("should never stage a run whose eager half could end up a lone child", ({
 		expect,
 		onTestFinished,
 	}) => {
@@ -1335,7 +1348,7 @@ describe("plan staging", () => {
 		expect(split.deferred).toStrictEqual([]);
 	});
 
-	it("never stages a run with nothing to lint alongside the builder", ({
+	it("should never stage a run with nothing to lint alongside the builder", ({
 		expect,
 		onTestFinished,
 	}) => {
@@ -1354,7 +1367,7 @@ describe("plan staging", () => {
 });
 
 describe("fast pass sizing", () => {
-	it("sizes the fast pass from FAST_FILES_PER_WORKER and the typed pass from 300", ({
+	it("should size the fast pass from FAST_FILES_PER_WORKER and the typed pass from 300", ({
 		expect,
 		onTestFinished,
 	}) => {
@@ -1377,7 +1390,7 @@ describe("fast pass sizing", () => {
 });
 
 describe("resolveFastFilesPerWorker", () => {
-	it("defaults to 800 and honours FAST_FILES_PER_WORKER", ({ expect }) => {
+	it("should default to 800 and honour FAST_FILES_PER_WORKER", ({ expect }) => {
 		expect.assertions(3);
 
 		expect(resolveFastFilesPerWorker({})).toBe(800);
@@ -1432,7 +1445,7 @@ describe("applyPackageJsonBust", () => {
 		return applyHashBust(run, PACKAGE_RESOLUTION, computePackageJsonHash(run.cwd));
 	}
 
-	it("stores the hash without busting on the first run", ({ expect, onTestFinished }) => {
+	it("should store the hash without busting on the first run", ({ expect, onTestFinished }) => {
 		expect.assertions(2);
 
 		const directory = temporaryDirectory(onTestFinished);
@@ -1445,7 +1458,7 @@ describe("applyPackageJsonBust", () => {
 		expect(everyCacheExists(directory)).toBe(true);
 	});
 
-	it("deletes the type-aware caches but keeps the fast cache when exports change", ({
+	it("should delete the type-aware caches but keep the fast cache when exports change", ({
 		expect,
 		onTestFinished,
 	}) => {
@@ -1472,7 +1485,7 @@ describe("applyPackageJsonBust", () => {
 		expect(fs.existsSync(path.join(directory, cacheFileFor(CACHE_FILE_FAST, key)))).toBe(true);
 	});
 
-	it("does not bust when only unrelated fields change", ({ expect, onTestFinished }) => {
+	it("should not bust when only unrelated fields change", ({ expect, onTestFinished }) => {
 		expect.assertions(2);
 
 		const directory = temporaryDirectory(onTestFinished);
@@ -1491,7 +1504,10 @@ describe("applyPackageJsonBust", () => {
 		expect(everyCacheExists(directory)).toBe(true);
 	});
 
-	it("lets each variant observe the same bump independently", ({ expect, onTestFinished }) => {
+	it("should let each variant observe the same bump independently", ({
+		expect,
+		onTestFinished,
+	}) => {
 		expect.assertions(4);
 
 		const directory = temporaryDirectory(onTestFinished);
@@ -1530,7 +1546,7 @@ describe("applyPackageJsonBust", () => {
 		).toBe(false);
 	});
 
-	it("hashes resolution fields independent of key order", ({ expect, onTestFinished }) => {
+	it("should hash resolution fields independent of key order", ({ expect, onTestFinished }) => {
 		expect.assertions(1);
 
 		const directory = temporaryDirectory(onTestFinished);
@@ -1547,7 +1563,7 @@ describe("applyPackageJsonBust", () => {
 		expect(first).toBe(second);
 	});
 
-	it("folds a workspace-root dependency bump into the sub-package hash", ({
+	it("should fold a workspace-root dependency bump into the sub-package hash", ({
 		expect,
 		onTestFinished,
 	}) => {
@@ -1575,7 +1591,7 @@ describe("applyPackageJsonBust", () => {
 });
 
 describe("execute", () => {
-	it("runs every child to completion and aggregates a non-zero exit", async ({
+	it("should run every child to completion and aggregate a non-zero exit", async ({
 		expect,
 		onTestFinished,
 	}) => {
@@ -1621,7 +1637,7 @@ describe("execute", () => {
 });
 
 describe("executeStaged", () => {
-	it("spawns the eager children before it resolves the deferred ones", async ({
+	it("should spawn the eager children before it resolves the deferred ones", async ({
 		expect,
 		onTestFinished,
 	}) => {
@@ -1669,7 +1685,7 @@ describe("executeStaged", () => {
 		expect(code).toBe(1);
 	}, 15_000);
 
-	it("skips the deferred group when the resolver plans nothing", async ({
+	it("should skip the deferred group when the resolver plans nothing", async ({
 		expect,
 		onTestFinished,
 	}) => {
@@ -1749,7 +1765,7 @@ describe("collectFixTargets", () => {
 		};
 	}
 
-	it("unions the files every pass that ran reported a message on", ({
+	it("should union the files every pass that ran reported a message on", ({
 		expect,
 		onTestFinished,
 	}) => {
@@ -1777,7 +1793,7 @@ describe("collectFixTargets", () => {
 		).toStrictEqual([readme, service]);
 	});
 
-	it("reports nothing when every pass came back clean", ({ expect, onTestFinished }) => {
+	it("should report nothing when every pass came back clean", ({ expect, onTestFinished }) => {
 		expect.assertions(1);
 
 		const directory = temporaryDirectory(onTestFinished);
@@ -1816,7 +1832,7 @@ describe("collectFixTargets", () => {
 		};
 	}
 
-	it("falls back to the run's paths when --no-cache leaves no verdict", ({
+	it("should fall back to the run's paths when --no-cache leaves no verdict", ({
 		expect,
 		onTestFinished,
 	}) => {
@@ -1831,7 +1847,7 @@ describe("collectFixTargets", () => {
 		expect(planFixChild(passes, runContext(directory), inputs)!.args.at(-1)).toBe("src");
 	});
 
-	it("sizes a --no-cache child by the files its raw paths expand to", ({
+	it("should size a --no-cache child by the files its raw paths expand to", ({
 		expect,
 		onTestFinished,
 	}) => {
@@ -1851,7 +1867,7 @@ describe("collectFixTargets", () => {
 		expect(planFixChild(passes, runContext(directory), inputs)!.workers!.maxWorkers).toBe(2);
 	});
 
-	it("sizes an outside-cwd fix target for the worker cap", ({ expect, onTestFinished }) => {
+	it("should size an outside-cwd fix target for the worker cap", ({ expect, onTestFinished }) => {
 		expect.assertions(1);
 
 		const directory = temporaryDirectory(onTestFinished);
@@ -1865,7 +1881,10 @@ describe("collectFixTargets", () => {
 		expect(child!.workers!.maxWorkers).toBe(2);
 	});
 
-	it("still lints an outside-cwd target after clean checks", ({ expect, onTestFinished }) => {
+	it("should still lint an outside-cwd target after clean checks", ({
+		expect,
+		onTestFinished,
+	}) => {
 		expect.assertions(1);
 
 		const directory = temporaryDirectory(onTestFinished);
@@ -1883,7 +1902,10 @@ describe("collectFixTargets", () => {
 		expect(child!.args.at(-1)).toBe("../sibling");
 	});
 
-	it("keeps the narrowing for the in-cwd half of a mixed run", ({ expect, onTestFinished }) => {
+	it("should keep the narrowing for the in-cwd half of a mixed run", ({
+		expect,
+		onTestFinished,
+	}) => {
 		expect.assertions(1);
 
 		const directory = temporaryDirectory(onTestFinished);
@@ -1906,7 +1928,7 @@ describe("collectFixTargets", () => {
 		expect(child!.args.slice(-2)).toStrictEqual([dirty, "../sibling"]);
 	});
 
-	it("denies the cache to a child carrying a target no verdict covers", ({
+	it("should deny the cache to a child carrying a target no verdict covers", ({
 		expect,
 		onTestFinished,
 	}) => {
@@ -1926,7 +1948,7 @@ describe("collectFixTargets", () => {
 		expect(child!.args).not.toContain("--cache");
 	});
 
-	it("drops the full-config cache entry of every file it hands the child", ({
+	it("should drop the full-config cache entry of every file it hands the child", ({
 		expect,
 		onTestFinished,
 	}) => {
@@ -1950,7 +1972,7 @@ describe("collectFixTargets", () => {
 		expect(openCache(fullCache, false)!.getUpdatedFiles([dirty])).toStrictEqual([dirty]);
 	});
 
-	it("still reads the cache of an auto-skipped pass", ({ expect, onTestFinished }) => {
+	it("should still read the cache of an auto-skipped pass", ({ expect, onTestFinished }) => {
 		expect.assertions(1);
 
 		const directory = temporaryDirectory(onTestFinished);
@@ -1998,7 +2020,7 @@ function linkTypescript(directory: string): void {
 }
 
 describe("hybrid status file", () => {
-	it("only writes when node_modules exists", ({ expect, onTestFinished }) => {
+	it("should only write when node_modules exists", ({ expect, onTestFinished }) => {
 		expect.assertions(2);
 
 		const directory = temporaryDirectory(onTestFinished);
@@ -2012,7 +2034,7 @@ describe("hybrid status file", () => {
 		expect(readHybridStatus(directory)).toStrictEqual({ oxlint: true });
 	});
 
-	it("refreshes the mtime on identical content and rewrites on change", ({
+	it("should refresh the mtime on identical content and rewrite on change", ({
 		expect,
 		onTestFinished,
 	}) => {
@@ -2038,7 +2060,7 @@ describe("hybrid status file", () => {
 		expect(readHybridStatus(directory)).toStrictEqual({ oxlint: true });
 	});
 
-	it("swallows write failures", ({ expect, onTestFinished }) => {
+	it("should swallow write failures", ({ expect, onTestFinished }) => {
 		expect.assertions(2);
 
 		const directory = temporaryDirectory(onTestFinished);
@@ -2052,7 +2074,7 @@ describe("hybrid status file", () => {
 		expect(readHybridStatus(directory)).toBeUndefined();
 	});
 
-	it("ignores factory writes outside an isentinel-lint ESLint child", ({
+	it("should ignore factory writes outside an isentinel-lint ESLint child", ({
 		expect,
 		onTestFinished,
 	}) => {
@@ -2075,7 +2097,7 @@ describe("hybrid status file", () => {
 		expect(readHybridStatus(directory)).toStrictEqual({ oxlint: true });
 	});
 
-	it("records factory writes inside an isentinel-lint ESLint child", ({
+	it("should record factory writes inside an isentinel-lint ESLint child", ({
 		expect,
 		onTestFinished,
 	}) => {
@@ -2096,7 +2118,7 @@ describe("hybrid status file", () => {
 		expect(readHybridStatus(directory)).toStrictEqual({ oxlint: false });
 	});
 
-	it("returns undefined for malformed status content", ({ expect, onTestFinished }) => {
+	it("should return undefined for malformed status content", ({ expect, onTestFinished }) => {
 		expect.assertions(1);
 
 		const directory = temporaryDirectory(onTestFinished);
@@ -2116,7 +2138,7 @@ describe("resolveOxlintRun", () => {
 		return config;
 	}
 
-	it("drops oxlint with a warning when a fresh status is non-hybrid", ({
+	it("should drop oxlint with a warning when a fresh status is non-hybrid", ({
 		expect,
 		onTestFinished,
 	}) => {
@@ -2144,7 +2166,7 @@ describe("resolveOxlintRun", () => {
 		expect(probeCalls).toBe(0);
 	});
 
-	it("runs both engines when a fresh status is hybrid, without probing", ({
+	it("should run both engines when a fresh status is hybrid, without probing", ({
 		expect,
 		onTestFinished,
 	}) => {
@@ -2172,7 +2194,7 @@ describe("resolveOxlintRun", () => {
 		expect(probeCalls).toBe(0);
 	});
 
-	it("probes when the status is stale and persists the probe result", ({
+	it("should probe when the status is stale and persist the probe result", ({
 		expect,
 		onTestFinished,
 	}) => {
@@ -2210,7 +2232,7 @@ describe("resolveOxlintRun", () => {
 		expect(readHybridStatus(directory)).toStrictEqual({ oxlint: false });
 	});
 
-	it("re-probes when a module the config imports changed after a non-hybrid status", ({
+	it("should re-probe when a module the config imports changed after a non-hybrid status", ({
 		expect,
 		onTestFinished,
 	}) => {
@@ -2258,7 +2280,7 @@ describe("resolveOxlintRun", () => {
 		expect(readHybridStatus(directory)).toStrictEqual({ oxlint: true });
 	});
 
-	it("re-probes a fresh status when the config's imports cannot be discovered", ({
+	it("should re-probe a fresh status when the config's imports cannot be discovered", ({
 		expect,
 		onTestFinished,
 	}) => {
@@ -2294,7 +2316,7 @@ describe("resolveOxlintRun", () => {
 		expect(decision).toStrictEqual({ reason: undefined, run: true });
 	});
 
-	it("marks --print unverified when the config's imports cannot be discovered", ({
+	it("should mark --print unverified when the config's imports cannot be discovered", ({
 		expect,
 		onTestFinished,
 	}) => {
@@ -2314,7 +2336,10 @@ describe("resolveOxlintRun", () => {
 		expect(decision).toStrictEqual({ reason: HYBRID_UNVERIFIED_NOTICE, run: true });
 	});
 
-	it("fails open when the probe cannot determine the status", ({ expect, onTestFinished }) => {
+	it("should fail open when the probe cannot determine the status", ({
+		expect,
+		onTestFinished,
+	}) => {
 		expect.assertions(1);
 
 		const directory = temporaryDirectory(onTestFinished);
@@ -2333,7 +2358,7 @@ describe("resolveOxlintRun", () => {
 		expect(decision).toStrictEqual({ reason: HYBRID_UNKNOWN_WARNING, run: true });
 	});
 
-	it("skips the check for explicit single-tool runs", ({ expect, onTestFinished }) => {
+	it("should skip the check for explicit single-tool runs", ({ expect, onTestFinished }) => {
 		expect.assertions(3);
 
 		const directory = temporaryDirectory(onTestFinished);
@@ -2360,7 +2385,10 @@ describe("resolveOxlintRun", () => {
 		expect(probeCalls).toBe(0);
 	});
 
-	it("never probes or writes for a read-only (--print) plan", ({ expect, onTestFinished }) => {
+	it("should never probe or write for a read-only (--print) plan", ({
+		expect,
+		onTestFinished,
+	}) => {
 		expect.assertions(3);
 
 		const directory = temporaryDirectory(onTestFinished);
@@ -2397,7 +2425,10 @@ describe("resolveOxlintRun", () => {
 });
 
 describe("plan hybrid integration", () => {
-	it("drops the oxlint child for a fresh non-hybrid status", ({ expect, onTestFinished }) => {
+	it("should drop the oxlint child for a fresh non-hybrid status", ({
+		expect,
+		onTestFinished,
+	}) => {
 		expect.assertions(2);
 
 		const directory = temporaryDirectory(onTestFinished);
@@ -2432,7 +2463,7 @@ function writeFakeToolBin(directory: string, name: string, body: string): void {
 const NOOP_ESLINT_BIN = "process.exit(0);";
 
 describe("runLint type-aware backend check ordering", () => {
-	it("does not error without a type-aware backend when the hybrid gate drops oxlint", async ({
+	it("should not error without a type-aware backend when the hybrid gate drops oxlint", async ({
 		expect,
 		onTestFinished,
 	}) => {
@@ -2453,7 +2484,7 @@ describe("runLint type-aware backend check ordering", () => {
 		expect(code).toBe(0);
 	});
 
-	it("still errors for an explicit --oxlint run without a type-aware backend", async ({
+	it("should still error for an explicit --oxlint run without a type-aware backend", async ({
 		expect,
 		onTestFinished,
 	}) => {
@@ -2469,7 +2500,7 @@ describe("runLint type-aware backend check ordering", () => {
 		);
 	});
 
-	it("prints without erroring when no type-aware backend is installed", async ({
+	it("should print without erroring when no type-aware backend is installed", async ({
 		expect,
 		onTestFinished,
 	}) => {
@@ -2492,7 +2523,7 @@ describe("runLint type-aware backend check ordering", () => {
 		expect(printed).toContain(`oxlint ${oxlintThreads()} --type-aware`);
 	});
 
-	it("prints the notice when the hybrid gate drops oxlint", async ({
+	it("should print the notice when the hybrid gate drops oxlint", async ({
 		expect,
 		onTestFinished,
 	}) => {
@@ -2519,7 +2550,7 @@ describe("runLint type-aware backend check ordering", () => {
 		expect(warned).toContain(NON_HYBRID_WARNING);
 	});
 
-	it("says when --print cannot confirm hybrid mode", async ({ expect, onTestFinished }) => {
+	it("should say when --print cannot confirm hybrid mode", async ({ expect, onTestFinished }) => {
 		expect.assertions(2);
 
 		const directory = fs.mkdtempSync(path.join(os.tmpdir(), "lint-cli-pre-"));
@@ -2618,7 +2649,7 @@ describe("runLint --fix", () => {
 			: [];
 	}
 
-	it("spawns no fix child when the checks reported nothing", async ({
+	it("should spawn no fix child when the checks reported nothing", async ({
 		expect,
 		onTestFinished,
 	}) => {
@@ -2639,7 +2670,7 @@ describe("runLint --fix", () => {
 		]);
 	});
 
-	it("hands the fix child only the files the checks reported", async ({
+	it("should hand the fix child only the files the checks reported", async ({
 		expect,
 		onTestFinished,
 	}) => {
@@ -2659,7 +2690,7 @@ describe("runLint --fix", () => {
 		);
 	});
 
-	it("runs the oxlint child alone, before the ESLint checks", async ({
+	it("should run the oxlint child alone, before the ESLint checks", async ({
 		expect,
 		onTestFinished,
 	}) => {
@@ -2694,7 +2725,7 @@ describe("runLint --fix", () => {
 });
 
 describe("target normalization", () => {
-	it("relativizes an absolute target under cwd and matches its files", ({
+	it("should relativize an absolute target under cwd and match its files", ({
 		expect,
 		onTestFinished,
 	}) => {
@@ -2711,7 +2742,7 @@ describe("target normalization", () => {
 		expect(files.outsideCwdTargets).toStrictEqual([]);
 	});
 
-	it("flags a relative target that escapes cwd", ({ expect, onTestFinished }) => {
+	it("should flag a relative target that escapes cwd", ({ expect, onTestFinished }) => {
 		expect.assertions(1);
 
 		const directory = temporaryDirectory(onTestFinished);
@@ -2722,7 +2753,7 @@ describe("target normalization", () => {
 		expect(files.outsideCwdTargets).toStrictEqual(["../sibling"]);
 	});
 
-	it("flags an absolute target outside cwd", ({ expect, onTestFinished }) => {
+	it("should flag an absolute target outside cwd", ({ expect, onTestFinished }) => {
 		expect.assertions(1);
 
 		const directory = temporaryDirectory(onTestFinished);
@@ -2733,7 +2764,7 @@ describe("target normalization", () => {
 		expect(files.outsideCwdTargets).toStrictEqual([outside]);
 	});
 
-	it("still treats './' and trailing slashes as match-all in-cwd targets", ({
+	it("should still treat './' and trailing slashes as match-all in-cwd targets", ({
 		expect,
 		onTestFinished,
 	}) => {
@@ -2754,7 +2785,7 @@ describe("target normalization", () => {
 });
 
 describe("workspace root", () => {
-	it("returns the nearest ancestor bearing a marker", ({ expect, onTestFinished }) => {
+	it("should return the nearest ancestor bearing a marker", ({ expect, onTestFinished }) => {
 		expect.assertions(1);
 
 		const root = fs.mkdtempSync(path.join(os.tmpdir(), "lint-cli-ws-"));
@@ -2770,7 +2801,10 @@ describe("workspace root", () => {
 });
 
 describe("ancestor cache-bust collection", () => {
-	it("folds workspace-root bust files into a sub-package run", ({ expect, onTestFinished }) => {
+	it("should fold workspace-root bust files into a sub-package run", ({
+		expect,
+		onTestFinished,
+	}) => {
 		expect.assertions(2);
 
 		const root = fs.mkdtempSync(path.join(os.tmpdir(), "lint-cli-anc-"));
@@ -2790,7 +2824,7 @@ describe("ancestor cache-bust collection", () => {
 		expect(files.bustFiles).toContain(path.join(root, "tsconfig.json"));
 	});
 
-	it("collects nothing extra when cwd is itself the workspace root", ({
+	it("should collect nothing extra when cwd is itself the workspace root", ({
 		expect,
 		onTestFinished,
 	}) => {
@@ -2816,7 +2850,7 @@ describe("ancestor cache-bust collection", () => {
 });
 
 describe("full-pass env hygiene", () => {
-	it("explicitly clears ESLINT_TYPE_AWARE for the full pass so an inherited value cannot leak", ({
+	it("should explicitly clear ESLINT_TYPE_AWARE for the full pass so an inherited value cannot leak", ({
 		expect,
 	}) => {
 		expect.assertions(3);
@@ -2839,7 +2873,7 @@ describe("full-pass env hygiene", () => {
 		expect(merged["ESLINT_TYPE_AWARE"]).toBeUndefined();
 	});
 
-	it("keeps setting ESLINT_TYPE_AWARE for the fast and typed passes", ({ expect }) => {
+	it("should keep setting ESLINT_TYPE_AWARE for the fast and typed passes", ({ expect }) => {
 		expect.assertions(2);
 
 		expect(
@@ -2858,7 +2892,7 @@ describe("full-pass env hygiene", () => {
 });
 
 describe("explicit --type-aware selection in CI", () => {
-	it("keeps an explicit --type-aware=only pass in CI with the content cache strategy", ({
+	it("should keep an explicit --type-aware=only pass in CI with the content cache strategy", ({
 		expect,
 		onTestFinished,
 	}) => {
@@ -2873,7 +2907,7 @@ describe("explicit --type-aware selection in CI", () => {
 		]);
 	});
 
-	it("keeps an explicit --type-aware=off pass in CI", ({ expect, onTestFinished }) => {
+	it("should keep an explicit --type-aware=off pass in CI", ({ expect, onTestFinished }) => {
 		expect.assertions(1);
 
 		const directory = temporaryDirectory(onTestFinished);
@@ -2887,7 +2921,7 @@ describe("explicit --type-aware selection in CI", () => {
 });
 
 describe("bust-before-size ordering", () => {
-	it("sweeps a stale cache before sizing its pass so the pass is not under-provisioned", ({
+	it("should sweep a stale cache before sizing its pass so the pass is not under-provisioned", ({
 		expect,
 		onTestFinished,
 	}) => {
@@ -2927,7 +2961,7 @@ describe("bust-before-size ordering", () => {
 });
 
 describe("parseHybridPrintConfig", () => {
-	it("reads the marker through leading log noise", ({ expect }) => {
+	it("should read the marker through leading log noise", ({ expect }) => {
 		expect.assertions(2);
 
 		expect(
@@ -2938,7 +2972,7 @@ describe("parseHybridPrintConfig", () => {
 		});
 	});
 
-	it("returns undefined when there is no JSON object", ({ expect }) => {
+	it("should return undefined when there is no JSON object", ({ expect }) => {
 		expect.assertions(2);
 
 		expect(parseHybridPrintConfig("not json at all")).toBeUndefined();
