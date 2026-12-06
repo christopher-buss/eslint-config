@@ -1,5 +1,6 @@
-import type { Lease, LeaseReport, LeaseRequest, TreePeaks } from "@isentinel/machine-budget";
+import type { LeaseRequest, TreePeaks } from "@isentinel/machine-budget";
 
+import { spawn } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -13,9 +14,16 @@ import type {
 	LintCliOptions,
 	WorkerDemand,
 } from "../src/lint-cli/lib/cli/types.ts";
-import type { BudgetBackend, ChildLease, RunBudget } from "../src/lint-cli/lib/exec/budget.ts";
+import type {
+	BudgetBackend,
+	ChildLease,
+	JobLease,
+	LeasedCommand,
+	RunBudget,
+} from "../src/lint-cli/lib/exec/budget.ts";
 import {
 	applyGrant,
+	BUDGET_CLIENT,
 	createRunBudget,
 	openRunBudget,
 	UNBUDGETED,
@@ -36,7 +44,7 @@ const MIB = 1024 * 1024;
 /** What the fake budget recorded. */
 interface FakeRecord {
 	closed: number;
-	releases: Array<LeaseReport | undefined>;
+	releases: Array<Parameters<JobLease["release"]>[0]>;
 	requests: Array<LeaseRequest>;
 	watched: Array<number>;
 }
@@ -48,6 +56,8 @@ interface FakeOptions {
 	peaks?: TreePeaks;
 	/** Makes `leaseAsync` reject. */
 	reject?: Error;
+	/** Gives each lease a job that starts its child. */
+	spawn?: JobLease["spawn"];
 }
 
 function fakeBackend(fake: FakeOptions = {}): { backend: BudgetBackend; record: FakeRecord } {
@@ -64,11 +74,12 @@ function fakeBackend(fake: FakeOptions = {}): { backend: BudgetBackend; record: 
 					throw fake.reject;
 				}
 
-				const lease: Lease = {
+				const lease: JobLease = {
 					memoryPerWorker: request.memoryPerWorker,
 					release: (report) => {
 						record.releases.push(report);
 					},
+					spawn: fake.spawn,
 					workers: fake.grant?.(request) ?? request.maxWorkers,
 				};
 				return lease;
@@ -81,6 +92,10 @@ function fakeBackend(fake: FakeOptions = {}): { backend: BudgetBackend; record: 
 	};
 
 	return { backend, record };
+}
+
+function unusedSpawn(): never {
+	throw new Error("this test starts no child");
 }
 
 function demand(overrides: Partial<WorkerDemand> = {}): WorkerDemand {
@@ -277,6 +292,49 @@ describe(createRunBudget, () => {
 		expect(record.releases).toStrictEqual([undefined]);
 	});
 
+	it("should release a lease with a job with how the child ended", async ({ expect }) => {
+		expect.assertions(1);
+
+		const { backend, record } = fakeBackend({ spawn: unusedSpawn });
+		const passed = await createRunBudget(backend, "app").lease(eslintChild());
+		passed.watch(4242);
+		passed.release("passed");
+		const failed = await createRunBudget(backend, "app").lease(eslintChild());
+		failed.release("failed");
+
+		expect(record.releases).toStrictEqual([
+			{ end: "passed", peakMemory: 900 * MIB },
+			{ end: "failed" },
+		]);
+	});
+
+	// A lease without a job is version 0.2.1, which reads any report as a peak.
+	it("should release a lease without a job with no end", async ({ expect }) => {
+		expect.assertions(1);
+
+		const { backend, record } = fakeBackend();
+		const watched = await createRunBudget(backend, "app").lease(eslintChild());
+		watched.watch(4242);
+		watched.release("passed");
+		const unwatched = await createRunBudget(backend, "app").lease(eslintChild());
+		unwatched.release("failed");
+
+		expect(record.releases).toStrictEqual([{ peakMemory: 900 * MIB }, undefined]);
+	});
+
+	it("should hand the child the spawn of its lease's job", async ({ expect }) => {
+		expect.assertions(2);
+
+		const withJob = await createRunBudget(
+			fakeBackend({ spawn: unusedSpawn }).backend,
+			"app",
+		).lease(eslintChild());
+		const withoutJob = await createRunBudget(fakeBackend().backend, "app").lease(eslintChild());
+
+		expect(withJob.spawn).toBe(unusedSpawn);
+		expect(withoutJob.spawn).toBeUndefined();
+	});
+
 	it("should release a lease only once", async ({ expect }) => {
 		expect.assertions(1);
 
@@ -311,7 +369,7 @@ describe(createRunBudget, () => {
 		expect.assertions(2);
 
 		const lines: Array<string> = [];
-		const failed = Promise.withResolvers<Lease>();
+		const failed = Promise.withResolvers<JobLease>();
 		const { backend } = fakeBackend();
 		backend.budget.leaseAsync = async () => failed.promise;
 
@@ -383,9 +441,10 @@ describe(openRunBudget, () => {
 	});
 
 	it("should open the budget at the workspace root and name the project", async ({ expect }) => {
-		expect.assertions(2);
+		expect.assertions(3);
 
 		const roots: Array<string> = [];
+		const clients: Array<unknown> = [];
 		const { backend, record } = fakeBackend();
 		const cwd = path.resolve("test");
 		const budget = await openRunBudget(
@@ -393,8 +452,9 @@ describe(openRunBudget, () => {
 			() => {},
 			async () => {
 				return {
-					openMachineBudget: ({ workspaceRoot }) => {
+					openMachineBudget: ({ client, workspaceRoot }) => {
 						roots.push(workspaceRoot);
+						clients.push(client);
 						return {
 							...backend.budget,
 							isShared: true,
@@ -409,6 +469,7 @@ describe(openRunBudget, () => {
 		await budget.lease(eslintChild());
 
 		expect(roots).toStrictEqual([process.cwd()]);
+		expect(clients).toStrictEqual([BUDGET_CLIENT]);
 		expect(record.requests[0]!.cost!.project).toBe("test");
 	});
 });
@@ -645,7 +706,7 @@ describe("leasing in execute", () => {
 		return { args: [], bin: "eslint", env: {}, label, watchHeap: false, workers: demand() };
 	}
 
-	function heldLease(command: ChildCommand, onRelease: () => void): ChildLease {
+	function heldLease(command: ChildCommand, onRelease: ChildLease["release"]): ChildLease {
 		return { command, grant: undefined, release: onRelease, watch: () => {} };
 	}
 
@@ -668,6 +729,42 @@ describe("leasing in execute", () => {
 		expect(code).toBe(0);
 		expect(events).toStrictEqual(["lease fast", "spawn fast", "lease typed", "spawn typed"]);
 	}, 15_000);
+
+	it.for([true, false])(
+		"should start the child through its lease's job (sequential: %s)",
+		{ timeout: 15_000 },
+		async (sequential, { expect, onTestFinished }) => {
+			expect.assertions(3);
+
+			const directory = eslintFixture(onTestFinished);
+			captureSpawns(onTestFinished, []);
+			const started: Array<LeasedCommand> = [];
+			const ends: Array<string | undefined> = [];
+			const budget: RunBudget = {
+				close: () => {},
+				lease: async (command) => {
+					return {
+						...heldLease(command, (end) => {
+							ends.push(end);
+						}),
+						spawn: (leased) => {
+							started.push(leased);
+							return spawn(leased.command, leased.args, { ...leased.options });
+						},
+					};
+				},
+			};
+
+			const code = await execute([child("typed")], directory, sequential, budget);
+
+			expect(code).toBe(0);
+			expect(started).toMatchObject([
+				{ command: process.execPath, options: { cwd: directory } },
+			]);
+			// A lease keeps only its first release.
+			expect(ends[0]).toBe("passed");
+		},
+	);
 
 	it.for([true, false])(
 		"should give up a pending lease on cancel and return a late grant (sequential: %s)",
@@ -695,7 +792,11 @@ describe("leasing in execute", () => {
 			const command = await asked.promise;
 			process.emit("SIGINT", "SIGINT");
 			const code = await run;
-			granted.resolve(heldLease(command, released.resolve));
+			granted.resolve(
+				heldLease(command, () => {
+					released.resolve();
+				}),
+			);
 			await released.promise;
 
 			expect(code).toBe(128 + os.constants.signals.SIGINT);
