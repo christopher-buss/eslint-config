@@ -7,6 +7,6 @@
 	"binarySource": "install",
 	"platformCommit": "enabled",
 	"username": "isentinel-renovate[bot]",
-	"gitAuthor": "isentinel-renovate[bot] <BOT_USER_ID+isentinel-renovate[bot]@users.noreply.github.com>",
+	"gitAuthor": "isentinel-renovate[bot] <365631902+isentinel-renovate[bot]@users.noreply.github.com>",
 	"allowedCommands": ["^pnpm install --frozen-lockfile --ignore-scripts$", "^pnpm gen$"]
 }
