@@ -1,8 +1,33 @@
 import { typeAwarePrefixes, typeAwareRuleIds } from "../generated/type-aware.ts";
-import { GLOB_ALL_JSON, GLOB_LUA, GLOB_MARKDOWN, GLOB_TOML, GLOB_YAML } from "../globs.ts";
+import {
+	GLOB_ALL_JSON,
+	GLOB_LUA,
+	GLOB_MARKDOWN,
+	GLOB_MARKDOWN_CODE,
+	GLOB_SRC,
+	GLOB_TOML,
+	GLOB_YAML,
+} from "../globs.ts";
 import { isRecord } from "../guards.ts";
 import { optionallyTypeAwareRules, typeAwareJsPluginRules } from "../oxlint/adapters.ts";
 import type { TypedFlatConfigItem } from "./types.ts";
+
+/**
+ * Rules that read parser services when a TypeScript program is present and
+ * report less without one. The type-aware pass runs them, but it ignores
+ * Markdown, so the non-type-aware pass keeps them for Markdown code blocks,
+ * which never have a program.
+ *
+ * Oxlint has native ports of the three unicorn rules listed here, which do the
+ * syntactic subset, so this is a split classification and not a routing
+ * decision. The ones with no native port are in `optionallyTypeAwareRules`.
+ */
+const SYNTACTIC_FALLBACK_RULES: ReadonlySet<string> = new Set([
+	...optionallyTypeAwareRules,
+	"unicorn/prefer-default-parameters",
+	"unicorn/prefer-logical-operator-over-ternary",
+	"unicorn/prefer-ternary",
+]);
 
 /**
  * Rules that need type information but do not declare
@@ -11,16 +36,8 @@ import type { TypedFlatConfigItem } from "./types.ts";
  */
 const FUNCTIONALLY_TYPE_AWARE_RULES: ReadonlySet<string> = new Set([
 	...typeAwareJsPluginRules,
-	...optionallyTypeAwareRules,
+	...SYNTACTIC_FALLBACK_RULES,
 	"flawless/prefer-read-only-props",
-	// Unicorn rules that read parser services when a TypeScript program is
-	// present and report less without one. Oxlint has native ports of these,
-	// which do the syntactic subset, so like the vitest pair below this is a
-	// split classification and not a routing decision. The ones with no native
-	// port are in `optionallyTypeAwareRules`.
-	"unicorn/prefer-default-parameters",
-	"unicorn/prefer-logical-operator-over-ternary",
-	"unicorn/prefer-ternary",
 	// The three `@vitest/eslint-plugin` rules that reach for parser services
 	// under `settings.vitest.typecheck`: the two title rules ask the type of a
 	// describe/test title to tell a function or class from a plain value, and
@@ -116,6 +133,18 @@ export function applyTypeAwareSplit(
 		typeAwareRules.add(rule);
 	}
 
+	// The fast pass keeps these for Markdown code blocks only; a consumer who
+	// lists one in `typeAwareRules` asks for it in the type-aware pass alone.
+	const fallbackRules = new Set(
+		mode === false
+			? [...typeAwareRules].filter((rule) => {
+					return (
+						SYNTACTIC_FALLBACK_RULES.has(rule) && !extraTypeAwareRules.includes(rule)
+					);
+				})
+			: [],
+	);
+
 	for (let index = configs.length - 1; index >= 0; index -= 1) {
 		const config = configs[index];
 		if (config === undefined) {
@@ -127,7 +156,16 @@ export function applyTypeAwareSplit(
 			continue;
 		}
 
-		filterConfigRules(config, typeAwareRules, mode);
+		filterConfigRules(config, typeAwareRules, mode, fallbackRules);
+	}
+
+	if (fallbackRules.size > 0) {
+		configs.push({
+			name: "isentinel/type-aware-split/markdown-fallback",
+			files: [GLOB_SRC],
+			ignores: [GLOB_MARKDOWN_CODE],
+			rules: Object.fromEntries(Array.from(fallbackRules, (rule) => [rule, "off"])),
+		});
 	}
 
 	if (mode === "only") {
@@ -241,17 +279,24 @@ function collectRuleRegistry(configs: Array<TypedFlatConfigItem>): Set<string> {
  * @param config - The flat config item (mutated).
  * @param typeAwareRules - The type-aware rule names.
  * @param mode - The split mode being applied.
+ * @param fallbackRules - Type-aware rules the non-type-aware pass keeps for
+ *   Markdown code blocks.
  */
 function filterConfigRules(
 	{ rules }: TypedFlatConfigItem,
 	typeAwareRules: Set<string>,
 	mode: TypeAwareSplitMode,
+	fallbackRules: ReadonlySet<string>,
 ): void {
 	if (rules === undefined) {
 		return;
 	}
 
 	for (const rule of Object.keys(rules)) {
+		if (fallbackRules.has(rule)) {
+			continue;
+		}
+
 		const isTypeAware = typeAwareRules.has(rule);
 		if (mode === false ? isTypeAware : !isTypeAware) {
 			delete rules[rule];
