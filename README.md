@@ -498,12 +498,6 @@ to self-heal or need a one-off nudge:
   applies here too (edits within the same clock tick as the last run can be
   missed). CI uses `--cache-strategy content` to sidestep it; locally, a second
   run settles it.
-- **Solution-style / project-reference tsconfigs.** The TypeScript builder used
-  to find type-affected files does not follow project references, so in a
-  solution-style setup builder invalidation silently becomes a no-op and the
-  runner falls back to plain mtime dirtiness. Type-aware results stay correct
-  (ESLint still lints the dirty files); only the cross-file "an imported type
-  changed" invalidation is skipped.
 - **Hybrid status tracks `eslint.config.*` mtimes only.** If you toggle hybrid
   mode (`oxlint: true`) from a module the config _imports_ rather than the
   config file itself, the runner trusts its cached hybrid decision for one more
