@@ -10,6 +10,8 @@ export interface EslintSummary {
 	 * an error or too many warnings, else 0.
 	 */
 	code: 0 | 1 | 2;
+	/** The number of errors across the results. */
+	errorCount: number;
 	/** What each fatal child would have printed, without repeats. */
 	failures: Array<string>;
 	/** Set when the run has more warnings than `--max-warnings` allows. */
@@ -92,7 +94,7 @@ export function summarize(
 		code = 1;
 	}
 
-	return { code, failures: [...failures], maxWarningsExceeded, results, rulesMeta };
+	return { code, errorCount, failures: [...failures], maxWarningsExceeded, results, rulesMeta };
 }
 
 function byPosition(first: Linter.LintMessage, second: Linter.LintMessage): number {
