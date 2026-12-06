@@ -170,4 +170,30 @@ describe("unused directives in the two-pass run", () => {
 		expect(failing.code).toBe(1);
 		expect(passing.code).toBe(0);
 	}, 60_000);
+
+	it("should --fix only the directives no pass uses, and leave the next run clean", async ({
+		expect,
+		onTestFinished,
+	}) => {
+		expect.assertions(5);
+
+		const directory = fixture(onTestFinished);
+		const fixed = await runCli(directory, ["--fix"]);
+		const cases = fs.readFileSync(path.join(directory, "cases.ts"), "utf8");
+		const next = await reportOf(directory);
+
+		expect(fixed.code).toBe(0);
+		// Cases 1 to 3 are used by one pass or both, and stay.
+		expect(cases).toContain(
+			fs
+				.readFileSync(path.join(FIXTURE, "cases.ts"), "utf8")
+				.split("\n")
+				.slice(0, 13)
+				.join("\n"),
+		);
+		// Case 4 loses its whole comment, case 5 only its unused rule.
+		expect(cases).not.toContain("case 4\n");
+		expect(cases).toContain("// eslint-disable-next-line prefer-const -- case 5\nlet partial");
+		expect(messagesOf(next.stdout)).toStrictEqual([]);
+	}, 60_000);
 });
