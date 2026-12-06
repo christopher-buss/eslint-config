@@ -1913,6 +1913,7 @@ describe(collectFixTargets, () => {
 			descriptor,
 			dirtyCount: linted.length,
 			heap: undefined,
+			replay: undefined,
 			shouldRun: true,
 			skipReason: undefined,
 		};

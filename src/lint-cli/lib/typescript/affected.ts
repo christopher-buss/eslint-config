@@ -11,8 +11,9 @@ import type { RunContext } from "../context.ts";
 import { CACHE_KEY_LENGTH } from "../context.ts";
 import { toPosix } from "../paths.ts";
 import { stateDirectory, statePath, writeState } from "../state.ts";
-import { isBuildInfoUnchanged } from "./buildinfo.ts";
+import { isBuildInfoUnchanged, readBuildInfoGraph } from "./buildinfo.ts";
 import { buildGateValue, computeResolutionGate } from "./gate.ts";
+import { findShapeSeeds, importerClosure } from "./importers.ts";
 import { loadTypescript } from "./load.ts";
 
 /** Result of a builder pass over the consumer's program. */
@@ -454,6 +455,24 @@ function collectAffected(
 }
 
 /**
+ * Write a state file through a temp file and a rename, so a parallel reader
+ * never sees half of it.
+ *
+ * @param fileName - The file to write.
+ * @param data - Its content.
+ */
+function writeAtomically(fileName: string, data: string): void {
+	const temporary = `${fileName}.${process.pid}.tmp`;
+	try {
+		fs.writeFileSync(temporary, data);
+		fs.renameSync(temporary, fileName);
+	} catch (err) {
+		fs.rmSync(temporary, { force: true });
+		throw err;
+	}
+}
+
+/**
  * Persist the builder's incremental state by emitting ONLY the buildinfo.
  * `program.emit` walks remaining affected files and writes the `.tsbuildinfo`;
  * the writeFile callback swallows every other output so no JS/`.d.ts` reaches
@@ -479,19 +498,102 @@ function persistBuilderState(
 ): void {
 	const normalizedBuildInfo = path.normalize(buildInfoPath);
 	builder.emit(undefined, (fileName, data) => {
-		if (path.normalize(fileName) !== normalizedBuildInfo) {
-			return;
-		}
-
-		const temporary = `${fileName}.${process.pid}.tmp`;
-		try {
-			fs.writeFileSync(temporary, data);
-			fs.renameSync(temporary, fileName);
-		} catch (err) {
-			fs.rmSync(temporary, { force: true });
-			throw err;
+		if (path.normalize(fileName) === normalizedBuildInfo) {
+			writeAtomically(fileName, data);
 		}
 	});
+}
+
+/**
+ * Whether serialized buildinfo text records emit work that is not done.
+ *
+ * @param data - The buildinfo text.
+ * @returns True when the buildinfo lists pending emit.
+ */
+function hasPendingEmit(data: string): boolean {
+	try {
+		const parsed: unknown = JSON.parse(data);
+		return (
+			typeof parsed !== "object" ||
+			parsed === null ||
+			"affectedFilesPendingEmit" in parsed ||
+			"pendingEmit" in parsed
+		);
+	} catch {
+		return true;
+	}
+}
+
+/**
+ * Persist the builder's state when it found nothing affected but the stored
+ * buildinfo no longer matched the tree: a deleted file that nothing imported,
+ * say, or a gate that was missing. Without a write, every later run misses the
+ * fast path and builds the program again.
+ *
+ * Writing only the buildinfo is cheap, as no declaration is computed. An
+ * emit-only option change leaves files pending emit, and a buildinfo that
+ * records pending emit never passes the fast path, so that case takes the full
+ * persist once.
+ *
+ * @param builder - The drained builder program.
+ * @param buildInfoPath - The variant's buildinfo file.
+ */
+function refreshBuildInfo(
+	// oxlint-disable-next-line id-length -- TypeScript owns this name (https://github.com/oxc-project/oxc/issues/29035).
+	builder: TypeScript.EmitAndSemanticDiagnosticsBuilderProgram,
+	buildInfoPath: string,
+): void {
+	// Without the internal method, keep the stored state: the next run builds
+	// the program again, which costs time but misses nothing.
+	if (builder.emitBuildInfo === undefined) {
+		return;
+	}
+
+	const normalizedBuildInfo = path.normalize(buildInfoPath);
+	const written: Array<string> = [];
+	builder.emitBuildInfo((fileName, data) => {
+		if (path.normalize(fileName) === normalizedBuildInfo) {
+			written.push(data);
+		}
+	});
+
+	const [data] = written;
+	if (data === undefined) {
+		return;
+	}
+
+	if (hasPendingEmit(data)) {
+		persistBuilderState(builder, buildInfoPath);
+		return;
+	}
+
+	writeAtomically(buildInfoPath, data);
+}
+
+/**
+ * Every transitive importer of the seed files, seeds included (see
+ * `findShapeSeeds`). The graph comes from the buildinfo the builder just wrote,
+ * so it describes this tree. When that graph cannot be read, every file of the
+ * program is returned: over-invalidating is safe, missing a file is not.
+ *
+ * @param seeds - Absolute paths of the seed files.
+ * @param buildInfoPath - The variant's buildinfo file.
+ * @param ts - The resolved TypeScript module.
+ * @param program - The program the builder compiled.
+ * @returns Absolute paths of the seeds and their importers.
+ */
+function seedImporters(
+	seeds: ReadonlyArray<string>,
+	buildInfoPath: string,
+	ts: typeof TypeScript,
+	program: TypeScript.Program,
+): Iterable<string> {
+	const graph = readBuildInfoGraph(buildInfoPath, ts);
+	if (graph === undefined) {
+		return program.getSourceFiles().map((source) => source.fileName);
+	}
+
+	return importerClosure(seeds, graph);
 }
 
 /**
@@ -567,9 +669,18 @@ function runBuilder({
 		declarationMap: false,
 		emitDeclarationOnly: true,
 		incremental: true,
+		// Under `isolatedModules` (which `verbatimModuleSyntax` implies) or
+		// `outFile`, the builder reports only the changed file and never walks
+		// its importers, so an exported-type change would invalidate none of
+		// them. Neither option changes the types ESLint sees.
+		isolatedModules: false,
 		noEmit: false,
 		tsBuildInfoFile: toPosix(buildInfoPath),
+		verbatimModuleSyntax: false,
 	};
+	// A present-but-undefined key still reads as an options change to the
+	// builder, which then re-affects every file on every run.
+	delete options.outFile;
 
 	const gateValue = buildGateValue(resolutionGate, options);
 	if (
@@ -595,6 +706,8 @@ function runBuilder({
 	);
 
 	const affected = new Set<string>();
+	const sources: Array<TypeScript.SourceFile> = [];
+	let wholeProgram = false;
 	let touched = false;
 	let next = builder.getSemanticDiagnosticsOfNextAffectedFile();
 	while (next !== undefined) {
@@ -604,17 +717,42 @@ function runBuilder({
 		// still advances builder state that must be persisted.
 		touched = true;
 		collectAffected(next.affected, affected);
+		if ("getSourceFiles" in next.affected) {
+			wholeProgram = true;
+		} else {
+			sources.push(next.affected);
+		}
+
 		next = builder.getSemanticDiagnosticsOfNextAffectedFile();
 	}
 
-	// The builder found nothing affected, so the state on disk already describes
-	// this program and re-emitting would reproduce it byte for byte. Skipping is
-	// not just an optimisation: with the affected queue drained, `emit` falls
-	// back to walking the WHOLE program, which on a large project costs tens of
-	// seconds on every warm run — the common case this runner exists to make
-	// fast.
+	// Read before the persist below overwrites the buildinfo: the seeds compare
+	// each affected file against the text the builder last saw.
+	const seeds =
+		touched && !firstRun && !wholeProgram
+			? findShapeSeeds({
+					host,
+					options,
+					prior: readBuildInfoGraph(buildInfoPath, ts),
+					sources,
+					ts,
+				})
+			: [];
+
+	// The builder found nothing affected, so re-emitting would walk the WHOLE
+	// program: with the affected queue drained, `emit` falls back to every
+	// file, which on a large project costs tens of seconds on every warm run —
+	// the common case this runner exists to make fast.
 	if (touched) {
 		persistBuilderState(builder, buildInfoPath);
+	} else if (!firstRun) {
+		refreshBuildInfo(builder, buildInfoPath);
+	}
+
+	if (seeds.length > 0) {
+		for (const file of seedImporters(seeds, buildInfoPath, ts, builder.getProgram())) {
+			addProjectFile(file, affected);
+		}
 	}
 
 	// Only now, with the buildinfo known to describe the tree this run saw, is

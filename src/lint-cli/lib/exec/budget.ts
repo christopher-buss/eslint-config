@@ -226,6 +226,39 @@ export async function openRunBudget(
 	}
 }
 
+/**
+ * A run budget that joins the machine budget only when a child first asks for
+ * workers. Joining costs a tenth of a second or more, and a run whose passes
+ * all replay their caches starts no child at all.
+ *
+ * Every lease shares the one join. A close before the join finishes closes the
+ * budget as soon as it opens, and no later lease joins.
+ *
+ * @param open - Joins the machine budget (see {@link openRunBudget}).
+ * @returns A budget that joins on its first lease with a worker demand.
+ */
+export function joinOnFirstLease(open: () => Promise<RunBudget>): RunBudget {
+	let joined: Promise<RunBudget> | undefined;
+	let isClosed = false;
+	return {
+		close: () => {
+			isClosed = true;
+			void joined?.then((budget) => {
+				budget.close();
+			});
+		},
+		lease: async (command) => {
+			if (isClosed || command.workers === undefined) {
+				return withoutLease(command);
+			}
+
+			joined ??= open();
+			const budget = await joined;
+			return budget.lease(command);
+		},
+	};
+}
+
 function doNothing(): void {
 	// Nothing to do: the budget is off, or the child holds no lease.
 }

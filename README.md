@@ -244,8 +244,17 @@ grouping their output:
 The type-aware pass is the expensive one (it builds a TypeScript program), so
 the runner **skips it entirely when nothing type-relevant changed** since the
 last run — it uses the TypeScript builder to find the files whose type-aware
-results could have changed, and if that set is empty it prints a short note to
-stderr and does not start the pass. The fast pass and oxlint always run.
+results could have changed (every transitive importer of a changed type, and the
+module a changed `declare module` augments), and if that set is empty it prints
+a short note to stderr and does not start the pass. The fast pass skips the same
+way when none of its files changed. A skipped pass adds the results its cache
+holds to the run's ESLint report, as ESLint would on a cache hit, so an error
+among them fails the run and `--format`, `--quiet`, `--max-warnings` and
+`--output-file` apply to them. The type-aware pass skips in the default mode and
+under `--type-aware only`; the fast pass only in the default mode. No pass skips
+with `--rule`, `--no-inline-config` or `--flag` in `--eslint-args`, with an
+`eslint-suppressions.json`, or with a target that matches no file (a glob).
+oxlint always runs.
 
 Other behaviours:
 

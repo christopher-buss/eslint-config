@@ -52,8 +52,8 @@ export interface InvalidationOutcome {
  *   nothing can tell which cached results are stale);
  * - deletes the mode cache wholesale, when the affected set exceeds the bust
  *   threshold (surgical removal stops paying off);
- * - surgically removes the affected files that are lint targets and not already
- *   dirty by mtime/checksum.
+ * - surgically removes every affected file's entry, lint target or not. Only
+ *   the targets not already dirty by mtime/checksum count as invalidated.
  *
  * Never throws: a skipped/failed builder yields a no-op outcome.
  *
@@ -91,10 +91,13 @@ export function applyTypeAwareInvalidation(
 	// gauge the escape valve against that intersection rather than the whole
 	// in-project affected set (which counts files this run will never touch).
 	const affectedTargets: Array<string> = [];
+	const affectedElsewhere: Array<string> = [];
 	for (const affected of result.affected) {
 		const normalized = normalizePath(affected);
 		if (targets.has(normalized)) {
 			affectedTargets.push(normalized);
+		} else {
+			affectedElsewhere.push(normalized);
 		}
 	}
 
@@ -107,7 +110,11 @@ export function applyTypeAwareInvalidation(
 	// A missing cache (`undefined`) needs no removal: with no entries on disk
 	// every target is dirty already, which is what the caller counted.
 	const invalidated = affectedTargets.filter((target) => !alreadyDirty.has(target));
-	cache?.removeEntries(invalidated);
+	// The builder state just advanced for the whole project, so this is the only
+	// chance to drop an affected file's entry. A file outside this run's targets
+	// (a narrow run) keeps its stale entry forever otherwise: its mtime never
+	// changes, and no later builder pass reports it again.
+	cache?.removeEntries([...invalidated, ...affectedElsewhere]);
 
 	return { busted: false, firstRun: false, invalidated, skipped: false };
 }

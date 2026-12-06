@@ -8,8 +8,9 @@ import type { ChildCommand, LintCliOptions } from "./cli/types.ts";
 import { CliError } from "./cli/types.ts";
 import { resolveRunContext } from "./context.ts";
 import type { RunBudget } from "./exec/budget.ts";
-import { openRunBudget } from "./exec/budget.ts";
+import { joinOnFirstLease, openRunBudget } from "./exec/budget.ts";
 import { collectOutcomes, execute, executeStaged, resetCancellation } from "./exec/execute.ts";
+import { replayedOutcomes } from "./exec/replay.ts";
 import { formatCommandLine } from "./exec/shell.ts";
 import { composeOxfmtCommand } from "./plan/command.ts";
 import { compose, composePasses } from "./plan/compose.ts";
@@ -157,8 +158,12 @@ export async function runLint(
 
 	// One budget for the whole run: every child leases from it just before it
 	// spawns, so a run on a busy machine waits for room rather than piling on.
-	const budget = await openRunBudget(cwd, (line) => {
-		process.stderr.write(`isentinel-lint: ${line}\n`);
+	// It joins at the first lease, so a run that starts no child never pays
+	// for the join.
+	const budget = joinOnFirstLease(async () => {
+		return openRunBudget(cwd, (line) => {
+			process.stderr.write(`isentinel-lint: ${line}\n`);
+		});
 	});
 	try {
 		return await runStages({ budget, commands, cwd, formatCommand, options, staged });
@@ -270,7 +275,8 @@ async function runStages(stages: RunStages): Promise<number> {
 		// fixes (below).
 		const checkCommands = formatCommand === undefined ? commands : [...commands, formatCommand];
 		const checkOnly = await runChecks(checkCommands, stages);
-		return firstFailure(checkOnly.code, await reportEslint(checkOnly.eslint, stages));
+		const reported = [...checkOnly.eslint, ...replayedOutcomes(checkOnly.passes)];
+		return firstFailure(checkOnly.code, await reportEslint(reported, stages));
 	}
 
 	// oxlint writes the files the ESLint checks read, so it goes first and
@@ -281,12 +287,14 @@ async function runStages(stages: RunStages): Promise<number> {
 	const checks = await runChecks(byBin.eslint ?? [], stages);
 
 	const fixChild = resolveFixChild(checks.passes);
-	let reported = checks.eslint;
+	// A skipped pass's cached results stand in for its child. A fix child
+	// re-lints every file they report, so its report replaces them too.
+	let reported = [...checks.eslint, ...replayedOutcomes(checks.passes)];
 	let fixCode = 0;
 	if (fixChild !== undefined && oxlintCode === 0) {
 		// A failed check child stays in the report: the fix child's report
 		// replaces only the checks' results.
-		reported = checks.eslint.filter((outcome) => outcome.kind !== "results");
+		reported = reported.filter((outcome) => outcome.kind !== "results");
 		fixCode = await execute([fixChild], cwd, true, { budget, sink: collectOutcomes(reported) });
 	}
 
