@@ -95,6 +95,7 @@ export const optionallyTypeAwareRules: ReadonlySet<string> = new Set([
 	"e18e/prefer-spread-syntax",
 	"unicorn/no-invalid-well-known-symbol-methods",
 	"unicorn/no-unnecessary-parameters",
+	"unicorn/no-unsafe-string-replacement",
 	"unicorn/no-useless-coercion",
 	"unicorn/prefer-abort-signal-any",
 	"unicorn/prefer-combined-guards",

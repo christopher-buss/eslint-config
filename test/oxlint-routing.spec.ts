@@ -110,9 +110,12 @@ describe("generated Oxlint routing", () => {
 	// either, so one without a native port stays in ESLint, while one with a
 	// native port runs there.
 	it("should route optionally type-aware unicorn rules by native availability", ({ expect }) => {
-		expect.assertions(2);
+		expect.assertions(3);
 
 		expect(resolveOxlintRule("unicorn/prefer-combined-guards")).toMatchObject({
+			kind: "eslint-only",
+		});
+		expect(resolveOxlintRule("unicorn/no-unsafe-string-replacement")).toMatchObject({
 			kind: "eslint-only",
 		});
 		expect(resolveOxlintRule("unicorn/prefer-ternary")).toMatchObject({
