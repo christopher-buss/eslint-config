@@ -1,0 +1,65 @@
+# Self-hosted Renovate. It replaces the Mend-hosted app because only a
+# self-hosted run may execute `postUpgradeTasks`: every Renovate branch gets
+# the output of `pnpm gen`, so its generated files are never stale.
+#
+# The global config is `.github/renovate-global.json`; the repository config
+# is `renovate.json`. The token comes from the `isentinel-renovate` GitHub App,
+# so the pushes and PRs it makes start CI (a GITHUB_TOKEN push would not).
+#
+# Requires the repository secrets RENOVATE_APP_CLIENT_ID and
+# RENOVATE_APP_PRIVATE_KEY.
+
+name: Renovate
+
+on:
+  schedule:
+    - cron: "23 */2 * * *"
+
+  workflow_dispatch:
+    inputs:
+      dryRun:
+        description: Renovate dryRun mode (empty for a real run)
+        default: ""
+        type: choice
+        options: ["", extract, lookup, full]
+      logLevel:
+        description: Renovate log level
+        default: info
+        type: choice
+        options: [info, debug]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: renovate
+  cancel-in-progress: false
+
+jobs:
+  renovate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: .github/renovate-global.json
+          sparse-checkout-cone-mode: false
+
+      - id: token
+        name: Create a GitHub App token
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ secrets.RENOVATE_APP_CLIENT_ID }}
+          private-key: ${{ secrets.RENOVATE_APP_PRIVATE_KEY }}
+
+      - name: Renovate
+        uses: renovatebot/github-action@6ade2f452bcca36cb9f578a9ca21cb1f16894fa5 # v48.0.1
+        with:
+          configurationFile: .github/renovate-global.json
+          renovate-version: 45.16.2
+          token: ${{ steps.token.outputs.token }}
+        env:
+          LOG_LEVEL: ${{ inputs.logLevel || 'info' }}
+          RENOVATE_DRY_RUN: ${{ inputs.dryRun || '' }}
+    timeout-minutes: 60

@@ -46,10 +46,10 @@ function allRuleNames(config: OxlintConfig): Set<string> {
 }
 
 describe("oxlint tsgolint gating", () => {
-	it("should emit tsgolint rules when type-aware is enabled", ({ expect }) => {
+	it("should emit tsgolint rules when type-aware is enabled", async ({ expect }) => {
 		expect.assertions(2);
 
-		const config = oxlintIsentinel({
+		const config = await oxlintIsentinel({
 			name: "test/type-aware-on",
 			...baseOptions,
 			options: { typeAware: true },
@@ -59,12 +59,12 @@ describe("oxlint tsgolint gating", () => {
 		expect(allRuleNames(config).has("typescript/no-floating-promises")).toBe(true);
 	});
 
-	it("should drop tsgolint rules but keep native rules when type-aware is disabled", ({
+	it("should drop tsgolint rules but keep native rules when type-aware is disabled", async ({
 		expect,
 	}) => {
 		expect.assertions(3);
 
-		const config = oxlintIsentinel({
+		const config = await oxlintIsentinel({
 			name: "test/type-aware-off",
 			...baseOptions,
 			options: { typeAware: false },
@@ -86,10 +86,10 @@ describe("oxlint root type-aware rules", () => {
 	const rootFile = "eslint.config.ts";
 	const typeAwareRule = "typescript/no-unsafe-assignment";
 
-	it("should keep type-aware rules enabled on root files by default", ({ expect }) => {
+	it("should keep type-aware rules enabled on root files by default", async ({ expect }) => {
 		expect.assertions(2);
 
-		const config = oxlintIsentinel(rootOptions);
+		const config = await oxlintIsentinel(rootOptions);
 
 		expect(effectiveOxlintRules(config, rootFile).get(typeAwareRule)).toBe("enabled");
 		expect(config.overrides!.some(({ rules = {} }) => rules[typeAwareRule] === "off")).toBe(
@@ -97,11 +97,14 @@ describe("oxlint root type-aware rules", () => {
 		);
 	});
 
-	it("should disable every enabled tsgolint rule on root files only", ({ expect }) => {
+	it("should disable every enabled tsgolint rule on root files only", async ({ expect }) => {
 		expect.assertions(5);
 
-		const baseline = oxlintIsentinel(rootOptions);
-		const config = oxlintIsentinel({ ...rootOptions, typescript: { typeAwareRoot: false } });
+		const baseline = await oxlintIsentinel(rootOptions);
+		const config = await oxlintIsentinel({
+			...rootOptions,
+			typescript: { typeAwareRoot: false },
+		});
 		const rootRules = enabledOxlintRules(baseline).intersection(typeAwareNativeOxlintRuleNames);
 		const rootOverride = config.overrides!.find(
 			({ rules = {} }) => rules[typeAwareRule] === "off",
@@ -127,10 +130,10 @@ describe("oxlint root type-aware rules", () => {
 		{ name: "Roblox disabled", roblox: false as const },
 	])(
 		"should disable the extra non-Roblox tsgolint rules on root files with $name",
-		({ roblox }, { expect }) => {
+		async ({ roblox }, { expect }) => {
 			expect.assertions(2);
 
-			const config = oxlintIsentinel({
+			const config = await oxlintIsentinel({
 				...rootOptions,
 				roblox,
 				typescript: { typeAwareRoot: false },
@@ -153,7 +156,7 @@ describe("oxlint root type-aware rules", () => {
 		},
 	);
 
-	it("should skip the root override when type-aware linting is disabled", ({ expect }) => {
+	it("should skip the root override when type-aware linting is disabled", async ({ expect }) => {
 		expect.assertions(1);
 
 		const options = {
@@ -161,16 +164,16 @@ describe("oxlint root type-aware rules", () => {
 			options: { typeAware: false },
 			rules: { [typeAwareRule]: "error" },
 		} as const;
-		const baseline = oxlintIsentinel(options);
-		const config = oxlintIsentinel({ ...options, typescript: { typeAwareRoot: false } });
+		const baseline = await oxlintIsentinel(options);
+		const config = await oxlintIsentinel({ ...options, typescript: { typeAwareRoot: false } });
 
 		expect(config.overrides).toStrictEqual(baseline.overrides);
 	});
 
-	it("should respect custom root inclusions and exclusions", ({ expect }) => {
+	it("should respect custom root inclusions and exclusions", async ({ expect }) => {
 		expect.assertions(3);
 
-		const config = oxlintIsentinel({
+		const config = await oxlintIsentinel({
 			...rootOptions,
 			root: ["tools/**", "!tools/typed/**", "!*"],
 			typescript: { typeAwareRoot: false },
@@ -185,11 +188,11 @@ describe("oxlint root type-aware rules", () => {
 		expect(effectiveOxlintRules(config, rootFile).get(typeAwareRule)).toBe("enabled");
 	});
 
-	it("should keep top-level type-aware rules disabled on root files", ({ expect }) => {
+	it("should keep top-level type-aware rules disabled on root files", async ({ expect }) => {
 		expect.assertions(2);
 
 		const rule = "typescript/no-floating-promises";
-		const config = oxlintIsentinel({
+		const config = await oxlintIsentinel({
 			...rootOptions,
 			rules: { [rule]: ["error", { ignoreVoid: false }] },
 			typescript: { typeAwareRoot: false },
@@ -201,12 +204,12 @@ describe("oxlint root type-aware rules", () => {
 		);
 	});
 
-	it("should let a user config re-enable type-aware linting on matching root files", ({
+	it("should let a user config re-enable type-aware linting on matching root files", async ({
 		expect,
 	}) => {
 		expect.assertions(2);
 
-		const config = oxlintIsentinel(
+		const config = await oxlintIsentinel(
 			{
 				...rootOptions,
 				typescript: { typeAwareRoot: false },

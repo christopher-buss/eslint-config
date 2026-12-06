@@ -35,9 +35,35 @@
 			"datasourceTemplate": "github-releases",
 			"extractVersionTemplate": "^v(?<version>.+)$",
 			"versioningTemplate": "semver"
+		},
+		{
+			"customType": "regex",
+			"description": "Keep the Renovate image that the Renovate workflow runs up to date",
+			"managerFilePatterns": ["/^\\.github/workflows/renovate\\.yaml$/"],
+			"matchStrings": ["renovate-version: (?<currentValue>\\d+\\.\\d+\\.\\d+)"],
+			"depNameTemplate": "ghcr.io/renovatebot/renovate",
+			"datasourceTemplate": "docker",
+			"versioningTemplate": "docker"
 		}
 	],
 	"packageRules": [
+		{
+			"description": "Regenerate the committed files that `pnpm gen` writes. Runs once per branch, after all its updates and the lockfile update, because gen reads the whole dependency tree. Needs the allowedCommands in .github/renovate-global.json",
+			"matchManagers": ["npm"],
+			"postUpgradeTasks": {
+				"commands": ["pnpm install --frozen-lockfile --ignore-scripts", "pnpm gen"],
+				"executionMode": "branch",
+				"fileFilters": [
+					"pnpm-workspace.yaml",
+					"src/cli/constants-generated.ts",
+					"src/generated/**"
+				],
+				"installTools": {
+					"node": {},
+					"pnpm": {}
+				}
+			}
+		},
 		{
 			"matchUpdateTypes": ["patch"],
 			"groupName": "Patches",

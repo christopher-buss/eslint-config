@@ -63,10 +63,10 @@ const WHOLE_TREE_VITEST_DISABLES: TypedOxlintConfigItem = {
  * @param userConfigs - Consumer fragments to merge after the preset.
  * @returns The generated oxlint config.
  */
-function scopedConfig(
+async function scopedConfig(
 	options: Omit<OxlintFactoryOptions, "name"> = {},
 	...userConfigs: Array<TypedOxlintConfigItem>
-): OxlintConfig {
+): Promise<OxlintConfig> {
 	return oxlintIsentinel(
 		{
 			name: "test/oxlint-plugin-scoping",
@@ -99,7 +99,7 @@ async function lintProbes(
 	await fs.writeFile(path.join(temporaryDirectory, "src", "probe.ts"), PROBE);
 	await fs.writeFile(path.join(temporaryDirectory, "bedrock", "probe.test.ts"), PROBE);
 
-	const config = scopedConfig({ categories: ALL_CATEGORIES }, ...userConfigs);
+	const config = await scopedConfig({ categories: ALL_CATEGORIES }, ...userConfigs);
 
 	await fs.writeFile(
 		path.join(temporaryDirectory, ".oxlintrc.json"),
@@ -234,10 +234,12 @@ describe("oxlint plugin scoping", () => {
 		timeout,
 	);
 
-	it("should register scoped plugins on their override, not at the top level", ({ expect }) => {
+	it("should register scoped plugins on their override, not at the top level", async ({
+		expect,
+	}) => {
 		expect.assertions(3);
 
-		const config = scopedConfig();
+		const config = await scopedConfig();
 
 		expect(config.plugins).not.toContain("vitest");
 		// `node` covers the complement of the roblox globs; its rules cannot
@@ -247,10 +249,10 @@ describe("oxlint plugin scoping", () => {
 		expect(overridesRegisteringVitest(config)).not.toStrictEqual([]);
 	});
 
-	it("should drop a whole-tree override's disables for a scoped plugin", ({ expect }) => {
+	it("should drop a whole-tree override's disables for a scoped plugin", async ({ expect }) => {
 		expect.assertions(2);
 
-		const userOverride = lastOverride(scopedConfig({}, WHOLE_TREE_VITEST_DISABLES));
+		const userOverride = lastOverride(await scopedConfig({}, WHOLE_TREE_VITEST_DISABLES));
 
 		// Registering the plugin to carry the disables would hand the whole
 		// tree its category rules; without it they are inert.
@@ -258,12 +260,12 @@ describe("oxlint plugin scoping", () => {
 		expect(userOverride.rules).toStrictEqual({});
 	});
 
-	it("should not register a scoped plugin at the top level for disables in `rules`", ({
+	it("should not register a scoped plugin at the top level for disables in `rules`", async ({
 		expect,
 	}) => {
 		expect.assertions(2);
 
-		const config = scopedConfig({ rules: { "vitest/require-hook": "off" } });
+		const config = await scopedConfig({ rules: { "vitest/require-hook": "off" } });
 
 		// `options.rules` covers the whole tree, so registering the plugin for
 		// its disables would hoist it to the top level.
@@ -273,10 +275,13 @@ describe("oxlint plugin scoping", () => {
 		).not.toContain(GLOB_SRC);
 	});
 
-	it("should keep an explicit plugin opt-in on a whole-tree override", ({ expect }) => {
+	it("should keep an explicit plugin opt-in on a whole-tree override", async ({ expect }) => {
 		expect.assertions(2);
 
-		const config = scopedConfig({}, { ...WHOLE_TREE_VITEST_DISABLES, plugins: ["vitest"] });
+		const config = await scopedConfig(
+			{},
+			{ ...WHOLE_TREE_VITEST_DISABLES, plugins: ["vitest"] },
+		);
 
 		// A hand-written `plugins` entry opts the plugin into categories
 		// project-wide, so it stays global and its disables stay with it.
@@ -284,11 +289,11 @@ describe("oxlint plugin scoping", () => {
 		expect(lastOverride(config).rules).toStrictEqual(WHOLE_TREE_VITEST_DISABLES.rules);
 	});
 
-	it("should keep a narrow override's disables for a scoped plugin", ({ expect }) => {
+	it("should keep a narrow override's disables for a scoped plugin", async ({ expect }) => {
 		expect.assertions(2);
 
 		const userOverride = lastOverride(
-			scopedConfig(
+			await scopedConfig(
 				{},
 				{
 					...WHOLE_TREE_VITEST_DISABLES,
@@ -303,7 +308,7 @@ describe("oxlint plugin scoping", () => {
 		expect(userOverride.rules).toStrictEqual(WHOLE_TREE_VITEST_DISABLES.rules);
 	});
 
-	it("should keep a whole-tree override's disables when it also enables the plugin's rules", ({
+	it("should keep a whole-tree override's disables when it also enables the plugin's rules", async ({
 		expect,
 	}) => {
 		expect.assertions(2);
@@ -313,7 +318,7 @@ describe("oxlint plugin scoping", () => {
 			"vitest/no-focused-tests": "error",
 		} as const;
 		const userOverride = lastOverride(
-			scopedConfig({}, { ...WHOLE_TREE_VITEST_DISABLES, rules }),
+			await scopedConfig({}, { ...WHOLE_TREE_VITEST_DISABLES, rules }),
 		);
 
 		// The override asks for the plugin across the whole tree, so the

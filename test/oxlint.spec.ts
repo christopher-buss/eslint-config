@@ -230,7 +230,7 @@ describe("oxlint hybrid coverage", () => {
 			expect(unmapped).toStrictEqual([]);
 
 			// ... and enabled in the oxlint factory output
-			const oxlintConfig = oxlintIsentinel({
+			const oxlintConfig = await oxlintIsentinel({
 				name: "test/oxlint",
 				...variant.oxlintOptions,
 			});
@@ -287,7 +287,7 @@ function hasOxlintMarker(configs: Array<TypedFlatConfigItem>): boolean {
 }
 
 describe("hybrid marker", () => {
-	it("stamps the oxlint marker only when hybrid mode is enabled", async ({ expect }) => {
+	it("should stamp the oxlint marker only when hybrid mode is enabled", async ({ expect }) => {
 		expect.assertions(2);
 
 		const hybrid = await isentinel({
@@ -304,23 +304,23 @@ describe("hybrid marker", () => {
 
 describe("oxlint config snapshots", () => {
 	describe.for(snapshotFixtures)("$name", ({ name, options }) => {
-		it("should match the config snapshot", ({ expect }) => {
+		it("should match the config snapshot", async ({ expect }) => {
 			expect.assertions(1);
 
-			const config = oxlintIsentinel({ name: `test/oxlint-${name}`, ...options });
+			const config = await oxlintIsentinel({ name: `test/oxlint-${name}`, ...options });
 
 			expect(serializeOxlintConfig(config)).toMatchSnapshot();
 		});
 	});
 
-	it("should anchor slash-less override globs to the config root", ({ expect }) => {
+	it("should anchor slash-less override globs to the config root", async ({ expect }) => {
 		expect.assertions(1);
 
 		// Oxlint matches a slash-less override glob gitignore-style at any
 		// depth, so an unanchored root glob such as `*` would apply a root-only
 		// relaxation to the whole tree (#617). ESLint anchors these to the
 		// config root; a leading `./` makes oxlint do the same.
-		const config = oxlintIsentinel({
+		const config = await oxlintIsentinel({
 			name: "test/oxlint-anchored-globs",
 			gitignore: false,
 			isInEditor: false,
@@ -343,18 +343,18 @@ const ALL_CATEGORIES_OFF = {
 };
 
 describe("oxlint categories", () => {
-	it("should disable every category by default", ({ expect }) => {
+	it("should disable every category by default", async ({ expect }) => {
 		expect.assertions(1);
 
-		const config = oxlintIsentinel({ name: "test/oxlint-categories-default" });
+		const config = await oxlintIsentinel({ name: "test/oxlint-categories-default" });
 
 		expect(config.categories).toStrictEqual(ALL_CATEGORIES_OFF);
 	});
 
-	it("should merge a user category over the defaults", ({ expect }) => {
+	it("should merge a user category over the defaults", async ({ expect }) => {
 		expect.assertions(1);
 
-		const config = oxlintIsentinel({
+		const config = await oxlintIsentinel({
 			name: "test/oxlint-categories-merge",
 			categories: { nursery: "warn" },
 			// Editor mode keeps the authored severity; promotion is covered in
@@ -365,10 +365,10 @@ describe("oxlint categories", () => {
 		expect(config.categories).toStrictEqual({ ...ALL_CATEGORIES_OFF, nursery: "warn" });
 	});
 
-	it("should let a user value win over a default of the same key", ({ expect }) => {
+	it("should let a user value win over a default of the same key", async ({ expect }) => {
 		expect.assertions(1);
 
-		const config = oxlintIsentinel({
+		const config = await oxlintIsentinel({
 			name: "test/oxlint-categories-override",
 			categories: { correctness: "error" },
 		});
@@ -412,18 +412,18 @@ function enabledOxcRules(config: OxlintConfig): Array<string> {
 }
 
 describe("oxc rules", () => {
-	it("should enable the global oxc set for a roblox game config", ({ expect }) => {
+	it("should enable the global oxc set for a roblox game config", async ({ expect }) => {
 		expect.assertions(1);
 
-		const config = oxlintIsentinel({ name: "test/oxc-game", ...baseOptions });
+		const config = await oxlintIsentinel({ name: "test/oxc-game", ...baseOptions });
 
 		expect(enabledOxcRules(config)).toStrictEqual(OXC_GLOBAL_RULES.toSorted());
 	});
 
-	it("should add the non-roblox oxc rules for a package config", ({ expect }) => {
+	it("should add the non-roblox oxc rules for a package config", async ({ expect }) => {
 		expect.assertions(1);
 
-		const config = oxlintIsentinel({
+		const config = await oxlintIsentinel({
 			...baseOptions,
 			name: "test/oxc-package",
 			roblox: false,
@@ -435,36 +435,34 @@ describe("oxc rules", () => {
 		);
 	});
 
-	it("should register the oxc native plugin when enabled", ({ expect }) => {
+	it("should register the oxc native plugin when enabled", async ({ expect }) => {
 		expect.assertions(1);
 
-		const config = oxlintIsentinel({ name: "test/oxc-plugin", ...baseOptions });
+		const config = await oxlintIsentinel({ name: "test/oxc-plugin", ...baseOptions });
 
 		expect(config.plugins).toContain("oxc");
 	});
 
-	it("should omit every oxc rule when oxc is disabled", ({ expect }) => {
+	it("should omit every oxc rule when oxc is disabled", async ({ expect }) => {
 		expect.assertions(1);
 
-		const config = oxlintIsentinel({ ...baseOptions, name: "test/oxc-off", oxc: false });
+		const config = await oxlintIsentinel({ ...baseOptions, name: "test/oxc-off", oxc: false });
 
 		expect(enabledOxcRules(config)).toStrictEqual([]);
 	});
 
-	it("should route a user oxc rule override to the native side", ({ expect }) => {
+	it("should route a user oxc rule override to the native side", async ({ expect }) => {
 		expect.assertions(3);
 
-		function build(): OxlintConfig {
-			return oxlintIsentinel({
-				...baseOptions,
-				name: "test/oxc-user-override",
-				rules: { "oxc/no-const-enum": "error" },
-			});
-		}
+		const build = oxlintIsentinel({
+			...baseOptions,
+			name: "test/oxc-user-override",
+			rules: { "oxc/no-const-enum": "error" },
+		});
 
-		expect(build).not.toThrow();
+		await expect(build).resolves.toBeDefined();
 
-		const config = build();
+		const config = await build;
 		const emitted = config.overrides!.some(
 			(override) => override.rules!["oxc/no-const-enum"] === "error",
 		);
@@ -473,20 +471,20 @@ describe("oxc rules", () => {
 		expect(emitted).toBe(true);
 	});
 
-	it("should disable oxc/no-barrel-file for declaration files", ({ expect }) => {
+	it("should disable oxc/no-barrel-file for declaration files", async ({ expect }) => {
 		expect.assertions(1);
 
-		const config = oxlintIsentinel({ name: "test/oxc-dts", ...baseOptions });
+		const config = await oxlintIsentinel({ name: "test/oxc-dts", ...baseOptions });
 
 		const disabled = config.overrides!.some(disablesBarrelFileForDts);
 
 		expect(disabled).toBe(true);
 	});
 
-	it("should preserve a user oxc rule disable", ({ expect }) => {
+	it("should preserve a user oxc rule disable", async ({ expect }) => {
 		expect.assertions(1);
 
-		const config = oxlintIsentinel({
+		const config = await oxlintIsentinel({
 			...baseOptions,
 			name: "test/oxc-user-disable",
 			rules: { "oxc/no-barrel-file": "off" },
@@ -591,18 +589,20 @@ function entrySeverity(entry: ReactPerformanceEntry): unknown {
 describe("react-perf rules", () => {
 	const reactOptions = { ...baseOptions, react: true } as const;
 
-	it("should omit the react-perf rules when react is disabled", ({ expect }) => {
+	it("should omit the react-perf rules when react is disabled", async ({ expect }) => {
 		expect.assertions(1);
 
-		const config = oxlintIsentinel({ name: "test/react-perf-off", ...baseOptions });
+		const config = await oxlintIsentinel({ name: "test/react-perf-off", ...baseOptions });
 
 		expect(enabledReactPerformanceRules(config)).toStrictEqual([]);
 	});
 
-	it("should enable every react-perf rule as an error when react is enabled", ({ expect }) => {
+	it("should enable every react-perf rule as an error when react is enabled", async ({
+		expect,
+	}) => {
 		expect.assertions(2);
 
-		const config = oxlintIsentinel({ ...reactOptions, name: "test/react-perf-on" });
+		const config = await oxlintIsentinel({ ...reactOptions, name: "test/react-perf-on" });
 		const severities = reactPerformanceEntries(config).map(entrySeverity);
 
 		expect(enabledReactPerformanceRules(config)).toStrictEqual(
@@ -611,10 +611,10 @@ describe("react-perf rules", () => {
 		expect(severities).toStrictEqual(["error", "error", "error", "error"]);
 	});
 
-	it("should allow native elements under roblox", ({ expect }) => {
+	it("should allow native elements under roblox", async ({ expect }) => {
 		expect.assertions(2);
 
-		const config = oxlintIsentinel({ ...reactOptions, name: "test/react-perf-roblox" });
+		const config = await oxlintIsentinel({ ...reactOptions, name: "test/react-perf-roblox" });
 		const entries = reactPerformanceEntries(config);
 
 		expect(entries).toHaveLength(4);
@@ -623,10 +623,10 @@ describe("react-perf rules", () => {
 		);
 	});
 
-	it("should not allow native elements when roblox is disabled", ({ expect }) => {
+	it("should not allow native elements when roblox is disabled", async ({ expect }) => {
 		expect.assertions(1);
 
-		const config = oxlintIsentinel({
+		const config = await oxlintIsentinel({
 			...reactOptions,
 			name: "test/react-perf-no-roblox",
 			roblox: false,
@@ -636,18 +636,18 @@ describe("react-perf rules", () => {
 		expect(reactPerformanceEntries(config)).toStrictEqual(["error", "error", "error", "error"]);
 	});
 
-	it("should register the react-perf plugin at the top level", ({ expect }) => {
+	it("should register the react-perf plugin at the top level", async ({ expect }) => {
 		expect.assertions(1);
 
-		const config = oxlintIsentinel({ ...reactOptions, name: "test/react-perf-plugin" });
+		const config = await oxlintIsentinel({ ...reactOptions, name: "test/react-perf-plugin" });
 
 		expect(config.plugins).toContain("react-perf");
 	});
 
-	it("should keep the react-perf rules in native-only mode", ({ expect }) => {
+	it("should keep the react-perf rules in native-only mode", async ({ expect }) => {
 		expect.assertions(1);
 
-		const config = oxlintIsentinel({
+		const config = await oxlintIsentinel({
 			...reactOptions,
 			name: "test/react-perf-native-only",
 			jsPlugins: false,
@@ -666,10 +666,12 @@ describe("scoped roblox complement", () => {
 		});
 	}
 
-	it("applies node rules to the complement with the roblox scope excluded", ({ expect }) => {
+	it("should apply node rules to the complement with the roblox scope excluded", async ({
+		expect,
+	}) => {
 		expect.assertions(2);
 
-		const config = oxlintIsentinel({
+		const config = await oxlintIsentinel({
 			name: "test/scoped-roblox",
 			gitignore: false,
 			roblox: { files: ["src/**"] },
@@ -693,10 +695,10 @@ describe("scoped roblox complement", () => {
 		});
 	}
 
-	it("turns off checkThenables for the complement only", ({ expect }) => {
+	it("should turn off checkThenables for the complement only", async ({ expect }) => {
 		expect.assertions(4);
 
-		const config = oxlintIsentinel({
+		const config = await oxlintIsentinel({
 			name: "test/scoped-roblox",
 			gitignore: false,
 			roblox: { files: ["src/**"] },
@@ -726,10 +728,10 @@ describe("scoped roblox complement", () => {
 		});
 	});
 
-	it("adds no node rules to the default roblox config", ({ expect }) => {
+	it("should add no node rules to the default roblox config", async ({ expect }) => {
 		expect.assertions(1);
 
-		const config = oxlintIsentinel({
+		const config = await oxlintIsentinel({
 			name: "test/default-roblox",
 			gitignore: false,
 			spellCheck: false,
@@ -741,13 +743,17 @@ describe("scoped roblox complement", () => {
 	const outsideScope = ["a.ts", "a.tsx", "a.js"];
 
 	it.for(outsideScope)(
-		"gives %s the oxlint rules of roblox: false when outside the scope",
-		(filePath, { expect }) => {
+		"should give %s the oxlint rules of roblox: false when outside the scope",
+		async (filePath, { expect }) => {
 			expect.assertions(1);
 
 			const base = { gitignore: false, spellCheck: false, type: "package" } as const;
-			const unscoped = oxlintIsentinel({ ...base, name: "test/unscoped", roblox: false });
-			const scoped = oxlintIsentinel({
+			const unscoped = await oxlintIsentinel({
+				...base,
+				name: "test/unscoped",
+				roblox: false,
+			});
+			const scoped = await oxlintIsentinel({
 				...base,
 				name: "test/scoped-roblox",
 				roblox: { files: ["game/**/*.ts"] },
@@ -760,7 +766,7 @@ describe("scoped roblox complement", () => {
 	);
 
 	it.for(outsideScope)(
-		"gives %s the eslint rules of roblox: false when outside the scope",
+		"should give %s the eslint rules of roblox: false when outside the scope",
 		async (filePath, { expect }) => {
 			expect.assertions(1);
 

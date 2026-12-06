@@ -46,7 +46,7 @@ const H1_DIRECTIVE = "<!-- eslint-disable markdown/no-multiple-h1 -->";
 const DEBUGGER_DIRECTIVE = "<!-- eslint-disable no-debugger -->";
 
 describe("markdown directives across passes", () => {
-	it("keeps a Markdown directive placed before a code block", async ({ expect }) => {
+	it("should keep a Markdown directive placed before a code block", async ({ expect }) => {
 		expect.assertions(2);
 
 		const source = markdown(
@@ -66,7 +66,7 @@ describe("markdown directives across passes", () => {
 		expect(output).toContain(H1_DIRECTIVE);
 	});
 
-	it("keeps a code directive the code block uses", async ({ expect }) => {
+	it("should keep a code directive the code block uses", async ({ expect }) => {
 		expect.assertions(2);
 
 		const source = markdown("# Title", "", DEBUGGER_DIRECTIVE, "", "```ts", "debugger;", "```");
@@ -76,7 +76,7 @@ describe("markdown directives across passes", () => {
 		expect(output).toContain(DEBUGGER_DIRECTIVE);
 	});
 
-	it("reports a code directive the code block does not use", async ({ expect }) => {
+	it("should report a code directive the code block does not use", async ({ expect }) => {
 		expect.assertions(2);
 
 		const source = markdown(
@@ -96,7 +96,9 @@ describe("markdown directives across passes", () => {
 		expect(output).not.toContain(DEBUGGER_DIRECTIVE);
 	});
 
-	it("reports a Markdown directive before a code block that nothing uses", async ({ expect }) => {
+	it("should report a Markdown directive before a code block that nothing uses", async ({
+		expect,
+	}) => {
 		expect.assertions(2);
 
 		const source = markdown(
@@ -116,7 +118,7 @@ describe("markdown directives across passes", () => {
 		expect(output).not.toContain(H1_DIRECTIVE);
 	});
 
-	it("reports a code directive in prose", async ({ expect }) => {
+	it("should report a code directive in prose", async ({ expect }) => {
 		expect.assertions(1);
 
 		const { messages } = await lint(
@@ -128,7 +130,7 @@ describe("markdown directives across passes", () => {
 		]);
 	});
 
-	it("reports a code directive inside the fence", async ({ expect }) => {
+	it("should report a code directive inside the fence", async ({ expect }) => {
 		expect.assertions(1);
 
 		const { messages } = await lint(
@@ -147,7 +149,7 @@ describe("markdown directives across passes", () => {
 		]);
 	});
 
-	it("keeps a directive whose rules each pass uses in part", async ({ expect }) => {
+	it("should keep a directive whose rules each pass uses in part", async ({ expect }) => {
 		expect.assertions(2);
 
 		const directive = "<!-- eslint-disable markdown/no-multiple-h1, no-debugger -->";
@@ -168,7 +170,7 @@ describe("markdown directives across passes", () => {
 		expect(output).toContain(directive);
 	});
 
-	it("reports only the unused rule of a partly used directive", async ({ expect }) => {
+	it("should report only the unused rule of a partly used directive", async ({ expect }) => {
 		expect.assertions(2);
 
 		const source = markdown(

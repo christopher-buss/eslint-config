@@ -30,7 +30,7 @@ describe("generated Oxlint routing", () => {
 	// alias and package specifier are derived. That is only sound while every
 	// generated rule name has an adapter, which breaks the moment a prefix is
 	// added to `oxlintJsPlugins` without a matching rename entry.
-	it("derives an adapter for every generated jsPlugin rule", ({ expect }) => {
+	it("should derive an adapter for every generated jsPlugin rule", ({ expect }) => {
 		expect.assertions(1);
 
 		const orphaned = [...jsPluginRuleNames].filter(
@@ -40,7 +40,7 @@ describe("generated Oxlint routing", () => {
 		expect(orphaned).toStrictEqual([]);
 	});
 
-	it("applies resolver precedence and aliases", ({ expect }) => {
+	it("should apply resolver precedence and aliases", ({ expect }) => {
 		expect.assertions(8);
 
 		expect(resolveOxlintRule("sonar/no-all-duplicated-branches")).toMatchObject({
@@ -73,8 +73,8 @@ describe("generated Oxlint routing", () => {
 		expect(translateRuleToOxlint("jest/unbound-method")).toBe("jest-js/unbound-method");
 	});
 
-	it.for(["ts/no-shadow", "ts/no-unsafe-class-instance-assignment", "vitest/prefer-each"])(
-		"keeps %s in ESLint while its native port misreports",
+	it.for(["ts/no-shadow", "vitest/prefer-describe-function-title", "vitest/valid-title"])(
+		"should keep %s in ESLint while its native port misreports",
 		(rule, { expect }) => {
 			expect.assertions(1);
 
@@ -82,13 +82,40 @@ describe("generated Oxlint routing", () => {
 		},
 	);
 
+	// Former bug holds whose native port now gives the same results as ESLint.
+	it.for(["no-loop-func", "vitest/prefer-each"])(
+		"should run %s as its native oxlint rule",
+		(rule, { expect }) => {
+			expect.assertions(1);
+
+			expect(resolveOxlintRule(rule)).toStrictEqual({
+				kind: "native",
+				oxlintName: rule,
+				typeAware: false,
+			});
+		},
+	);
+
+	it("should run ts/no-unsafe-class-instance-assignment in tsgolint", ({ expect }) => {
+		expect.assertions(1);
+
+		expect(resolveOxlintRule("ts/no-unsafe-class-instance-assignment")).toStrictEqual({
+			kind: "native",
+			oxlintName: "typescript/no-unsafe-class-instance-assignment",
+			typeAware: true,
+		});
+	});
+
 	// Optionally type-aware unicorn rules: a jsPlugin has no type information
 	// either, so one without a native port stays in ESLint, while one with a
 	// native port runs there.
-	it("routes optionally type-aware unicorn rules by native availability", ({ expect }) => {
-		expect.assertions(2);
+	it("should route optionally type-aware unicorn rules by native availability", ({ expect }) => {
+		expect.assertions(3);
 
 		expect(resolveOxlintRule("unicorn/prefer-combined-guards")).toMatchObject({
+			kind: "eslint-only",
+		});
+		expect(resolveOxlintRule("unicorn/no-unsafe-string-replacement")).toMatchObject({
 			kind: "eslint-only",
 		});
 		expect(resolveOxlintRule("unicorn/prefer-ternary")).toMatchObject({
@@ -101,7 +128,7 @@ describe("generated Oxlint routing", () => {
 	// deliberately disables has to reach the config as an explicit "off" or a
 	// consumer setting `categories` would silently get it back. Native rules
 	// need no plugin, so pinning them costs nothing.
-	it("pins off-only native capabilities so categories cannot revive them", ({ expect }) => {
+	it("should pin off-only native capabilities so categories cannot revive them", ({ expect }) => {
 		expect.assertions(1);
 
 		const emitted = OFF_ONLY_NATIVE_RULES.map((rule) => {
@@ -129,7 +156,9 @@ describe("generated Oxlint routing", () => {
 	// The jsPlugin side is the opposite trade: emitting the entry would load a
 	// whole plugin to carry a disable that changes nothing, since jsPlugin rules
 	// are off until something enables them.
-	it("drops off-only jsPlugin capabilities rather than loading their plugin", ({ expect }) => {
+	it("should drop off-only jsPlugin capabilities rather than loading their plugin", ({
+		expect,
+	}) => {
 		expect.assertions(1);
 
 		const emitted = OFF_ONLY_JS_PLUGIN_RULES.map((rule) => {
@@ -156,7 +185,7 @@ describe("generated Oxlint routing", () => {
 		);
 	});
 
-	it("keeps an explicit user disable authoritative", ({ expect }) => {
+	it("should keep an explicit user disable authoritative", ({ expect }) => {
 		expect.assertions(2);
 
 		const split = splitOxlintRules(
@@ -168,7 +197,7 @@ describe("generated Oxlint routing", () => {
 		expect(split.jsPlugins).toHaveLength(1);
 	});
 
-	it("moves newly owned enabled rules in full hybrid mode", async ({ expect }) => {
+	it("should move newly owned enabled rules in full hybrid mode", async ({ expect }) => {
 		expect.assertions(1);
 
 		const options = {
@@ -185,7 +214,7 @@ describe("generated Oxlint routing", () => {
 			...(await isentinel({ name: "test/routing-hybrid", ...options, oxlint: true })),
 		]);
 		const oxlint = enabledOxlintRules(
-			oxlintIsentinel({ name: "test/routing-oxlint", ...options }),
+			await oxlintIsentinel({ name: "test/routing-oxlint", ...options }),
 		);
 
 		const newlyOwnedRules = [
@@ -213,17 +242,17 @@ describe("generated Oxlint routing", () => {
 		);
 	});
 
-	it("suppresses JS-preferred native counterparts in full and native-only modes", ({
+	it("should suppress JS-preferred native counterparts in full and native-only modes", async ({
 		expect,
 	}) => {
 		expect.assertions(4);
 
 		const full = effectiveOxlintRules(
-			oxlintIsentinel({ name: "test/routing-full", ...baseOptions }),
+			await oxlintIsentinel({ name: "test/routing-full", ...baseOptions }),
 			"src/index.ts",
 		);
 		const nativeOnly = effectiveOxlintRules(
-			oxlintIsentinel({
+			await oxlintIsentinel({
 				name: "test/routing-native",
 				...baseOptions,
 				jsPlugins: false,

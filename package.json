@@ -63,6 +63,7 @@
 		"check:published": "node scripts/check-published-extensions.ts",
 		"check:roblox-words": "node scripts/roblox-allowed-words-gen.ts --check",
 		"check:type-aware": "node scripts/type-aware-gen.ts --check",
+		"check:versions": "node scripts/versiongen.ts --check",
 		"dev": "eslint-config-inspector --config eslint-inspector.config.ts",
 		"gen": "node scripts/typegen.ts && node scripts/typegen-oxlint.ts && node scripts/versiongen.ts && node scripts/stylistic-gen.ts && node scripts/type-aware-gen.ts && node scripts/roblox-allowed-words-gen.ts && node scripts/gen-package-extensions.ts",
 		"postgen": "echo 'Generation complete!'",
@@ -70,7 +71,7 @@
 		"oxlint": "oxlint",
 		"prepack": "nr build",
 		"stub": "tsdown",
-		"test": "nr gen && vitest run",
+		"test": "nr gen && node scripts/vitest-budget.ts",
 		"test:parity": "vitest run --config vitest.parity.config.ts",
 		"test:watch": "vitest",
 		"typecheck": "tsc --noEmit",
@@ -175,6 +176,7 @@
 	"peerDependencies": {
 		"@vitest/eslint-plugin": "^1.6.4",
 		"eslint": "^10.10.0",
+		"eslint-plugin-erasable-syntax-only": "^0.7.3",
 		"eslint-plugin-eslint-plugin": "^7.6.0",
 		"eslint-plugin-jest": "^29.15.0",
 		"eslint-plugin-jest-extended": "^3.0.0",
@@ -190,6 +192,9 @@
 	},
 	"peerDependenciesMeta": {
 		"@vitest/eslint-plugin": {
+			"optional": true
+		},
+		"eslint-plugin-erasable-syntax-only": {
 			"optional": true
 		},
 		"eslint-plugin-eslint-plugin": {

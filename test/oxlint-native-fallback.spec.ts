@@ -50,7 +50,7 @@ async function lintProbe(
 	await fs.mkdir(path.join(temporaryDirectory, "src"), { recursive: true });
 	await fs.writeFile(path.join(temporaryDirectory, "src", "probe.ts"), PROBE);
 
-	const config = oxlintIsentinel({
+	const config = await oxlintIsentinel({
 		name: "test/oxlint-native-fallback",
 		categories: ALL_CATEGORIES,
 		gitignore: false,

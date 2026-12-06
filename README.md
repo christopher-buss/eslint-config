@@ -223,7 +223,7 @@ you):
 }
 ```
 
-It resolves the `eslint` and `oxlint` binaries from your project's
+It resolves the `eslint` package and the `oxlint` binary from your project's
 `node_modules`, so both must be installed locally.
 
 ### What it does
@@ -247,16 +247,18 @@ last run — it uses the TypeScript builder to find the files whose type-aware
 results could have changed (every transitive importer of a changed type, and the
 module a changed `declare module` augments), and if that set is empty it prints
 a short note to stderr and does not start the pass. The fast pass skips the same
-way when none of its files changed. A skipped pass prints the results its cache
-holds, as ESLint would on a cache hit, and an error among them fails the run.
-The type-aware pass skips in the default mode and under `--type-aware only`; the
-fast pass only in the default mode. No pass skips with `--eslint-args`, an
-`eslint-suppressions.json`, or a target that matches no file (a glob). oxlint
-always runs.
+way when none of its files changed. A skipped pass adds the results its cache
+holds to the run's ESLint report, as ESLint would on a cache hit, so an error
+among them fails the run and `--format`, `--quiet`, `--max-warnings` and
+`--output-file` apply to them. The type-aware pass skips in the default mode and
+under `--type-aware only`; the fast pass only in the default mode. No pass skips
+with `--rule`, `--no-inline-config` or `--flag` in `--eslint-args`, with an
+`eslint-suppressions.json`, or with a target that matches no file (a glob).
+oxlint always runs.
 
 Other behaviours:
 
-- Sizes each ESLint pass's `--concurrency` from how many files it will actually
+- Sizes each ESLint pass's `concurrency` from how many files it will actually
   re-lint (its own dirty count), rather than eagerly spinning up a worker per
   CPU. The fast pass is cheap per file, so it packs far more files per worker
   (see `FAST_FILES_PER_WORKER`) than the type-aware pass.
@@ -280,8 +282,8 @@ Other behaviours:
   ([`@isentinel/machine-budget`](https://www.npmjs.com/package/@isentinel/machine-budget)),
   which every tool that uses it on the machine shares. Just before it starts
   oxlint or an ESLint pass, the runner leases the planned workers (one at least)
-  and starts the child with the workers it got: ESLint's `--concurrency`, or
-  oxlint's `--threads`. When other runs hold the machine, the lease waits and
+  and starts the child with the workers it got: ESLint's `concurrency` option,
+  or oxlint's `--threads`. When other runs hold the machine, the lease waits and
   prints why on stderr. When an ESLint child exits, the runner gives the lease
   back with the child's peak memory, so the budget learns what one worker of
   each pass costs. A pass that builds a TypeScript program learns one cost for
@@ -289,10 +291,10 @@ Other behaviours:
   workers grow with their files; until then, each file over 300 adds 1.5 MB to
   the 2 GB estimate. oxlint's lease learns nothing, because its memory does not
   grow with its threads. `MACHINE_BUDGET=off` and CI grant every lease in full
-  at once. A `--threads` in `--oxlint-args`, or a `--concurrency` in
-  `--eslint-args`, is left alone and that child leases nothing. Each child
-  starts as soon as it has its lease, before the next child asks for one, and
-  Ctrl+C stops a lease that is still waiting.
+  at once. A `--threads` in `--oxlint-args` is left alone and that child leases
+  nothing; to fix ESLint's workers, use the runner's own `--concurrency`. Each
+  child starts as soon as it has its lease, before the next child asks for one,
+  and Ctrl+C stops a lease that is still waiting.
 - Keeps a separate ESLint cache per pass so they never invalidate one another:
   `.eslintcache-fast-<key>` (fast pass), `.eslintcache-typeaware-<key>`
   (type-aware pass), and `.eslintcache-<key>` (the full config, used by CI,
@@ -351,6 +353,14 @@ Other behaviours:
 - Lets every child run to completion and returns non-zero if any failed — an
   ordinary lint error in one tool no longer kills the others mid-run.
 
+- Prints **one ESLint report** for the run. Each ESLint child sends its results
+  back to the runner, which joins the messages of every pass for each file and
+  formats them once, after the checks finish. `--max-warnings` counts the
+  warnings of all passes together, and the runner sets the ESLint exit code: 2
+  when a child failed (ESLint's own error text is printed), else 1 for an error
+  or too many warnings, else 0. With `--fix`, when the fix child runs, its
+  report is the only ESLint report printed.
+
 > **Unused eslint-disable directives.** The default two-pass mode does **not**
 > report unused `eslint-disable` directives: a directive naming a rule that
 > lives in the _other_ pass would look unused to the pass that runs it and
@@ -407,11 +417,13 @@ nothing and exits 0 — it never falls back to `.`. A list that is not valid UTF
 or holds an empty entry is refused, as is combining the flag with positional
 paths.
 
-The runner never puts paths on a command line itself either: every oxlint and
-ESLint child is launched as `node <bootstrap> <engine bin>` with no shell, and
-its full argument list is streamed to it over stdin. As a consequence ESLint's
-own `--stdin` / `--stdin-filename` cannot be forwarded through `--eslint-args`
-or `--`.
+The runner never puts paths on a command line itself either. Every oxlint and
+oxfmt child is launched as `node <bootstrap> <engine bin>` with no shell, and
+its full argument list is streamed to it over stdin. Every ESLint child is a
+Node worker that runs ESLint through its Node API; the runner sends it the
+options and paths over IPC, and it sends the results back the same way. As a
+consequence ESLint's own `--stdin` / `--stdin-filename` cannot be passed (see
+[ESLint arguments](#eslint-arguments)).
 
 ### Flags
 
@@ -425,7 +437,7 @@ or `--`.
 | `--no-oxlint-type-aware`       | Skip oxlint's type-aware rules (no `tsrs` or `oxlint-tsgolint` needed).                                                            |
 | `--no-cache`                   | Disable ESLint's on-disk cache.                                                                                                    |
 | `--concurrency <n\|off>`       | Override the concurrency heuristic with a fixed worker count.                                                                      |
-| `--eslint-args "<args>"`       | Extra arguments forwarded verbatim to ESLint.                                                                                      |
+| `--eslint-args "<args>"`       | Extra arguments for ESLint, from a fixed set (see [ESLint arguments](#eslint-arguments)).                                          |
 | `--oxlint-args "<args>"`       | Extra arguments forwarded verbatim to oxlint.                                                                                      |
 | `--files0-from <file\|->`      | Read the paths to lint from a NUL-delimited UTF-8 list (`-` for stdin); an empty list exits 0.                                     |
 | `--print`                      | Print the composed commands without running them.                                                                                  |
@@ -433,6 +445,29 @@ or `--`.
 | `-- <args>`                    | Forward args to the single selected tool (needs `--eslint`/`--oxlint`).                                                            |
 | `-h`, `--help`                 | Show help.                                                                                                                         |
 | `-v`, `--version`              | Show the version.                                                                                                                  |
+
+### ESLint arguments
+
+ESLint runs through its Node API, not its CLI, so `--eslint-args` (and `--` with
+`--eslint`) accepts only these arguments. A long one that takes a value accepts
+`--x value` or `--x=value`; `-f` and `-o` take theirs as the next argument. Any
+other argument is refused with an error that names it.
+
+| Argument                               | Effect                                                                     |
+| -------------------------------------- | -------------------------------------------------------------------------- |
+| `--max-warnings <n>`                   | Exit 1 when the whole run has more than `n` warnings (`-1` turns it off).  |
+| `--quiet`                              | Hide warnings, skip their fixes; `--max-warnings` still counts them.       |
+| `-f`, `--format <name\|path>`          | Format the report with this ESLint formatter.                              |
+| `-o`, `--output-file <path>`           | Write the report to this file instead of stdout.                           |
+| `--rule <json>`                        | Add rules on top of the config, as a JSON object. Repeat to add more.      |
+| `--flag <name>`                        | Turn on an ESLint feature flag. Repeat to add more.                        |
+| `--fix-type <types>`                   | Fix only these types (comma list). Needs `--fix`.                          |
+| `--cache-strategy <metadata\|content>` | How the cache detects changed files (CI uses `content` unless you set it). |
+| `--no-inline-config`                   | Ignore configuration comments in the files.                                |
+
+`--concurrency` is refused: use the runner's own `--concurrency <n|off>`.
+`--print` shows each ESLint child as the `eslint` command line that would do the
+same work.
 
 ### Environment
 
@@ -477,8 +512,8 @@ contents rather than timestamps, which are unreliable across fresh checkouts.
 
 `--agents` emits machine-readable output for AI agents: oxlint runs with
 `--format agent`, and ESLint uses the formatter shipped at
-`@isentinel/eslint-config/formatter-agents`, which the runner resolves and
-passes to `eslint --format` for you.
+`@isentinel/eslint-config/formatter-agents`, which the runner formats the run's
+one ESLint report with. A `--format` in `--eslint-args` wins over it.
 
 It is on by default whenever an AI coding agent session is detected, so agents
 get agent-shaped output without passing the flag. Detection follows
@@ -954,6 +989,11 @@ export default isentinel({
 	name: "project/options",
 });
 ```
+
+The oxlint factory is async, like the ESLint one. Oxlint awaits the default
+export, but composing the config (inside `extends`, spreading it, reading its
+fields) needs `await isentinel(...)`: oxlint silently ignores a Promise in
+`extends`.
 
 Requires the optional peer dependencies: `oxlint` and a type-aware backend,
 `oxlint-tsgolint` or `tsrs`:

@@ -42,8 +42,8 @@ function readJsonc(text: string): Record<string, unknown> {
 	return value;
 }
 
-describe("vscodeSettingsString", () => {
-	it("hands formatting to the oxc extension in standalone mode", ({ expect }) => {
+describe(vscodeSettingsString, () => {
+	it("should hand formatting to the oxc extension in standalone mode", ({ expect }) => {
 		expect.assertions(4);
 
 		const settings = readJsonc(`{${vscodeSettingsString("standalone")}}`);
@@ -57,7 +57,7 @@ describe("vscodeSettingsString", () => {
 		expect(settings).not.toHaveProperty("editor.formatOnSave");
 	});
 
-	it("keeps formatting in ESLint by default", ({ expect }) => {
+	it("should keep formatting in ESLint by default", ({ expect }) => {
 		expect.assertions(2);
 
 		const settings = readJsonc(`{${vscodeSettingsString()}}`);
@@ -68,7 +68,7 @@ describe("vscodeSettingsString", () => {
 });
 
 describe("standalone setup", () => {
-	it("writes oxfmt.config.ts and sets the formatter option", async ({
+	it("should write oxfmt.config.ts and set the formatter option", async ({
 		expect,
 		onTestFinished,
 	}) => {
@@ -85,7 +85,10 @@ describe("standalone setup", () => {
 		);
 	});
 
-	it("hands migrated .eslintignore patterns to oxfmt too", async ({ expect, onTestFinished }) => {
+	it("should hand migrated .eslintignore patterns to oxfmt too", async ({
+		expect,
+		onTestFinished,
+	}) => {
 		expect.assertions(1);
 
 		const cwd = useProject(onTestFinished);
@@ -97,7 +100,7 @@ describe("standalone setup", () => {
 		);
 	});
 
-	it("keeps an existing .oxfmtrc.json and writes no config module", async ({
+	it("should keep an existing .oxfmtrc.json and write no config module", async ({
 		expect,
 		onTestFinished,
 	}) => {
@@ -111,7 +114,10 @@ describe("standalone setup", () => {
 		expect(fs.readFileSync(path.join(cwd, ".oxfmtrc.json"), "utf8")).toBe("{}");
 	});
 
-	it("adds oxfmt and the format scripts to package.json", async ({ expect, onTestFinished }) => {
+	it("should add oxfmt and the format scripts to package.json", async ({
+		expect,
+		onTestFinished,
+	}) => {
 		expect.assertions(2);
 
 		const cwd = useProject(onTestFinished);
@@ -129,7 +135,7 @@ describe("standalone setup", () => {
 		});
 	});
 
-	it("recommends the oxc extension", async ({ expect, onTestFinished }) => {
+	it("should recommend the oxc extension", async ({ expect, onTestFinished }) => {
 		expect.assertions(1);
 
 		const cwd = useProject(onTestFinished);

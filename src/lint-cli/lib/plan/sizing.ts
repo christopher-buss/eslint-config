@@ -265,15 +265,19 @@ function passDirtyCount(
 
 /**
  * Whether a skipped pass's cached results can stand in for an ESLint run.
- * ESLint applies bulk suppressions, `--quiet`, `--max-warnings`, custom
- * formatters and `--rule` overrides after (or around) its cache, so any extra
- * ESLint argument, or a suppressions file, makes the runner run ESLint.
+ *
+ * The run's report applies `--format`, `--quiet`, `--max-warnings` and
+ * `--output-file` to cached results as to fresh ones. `--rule`,
+ * `--no-inline-config` and `--flag` change the results themselves, and ESLint
+ * applies bulk suppressions after its cache, so any of these makes the runner
+ * run ESLint.
  *
  * @param context - The shared sizing inputs.
- * @returns Whether the replay reproduces what ESLint would print.
+ * @returns Whether the cached results are what ESLint would report.
  */
 function canReplay(context: SizePassContext): boolean {
-	if (context.options.eslintArgs.length > 0) {
+	const { flags, inlineConfig, rules } = context.options.eslintArgs;
+	if (!inlineConfig || flags.length > 0 || Object.keys(rules).length > 0) {
 		return false;
 	}
 

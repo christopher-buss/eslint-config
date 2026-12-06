@@ -64,7 +64,7 @@ function isNativePlugin(prefix: string): prefix is OxlintPlugin {
  */
 const consumerAnchor = pathToFileURL(`${process.cwd()}/`).href;
 
-const specifierCache = new Map<string, string | undefined>();
+const specifierCache = new Map<string, string>();
 
 export interface SplitOxlintRules {
 	jsPluginRules: Rules;
@@ -640,17 +640,23 @@ function resolveFrom(specifier: string, anchor?: string): string | undefined {
  * Resolving here (from our package first, then the consumer) and emitting an
  * absolute specifier makes loading independent of the consumer's layout.
  *
+ * Only hits are cached: the factory's install prompt can add a missing peer
+ * during the run, and a cached miss would keep it unresolved.
+ *
  * @param specifier - The plugin package specifier.
  * @returns The resolved specifier, or `undefined` when it resolves nowhere.
  */
 function tryResolveJsPlugin(specifier: string): string | undefined {
 	const cached = specifierCache.get(specifier);
-	if (cached !== undefined || specifierCache.has(specifier)) {
+	if (cached !== undefined) {
 		return cached;
 	}
 
 	const resolved = resolveFrom(specifier) ?? resolveFrom(specifier, consumerAnchor);
-	specifierCache.set(specifier, resolved);
+	if (resolved !== undefined) {
+		specifierCache.set(specifier, resolved);
+	}
+
 	return resolved;
 }
 

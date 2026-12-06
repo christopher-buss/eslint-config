@@ -43,7 +43,7 @@ async function eslintSeverities(options: Case): Promise<Severities> {
 	return severities;
 }
 
-function oxlintSeverities(options: Case): Severities {
+async function oxlintSeverities(options: Case): Promise<Severities> {
 	const base: OxlintFactoryOptions = {
 		name: "test/severity",
 		formatters: false,
@@ -55,7 +55,7 @@ function oxlintSeverities(options: Case): Severities {
 	};
 	const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
 	try {
-		const config = oxlintIsentinel(base, {
+		const config = await oxlintIsentinel(base, {
 			name: "test/severity/user",
 			files: ["**/*.ts"],
 			rules: USER_RULES,
@@ -79,7 +79,7 @@ const factories = [
 ] as const;
 
 describe.for(factories)("%s default severity", ([, resolve]) => {
-	it("keeps warn in the editor", async ({ expect }) => {
+	it("should keep warn in the editor", async ({ expect }) => {
 		expect.assertions(1);
 
 		const severities = await resolve({ isInEditor: true });
@@ -87,7 +87,7 @@ describe.for(factories)("%s default severity", ([, resolve]) => {
 		expect(severities["eqeqeq"]).toBe("warn");
 	});
 
-	it("promotes warn to error outside the editor", async ({ expect }) => {
+	it("should promote warn to error outside the editor", async ({ expect }) => {
 		expect.assertions(1);
 
 		const severities = await resolve({ isInEditor: false });
@@ -95,7 +95,7 @@ describe.for(factories)("%s default severity", ([, resolve]) => {
 		expect(severities["eqeqeq"]).toBe("error");
 	});
 
-	it("lets an explicit defaultSeverity win outside the editor", async ({ expect }) => {
+	it("should let an explicit defaultSeverity win outside the editor", async ({ expect }) => {
 		expect.assertions(1);
 
 		const severities = await resolve({ defaultSeverity: "warn", isInEditor: false });
@@ -103,7 +103,7 @@ describe.for(factories)("%s default severity", ([, resolve]) => {
 		expect(severities["eqeqeq"]).toBe("warn");
 	});
 
-	it("leaves sonar/todo-tag out of the promotion", async ({ expect }) => {
+	it("should leave sonar/todo-tag out of the promotion", async ({ expect }) => {
 		expect.assertions(1);
 
 		const severities = await resolve({ isInEditor: false });
@@ -111,7 +111,10 @@ describe.for(factories)("%s default severity", ([, resolve]) => {
 		expect(severities["sonar/todo-tag"]).toBe("warn");
 	});
 
-	it("resolves the same config under an agent session", async ({ expect, onTestFinished }) => {
+	it("should resolve the same config under an agent session", async ({
+		expect,
+		onTestFinished,
+	}) => {
 		expect.assertions(1);
 
 		onTestFinished(() => {
@@ -148,7 +151,7 @@ function warnRules(configs: Array<{ rules?: Record<string, unknown> | undefined 
 	return [...names].sort();
 }
 
-function oxlintWarnRules(config: ReturnType<typeof oxlintIsentinel>): Array<string> {
+function oxlintWarnRules(config: Awaited<ReturnType<typeof oxlintIsentinel>>): Array<string> {
 	return warnRules([config, ...(config.overrides ?? [])]);
 }
 
@@ -156,7 +159,7 @@ function oxlintWarnRules(config: ReturnType<typeof oxlintIsentinel>): Array<stri
 // show authored severities. These lists pin them: built in editor mode, where
 // nothing is promoted.
 describe("authored warn rules in editor mode", () => {
-	it("matches for the eslint factory", async ({ expect }) => {
+	it("should match for the eslint factory", async ({ expect }) => {
 		expect.assertions(1);
 
 		const composer = await isentinel({
@@ -168,10 +171,10 @@ describe("authored warn rules in editor mode", () => {
 		expect(warnRules([...composer])).toMatchSnapshot();
 	});
 
-	it("matches for the oxlint factory", ({ expect }) => {
+	it("should match for the oxlint factory", async ({ expect }) => {
 		expect.assertions(1);
 
-		const config = oxlintIsentinel({
+		const config = await oxlintIsentinel({
 			name: "test/warn",
 			...packageOptions,
 			isInEditor: true,
@@ -182,10 +185,10 @@ describe("authored warn rules in editor mode", () => {
 });
 
 describe("oxlint categories", () => {
-	it("promotes a warn category outside the editor", ({ expect }) => {
+	it("should promote a warn category outside the editor", async ({ expect }) => {
 		expect.assertions(2);
 
-		const config = oxlintIsentinel({
+		const config = await oxlintIsentinel({
 			name: "test/categories",
 			...packageOptions,
 			categories: { correctness: "warn" },
@@ -196,10 +199,10 @@ describe("oxlint categories", () => {
 		expect(config.categories!.style).toBe("off");
 	});
 
-	it("keeps a warn category in the editor", ({ expect }) => {
+	it("should keep a warn category in the editor", async ({ expect }) => {
 		expect.assertions(1);
 
-		const config = oxlintIsentinel({
+		const config = await oxlintIsentinel({
 			name: "test/categories",
 			...packageOptions,
 			categories: { correctness: "warn" },

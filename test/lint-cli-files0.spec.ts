@@ -9,15 +9,17 @@ import process from "node:process";
 import { Readable } from "node:stream";
 import { fileURLToPath } from "node:url";
 import type { TestContext } from "vitest";
-import { describe, it } from "vitest";
+import { describe, it, vi } from "vitest";
 
 import { isRecord, isStringArray } from "../src/guards.ts";
 import { writeHybridStatus } from "../src/hybrid-status.ts";
+import { NO_ESLINT_ARGS } from "../src/lint-cli/lib/cli/eslint-args.ts";
 import { parseArguments } from "../src/lint-cli/lib/cli/options.ts";
 import { CliError } from "../src/lint-cli/lib/cli/types.ts";
 import { executeStaged } from "../src/lint-cli/lib/exec/execute.ts";
 import type { RunLintOptions } from "../src/lint-cli/lib/run.ts";
 import { runLint } from "../src/lint-cli/lib/run.ts";
+import { writeFakeEslint } from "./lint-cli-helpers.ts";
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const CLI_ENTRY = path.join(REPO_ROOT, "src", "lint-cli", "index.ts");
@@ -79,7 +81,8 @@ function temporaryDirectory(onTestFinished: TestContext["onTestFinished"]): stri
 	return fs.realpathSync(directory);
 }
 
-function writeFakeToolBin(directory: string, name: string, body: string): string {
+function writeFakeOxlint(directory: string, body: string): string {
+	const name = "oxlint";
 	const packageDirectory = path.join(directory, "node_modules", name);
 	fs.mkdirSync(packageDirectory, { recursive: true });
 	fs.writeFileSync(
@@ -106,6 +109,22 @@ function recordingBin(log: string, name: string): string {
 		`bin:${JSON.stringify(name)},argv:process.argv.slice(2),` +
 		"typeAware:process.env.ESLINT_TYPE_AWARE??null})+String.fromCharCode(10));" +
 		"process.exitCode=0;"
+	);
+}
+
+/**
+ * The fake ESLint's `lintFiles` body that records a worker like
+ * {@link recordingBin} records an engine: its concurrency and targets as the
+ * argv `eslint` would have had.
+ *
+ * @param log - The log file.
+ * @returns The body.
+ */
+function recordingLint(log: string): string {
+	return (
+		`fs.appendFileSync(${JSON.stringify(log)},JSON.stringify({` +
+		'bin:"eslint",argv:["--concurrency",String(options.concurrency),...patterns],' +
+		"typeAware:process.env.ESLINT_TYPE_AWARE??null})+String.fromCharCode(10));"
 	);
 }
 
@@ -145,8 +164,8 @@ function recordingFixture(onTestFinished: TestContext["onTestFinished"]): {
 } {
 	const directory = temporaryDirectory(onTestFinished);
 	const log = path.join(directory, "children.jsonl");
-	writeFakeToolBin(directory, "eslint", recordingBin(log, "eslint"));
-	writeFakeToolBin(directory, "oxlint", recordingBin(log, "oxlint"));
+	writeFakeEslint(directory, recordingLint(log));
+	writeFakeOxlint(directory, recordingBin(log, "oxlint"));
 	writeHybridStatus(directory, true);
 	for (const name of [...SELECTED, UNSELECTED]) {
 		fs.writeFileSync(path.join(directory, name), "export const value = 1;\n");
@@ -183,7 +202,7 @@ async function runQuietly(
 }
 
 describe("--files0-from parsing", () => {
-	it("leaves the paths empty for the list to fill, never the '.' default", ({ expect }) => {
+	it("should leave the paths empty for the list to fill, never the '.' default", ({ expect }) => {
 		expect.assertions(2);
 
 		const options = parseArguments(["--files0-from", "-"], {});
@@ -192,13 +211,13 @@ describe("--files0-from parsing", () => {
 		expect(options.paths).toStrictEqual([]);
 	});
 
-	it("accepts the inline form", ({ expect }) => {
+	it("should accept the inline form", ({ expect }) => {
 		expect.assertions(1);
 
 		expect(parseArguments(["--files0-from=list.bin"], {}).filesFrom).toBe("list.bin");
 	});
 
-	it("refuses positional paths alongside a list", ({ expect }) => {
+	it("should refuse positional paths alongside a list", ({ expect }) => {
 		expect.assertions(1);
 
 		expect(() => parseArguments(["--files0-from", "-", "src"], {})).toThrow(
@@ -206,7 +225,7 @@ describe("--files0-from parsing", () => {
 		);
 	});
 
-	it("refuses a repeated or empty --files0-from", ({ expect }) => {
+	it("should refuse a repeated or empty --files0-from", ({ expect }) => {
 		expect.assertions(3);
 
 		expect(() => parseArguments(["--files0-from", "a", "--files0-from=b"], {})).toThrow(
@@ -216,7 +235,7 @@ describe("--files0-from parsing", () => {
 		expect(() => parseArguments(["--files0-from"], {})).toThrow(CliError);
 	});
 
-	it("refuses ESLint's stdin source flags, which the engine's stdin cannot serve", ({
+	it("should refuse ESLint's stdin source flags, which the engine's stdin cannot serve", ({
 		expect,
 	}) => {
 		expect.assertions(3);
@@ -233,7 +252,7 @@ describe("--files0-from parsing", () => {
 });
 
 describe("runLint --files0-from", () => {
-	it("treats an empty list as a successful no-op that spawns nothing", async ({
+	it("should treat an empty list as a successful no-op that spawns nothing", async ({
 		expect,
 		onTestFinished,
 	}) => {
@@ -250,7 +269,7 @@ describe("runLint --files0-from", () => {
 		expect(readRecorded(log)).toStrictEqual([]);
 	});
 
-	it("rejects a list that is not valid UTF-8 without linting anything", async ({
+	it("should reject a list that is not valid UTF-8 without linting anything", async ({
 		expect,
 		onTestFinished,
 	}) => {
@@ -265,7 +284,7 @@ describe("runLint --files0-from", () => {
 		expect(readRecorded(log)).toStrictEqual([]);
 	});
 
-	it("rejects an empty entry rather than guessing what it meant", async ({
+	it("should reject an empty entry rather than guessing what it meant", async ({
 		expect,
 		onTestFinished,
 	}) => {
@@ -280,7 +299,7 @@ describe("runLint --files0-from", () => {
 		expect(readRecorded(log)).toStrictEqual([]);
 	});
 
-	it("rejects an unreadable list file", async ({ expect, onTestFinished }) => {
+	it("should reject an unreadable list file", async ({ expect, onTestFinished }) => {
 		expect.assertions(1);
 
 		const { directory } = recordingFixture(onTestFinished);
@@ -290,7 +309,7 @@ describe("runLint --files0-from", () => {
 		);
 	});
 
-	it("hands every engine of a concurrent run the exact selected paths", async ({
+	it("should hand every engine of a concurrent run the exact selected paths", async ({
 		expect,
 		onTestFinished,
 	}) => {
@@ -307,15 +326,17 @@ describe("runLint --files0-from", () => {
 
 		expect(code).toBe(0);
 		expect(children.map((child) => child.bin).toSorted()).toStrictEqual(["eslint", "oxlint"]);
-		// A hyphen-led name would read as a flag, so both engines get it
-		// anchored.
-		expect(children.map((child) => targetsOf(child, selected.length))).toStrictEqual([
-			selected.map(asArgument),
-			selected.map(asArgument),
-		]);
+
+		const targets = Object.fromEntries(
+			children.map((child) => [child.bin, targetsOf(child, selected.length)]),
+		);
+
+		// A hyphen-led name would read as a flag, so oxlint gets it anchored;
+		// the ESLint worker gets the paths as data.
+		expect(targets).toStrictEqual({ eslint: selected, oxlint: selected.map(asArgument) });
 	});
 
-	it("hands a sequential run's lone engine the exact selected paths, read from a file", async ({
+	it("should hand a sequential run's lone engine the exact selected paths, read from a file", async ({
 		expect,
 		onTestFinished,
 	}) => {
@@ -334,10 +355,10 @@ describe("runLint --files0-from", () => {
 
 		expect(code).toBe(0);
 		expect(children).toHaveLength(1);
-		expect(targetsOf(children[0]!, selected.length)).toStrictEqual(selected.map(asArgument));
+		expect(targetsOf(children[0]!, selected.length)).toStrictEqual(selected);
 	});
 
-	it("carries 5,000 distinct files (well past any command-line limit) in one run", async ({
+	it("should carry 5,000 distinct files (well past any command-line limit) in one run", async ({
 		expect,
 		onTestFinished,
 	}) => {
@@ -359,13 +380,17 @@ describe("runLint --files0-from", () => {
 		}
 
 		const listBytes = encodeList(selected);
+		const stderr = vi.spyOn(process.stderr, "write").mockReturnValue(true);
+		onTestFinished(() => {
+			stderr.mockRestore();
+		});
 		const code = await runQuietly(
 			["--files0-from", "-", "--type-aware=off", "--no-oxlint-type-aware", "--no-agents"],
 			directory,
 			{ environment: { LINT_MAX_WORKERS: "4" }, stdin: stdinOf(listBytes) },
 		);
 		const children = readRecorded(log);
-		const eslintArgv = children.find((child) => child.bin === "eslint")!.argv;
+		const spawnLines = stderr.mock.calls.map((call) => String(call[0])).join("");
 
 		expect(listBytes.byteLength).toBeGreaterThan(64 * 1024);
 		expect(code).toBe(0);
@@ -376,8 +401,9 @@ describe("runLint --files0-from", () => {
 			selected,
 		]);
 		// Sized from 5,000 dirty files, not from a handful: the fast pass packs
-		// 800 files per worker, so this reaches the cap.
-		expect(eslintArgv[eslintArgv.indexOf("--concurrency") + 1]).toBe("4");
+		// 800 files per worker, so this reaches the cap. The child runs with
+		// what the machine budget granted of that plan.
+		expect(spawnLines).toMatch(/spawned eslint \(budget: \d of 4 workers\)/);
 	}, 60_000);
 });
 
@@ -418,7 +444,7 @@ describe("engine bootstrap", () => {
 		});
 	}
 
-	it("installs the streamed arguments as the engine's own argv", async ({
+	it("should install the streamed arguments as the engine's own argv", async ({
 		expect,
 		onTestFinished,
 	}) => {
@@ -432,7 +458,7 @@ describe("engine bootstrap", () => {
 		expect(JSON.parse(stdout)).toStrictEqual({ argv: [process.execPath, bin, ...args] });
 	});
 
-	it("exits 2 with a message when the argument payload is malformed", async ({
+	it("should exit 2 with a message when the argument payload is malformed", async ({
 		expect,
 		onTestFinished,
 	}) => {
@@ -516,8 +542,12 @@ describe.skipIf(process.platform === "win32")("cancellation", () => {
 			'const fs=require("node:fs");' +
 			`fs.writeFileSync(require("node:path").join(${JSON.stringify(pidDirectory)},String(process.pid)),"");` +
 			"setInterval(()=>{},1000);";
-		writeFakeToolBin(directory, "eslint", hang);
-		writeFakeToolBin(directory, "oxlint", hang);
+		writeFakeEslint(
+			directory,
+			`fs.writeFileSync(${JSON.stringify(pidDirectory)} + "/" + String(process.pid), "");
+			await new Promise(() => setInterval(() => {}, 1000));`,
+		);
+		writeFakeOxlint(directory, hang);
 		writeHybridStatus(directory, true);
 		fs.writeFileSync(path.join(directory, "a.ts"), "export {};\n");
 
@@ -546,7 +576,7 @@ describe.skipIf(process.platform === "win32")("cancellation", () => {
 		return { code, pids: pids() };
 	}
 
-	it("stops every engine of a concurrent run and exits with the signal's code", async ({
+	it("should stop every engine of a concurrent run and exit with the signal's code", async ({
 		expect,
 		onTestFinished,
 	}) => {
@@ -563,7 +593,7 @@ describe.skipIf(process.platform === "win32")("cancellation", () => {
 		expect(pids.filter((pid) => isAlive(pid))).toStrictEqual([]);
 	}, 40_000);
 
-	it("stops the engine of a sequential run and starts nothing after it", async ({
+	it("should stop the engine of a sequential run and start nothing after it", async ({
 		expect,
 		onTestFinished,
 	}) => {
@@ -597,7 +627,7 @@ function killRecordedPid(pidFile: string): void {
 }
 
 describe.skipIf(process.platform === "win32")("staged cancellation", () => {
-	it("starts no deferred child after a SIGINT during planning, fails, and resets per run", async ({
+	it("should start no deferred child after a SIGINT during planning, fail, and reset per run", async ({
 		expect,
 		onTestFinished,
 	}) => {
@@ -605,9 +635,8 @@ describe.skipIf(process.platform === "win32")("staged cancellation", () => {
 
 		const { directory, log } = recordingFixture(onTestFinished);
 		const pidFile = path.join(directory, "eager.pid");
-		writeFakeToolBin(
+		writeFakeOxlint(
 			directory,
-			"oxlint",
 			`require("node:fs").writeFileSync(${JSON.stringify(pidFile)},String(process.pid));` +
 				"setInterval(()=>{},1000);",
 		);
@@ -622,7 +651,27 @@ describe.skipIf(process.platform === "win32")("staged cancellation", () => {
 				// Stands in for a Ctrl+C pressed while the TypeScript builder
 				// blocks the event loop: the listeners run, the planner returns.
 				process.emit("SIGINT", "SIGINT");
-				return [{ args: [], bin: "eslint", env: {}, label: "typed", watchHeap: false }];
+				return [
+					{
+						agentsFormatterPath: undefined,
+						bin: "eslint",
+						env: {},
+						eslintArgs: NO_ESLINT_ARGS,
+						label: "typed",
+						request: {
+							options: {
+								allowInlineConfig: true,
+								cache: false,
+								concurrency: "off",
+								fix: false,
+								flags: [],
+								warnIgnored: false,
+							},
+							targets: ["."],
+						},
+						watchHeap: false,
+					},
+				];
 			},
 		);
 
@@ -714,7 +763,7 @@ describe("isentinel-lint over real engines", () => {
 	const selected = SELECTED;
 	const checkArgs = ["--files0-from", "-", "--no-oxlint-type-aware", "--no-agents"];
 
-	it("lints exactly the listed files with both engines, then skips the typed pass", async ({
+	it("should lint exactly the listed files with both engines, then skip the typed pass", async ({
 		expect,
 		onTestFinished,
 	}) => {
@@ -742,7 +791,7 @@ describe("isentinel-lint over real engines", () => {
 		expect(second.output).toContain("skipping the type-aware ESLint pass");
 	}, 60_000);
 
-	it("fixes exactly the listed files", async ({ expect, onTestFinished }) => {
+	it("should fix exactly the listed files", async ({ expect, onTestFinished }) => {
 		expect.assertions(3);
 
 		const directory = realEngineFixture(onTestFinished, false);
@@ -756,7 +805,7 @@ describe("isentinel-lint over real engines", () => {
 		expect(fixed(UNSELECTED)).toBe(false);
 	}, 60_000);
 
-	it("lints a 5,000-path list in one invocation without overflowing a command line", async ({
+	it("should lint a 5,000-path list in one invocation without overflowing a command line", async ({
 		expect,
 		onTestFinished,
 	}) => {

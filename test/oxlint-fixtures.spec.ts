@@ -17,7 +17,7 @@ const FIXTURES_INPUT = path.resolve(PROJECT_ROOT, "fixtures", "input");
 
 describe("oxlint standalone fixtures", () => {
 	it(
-		"checks top-level default export names in both engines",
+		"should check top-level default export names in both engines",
 		async ({ expect, onTestFinished }) => {
 			expect.assertions(2);
 
@@ -48,7 +48,7 @@ describe("oxlint standalone fixtures", () => {
 				isInEditor: false,
 				spellCheck: false,
 			} as const;
-			const oxlint = oxlintIsentinel({ ...options, options: { typeAware: false } });
+			const oxlint = await oxlintIsentinel({ ...options, options: { typeAware: false } });
 			await fs.writeFile(path.join(directory, ".oxlintrc.json"), JSON.stringify(oxlint));
 			const oxlintDiagnostics = runOxlint(directory, true).filter((message) => {
 				return message.endsWith(" flawless(filename-match-default-export)");
@@ -87,7 +87,7 @@ describe("oxlint standalone fixtures", () => {
 			const temporaryDirectory = path.resolve(OXLINT_FIXTURES_TEMP, "oxlint-standalone");
 			await fs.cp(FIXTURES_INPUT, temporaryDirectory, { recursive: true });
 
-			const config = oxlintIsentinel({
+			const config = await oxlintIsentinel({
 				name: "test/oxlint-fixtures",
 				gitignore: false,
 				isInEditor: false,
@@ -119,7 +119,7 @@ describe("oxlint standalone fixtures", () => {
 				'export const RECIEVE_MESAGE = "definately wrogn";\n',
 			);
 
-			const config = oxlintIsentinel({
+			const config = await oxlintIsentinel({
 				name: "test/oxlint-spellcheck",
 				gitignore: false,
 				isInEditor: false,
@@ -165,7 +165,7 @@ describe("oxlint standalone fixtures", () => {
 				].join("\n"),
 			);
 
-			const config = oxlintIsentinel({
+			const config = await oxlintIsentinel({
 				name: "test/oxlint-unicorn-lonely-if",
 				formatters: false,
 				gitignore: false,

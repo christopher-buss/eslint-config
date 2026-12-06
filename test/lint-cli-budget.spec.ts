@@ -1,5 +1,6 @@
-import type { Lease, LeaseReport, LeaseRequest, TreePeaks } from "@isentinel/machine-budget";
+import type { LeaseRequest, TreePeaks } from "@isentinel/machine-budget";
 
+import { spawn } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -7,15 +8,25 @@ import process from "node:process";
 import type { TestContext } from "vitest";
 import { describe, it, vi } from "vitest";
 
+import { NO_ESLINT_ARGS } from "../src/lint-cli/lib/cli/eslint-args.ts";
 import type {
 	ChildCommand,
 	ComposeContext,
+	EngineCommand,
+	EslintCommand,
 	LintCliOptions,
 	WorkerDemand,
 } from "../src/lint-cli/lib/cli/types.ts";
-import type { BudgetBackend, ChildLease, RunBudget } from "../src/lint-cli/lib/exec/budget.ts";
+import type {
+	BudgetBackend,
+	ChildLease,
+	JobLease,
+	LeasedCommand,
+	RunBudget,
+} from "../src/lint-cli/lib/exec/budget.ts";
 import {
 	applyGrant,
+	BUDGET_CLIENT,
 	createRunBudget,
 	joinOnFirstLease,
 	openRunBudget,
@@ -31,13 +42,14 @@ import {
 	resolveOxlintThreads,
 } from "../src/lint-cli/lib/plan/concurrency.ts";
 import type { PassHeap } from "../src/lint-cli/lib/plan/heap.ts";
+import { writeFakeEslint } from "./lint-cli-helpers.ts";
 
 const MIB = 1024 * 1024;
 
 /** What the fake budget recorded. */
 interface FakeRecord {
 	closed: number;
-	releases: Array<LeaseReport | undefined>;
+	releases: Array<Parameters<JobLease["release"]>[0]>;
 	requests: Array<LeaseRequest>;
 	watched: Array<number>;
 }
@@ -49,6 +61,8 @@ interface FakeOptions {
 	peaks?: TreePeaks;
 	/** Makes `leaseAsync` reject. */
 	reject?: Error;
+	/** Gives each lease a job that starts its child. */
+	spawn?: JobLease["spawn"];
 }
 
 function fakeBackend(fake: FakeOptions = {}): { backend: BudgetBackend; record: FakeRecord } {
@@ -65,11 +79,12 @@ function fakeBackend(fake: FakeOptions = {}): { backend: BudgetBackend; record: 
 					throw fake.reject;
 				}
 
-				const lease: Lease = {
+				const lease: JobLease = {
 					memoryPerWorker: request.memoryPerWorker,
 					release: (report) => {
 						record.releases.push(report);
 					},
+					spawn: fake.spawn,
 					workers: fake.grant?.(request) ?? request.maxWorkers,
 				};
 				return lease;
@@ -84,24 +99,17 @@ function fakeBackend(fake: FakeOptions = {}): { backend: BudgetBackend; record: 
 	return { backend, record };
 }
 
+function unusedSpawn(): never {
+	throw new Error("this test starts no child");
+}
+
 function demand(overrides: Partial<WorkerDemand> = {}): WorkerDemand {
 	return {
-		flag: "--concurrency",
 		maxWorkers: 4,
 		memoryPerWorkerMb: 512,
 		pass: "eslint-fast",
+		unit: "workers",
 		...overrides,
-	};
-}
-
-function eslintChild(workers: WorkerDemand = demand()): ChildCommand {
-	return {
-		args: ["--cache", "--no-warn-ignored", "--concurrency", "4", "src"],
-		bin: "eslint",
-		env: {},
-		label: "fast",
-		watchHeap: false,
-		workers,
 	};
 }
 
@@ -111,7 +119,7 @@ function options(overrides: Partial<LintCliOptions> = {}): LintCliOptions {
 		cache: true,
 		concurrency: undefined,
 		eslint: false,
-		eslintArgs: [],
+		eslintArgs: NO_ESLINT_ARGS,
 		filesFrom: undefined,
 		fix: false,
 		oxfmt: true,
@@ -141,38 +149,61 @@ function baseContext(overrides: Partial<ComposeContext> = {}): ComposeContext {
 	};
 }
 
-describe("applyGrant", () => {
-	it("replaces the planned ESLint concurrency with the granted workers", ({ expect }) => {
-		expect.assertions(1);
+function eslintChild(workers: WorkerDemand = demand()): EslintCommand {
+	return {
+		...composeEslintCommand(
+			options(),
+			baseContext({ concurrency: 4, eslintLabel: "fast", paths: ["src"] }),
+		),
+		workers,
+	};
+}
 
-		expect(applyGrant(eslintChild(), 3).args).toStrictEqual([
-			"--cache",
-			"--no-warn-ignored",
-			"--concurrency",
-			"3",
-			"src",
-		]);
+function concurrencyOf(command: ChildCommand): "off" | number | undefined {
+	return command.bin === "eslint" ? command.request.options.concurrency : undefined;
+}
+
+function argsOf(command: ChildCommand): Array<string> {
+	return command.bin === "eslint" ? [] : command.args;
+}
+
+describe(applyGrant, () => {
+	it("should set the request's concurrency to the granted workers", ({ expect }) => {
+		expect.assertions(2);
+
+		const planned = eslintChild();
+		const granted = applyGrant(planned, 3);
+
+		expect(concurrencyOf(granted)).toBe(3);
+		// Nothing else about the request changes.
+		expect(granted).toStrictEqual({
+			...planned,
+			request: {
+				...planned.request,
+				options: { ...planned.request.options, concurrency: 3 },
+			},
+		});
 	});
 
-	it("runs ESLint on the main thread when one worker is granted", ({ expect }) => {
+	it("should run ESLint on the main thread when one worker is granted", ({ expect }) => {
 		expect.assertions(1);
 
-		expect(applyGrant(eslintChild(), 1).args).toContain("off");
+		expect(concurrencyOf(applyGrant(eslintChild(), 1))).toBe("off");
 	});
 
-	it("adds the granted thread count to oxlint", ({ expect }) => {
+	it("should add the granted thread count to oxlint", ({ expect }) => {
 		expect.assertions(1);
 
-		const oxlint: ChildCommand = {
+		const oxlint: EngineCommand = {
 			args: ["--no-error-on-unmatched-pattern", "."],
 			bin: "oxlint",
 			env: {},
 			label: "oxc",
 			watchHeap: false,
-			workers: demand({ flag: "--threads", pass: undefined }),
+			workers: demand({ pass: undefined, unit: "threads" }),
 		};
 
-		expect(applyGrant(oxlint, 2).args).toStrictEqual([
+		expect(argsOf(applyGrant(oxlint, 2))).toStrictEqual([
 			"--threads",
 			"2",
 			"--no-error-on-unmatched-pattern",
@@ -181,8 +212,8 @@ describe("applyGrant", () => {
 	});
 });
 
-describe("createRunBudget", () => {
-	it("leases nothing for a child without a worker demand", async ({ expect }) => {
+describe(createRunBudget, () => {
+	it("should lease nothing for a child without a worker demand", async ({ expect }) => {
 		expect.assertions(3);
 
 		const { backend, record } = fakeBackend();
@@ -194,7 +225,7 @@ describe("createRunBudget", () => {
 		expect(record.requests).toStrictEqual([]);
 	});
 
-	it("leases each child under its pass and project", async ({ expect }) => {
+	it("should lease each child under its pass and project", async ({ expect }) => {
 		expect.assertions(1);
 
 		const { backend, record } = fakeBackend();
@@ -213,12 +244,12 @@ describe("createRunBudget", () => {
 	// oxlint's memory does not grow with its threads: most of it is the
 	// type-aware backend. A cost learned per thread would scale a whole run's
 	// peak by the thread count on the next lease.
-	it("leases a child with no cost pass without a cost or a report", async ({ expect }) => {
+	it("should lease a child with no cost pass without a cost or a report", async ({ expect }) => {
 		expect.assertions(3);
 
 		const { backend, record } = fakeBackend();
 		const lease = await createRunBudget(backend, "app").lease(
-			eslintChild(demand({ flag: "--threads", pass: undefined })),
+			eslintChild(demand({ pass: undefined, unit: "threads" })),
 		);
 		lease.watch(4242);
 		lease.release();
@@ -228,17 +259,17 @@ describe("createRunBudget", () => {
 		expect(record.releases).toStrictEqual([undefined]);
 	});
 
-	it("starts the child with the workers the budget granted", async ({ expect }) => {
+	it("should start the child with the workers the budget granted", async ({ expect }) => {
 		expect.assertions(2);
 
 		const { backend } = fakeBackend({ grant: () => 2 });
 		const lease = await createRunBudget(backend, "app").lease(eslintChild());
 
-		expect(lease.command.args).toContain("2");
+		expect(concurrencyOf(lease.command)).toBe(2);
 		expect(lease.grant).toBe("budget: 2 of 4 workers");
 	});
 
-	it("releases with the tree's peak memory", async ({ expect }) => {
+	it("should release with the tree's peak memory", async ({ expect }) => {
 		expect.assertions(2);
 
 		const { backend, record } = fakeBackend();
@@ -253,7 +284,7 @@ describe("createRunBudget", () => {
 		expect(record.releases).toStrictEqual([{ peakMemory: 900 * MIB }]);
 	});
 
-	it("releases with no report when the peak is unknown", async ({ expect }) => {
+	it("should release with no report when the peak is unknown", async ({ expect }) => {
 		expect.assertions(1);
 
 		const { backend, record } = fakeBackend({
@@ -266,7 +297,7 @@ describe("createRunBudget", () => {
 		expect(record.releases).toStrictEqual([undefined]);
 	});
 
-	it("releases with no report when the child never started", async ({ expect }) => {
+	it("should release with no report when the child never started", async ({ expect }) => {
 		expect.assertions(2);
 
 		const { backend, record } = fakeBackend();
@@ -278,7 +309,50 @@ describe("createRunBudget", () => {
 		expect(record.releases).toStrictEqual([undefined]);
 	});
 
-	it("releases a lease only once", async ({ expect }) => {
+	it("should release a lease with a job with how the child ended", async ({ expect }) => {
+		expect.assertions(1);
+
+		const { backend, record } = fakeBackend({ spawn: unusedSpawn });
+		const passed = await createRunBudget(backend, "app").lease(eslintChild());
+		passed.watch(4242);
+		passed.release("passed");
+		const failed = await createRunBudget(backend, "app").lease(eslintChild());
+		failed.release("failed");
+
+		expect(record.releases).toStrictEqual([
+			{ end: "passed", peakMemory: 900 * MIB },
+			{ end: "failed" },
+		]);
+	});
+
+	// A lease without a job is version 0.2.1, which reads any report as a peak.
+	it("should release a lease without a job with no end", async ({ expect }) => {
+		expect.assertions(1);
+
+		const { backend, record } = fakeBackend();
+		const watched = await createRunBudget(backend, "app").lease(eslintChild());
+		watched.watch(4242);
+		watched.release("passed");
+		const unwatched = await createRunBudget(backend, "app").lease(eslintChild());
+		unwatched.release("failed");
+
+		expect(record.releases).toStrictEqual([{ peakMemory: 900 * MIB }, undefined]);
+	});
+
+	it("should hand the child the spawn of its lease's job", async ({ expect }) => {
+		expect.assertions(2);
+
+		const withJob = await createRunBudget(
+			fakeBackend({ spawn: unusedSpawn }).backend,
+			"app",
+		).lease(eslintChild());
+		const withoutJob = await createRunBudget(fakeBackend().backend, "app").lease(eslintChild());
+
+		expect(withJob.spawn).toBe(unusedSpawn);
+		expect(withoutJob.spawn).toBeUndefined();
+	});
+
+	it("should release a lease only once", async ({ expect }) => {
 		expect.assertions(1);
 
 		const { backend, record } = fakeBackend();
@@ -289,7 +363,7 @@ describe("createRunBudget", () => {
 		expect(record.releases).toHaveLength(1);
 	});
 
-	it("runs the planned child when the budget fails to lease", async ({ expect }) => {
+	it("should run the planned child when the budget fails to lease", async ({ expect }) => {
 		expect.assertions(3);
 
 		const { backend } = fakeBackend({ reject: new Error("ledger locked") });
@@ -306,11 +380,13 @@ describe("createRunBudget", () => {
 		]);
 	});
 
-	it("reports no failure for a lease that ends after the budget closed", async ({ expect }) => {
+	it("should report no failure for a lease that ends after the budget closed", async ({
+		expect,
+	}) => {
 		expect.assertions(2);
 
 		const lines: Array<string> = [];
-		const failed = Promise.withResolvers<Lease>();
+		const failed = Promise.withResolvers<JobLease>();
 		const { backend } = fakeBackend();
 		backend.budget.leaseAsync = async () => failed.promise;
 
@@ -327,7 +403,7 @@ describe("createRunBudget", () => {
 		expect(lines).toStrictEqual([]);
 	});
 
-	it("closes the budget", ({ expect }) => {
+	it("should close the budget", ({ expect }) => {
 		expect.assertions(1);
 
 		const { backend, record } = fakeBackend();
@@ -337,8 +413,8 @@ describe("createRunBudget", () => {
 	});
 });
 
-describe("openRunBudget", () => {
-	it("runs unbudgeted when the package cannot load", async ({ expect }) => {
+describe(openRunBudget, () => {
+	it("should run unbudgeted when the package cannot load", async ({ expect }) => {
 		expect.assertions(2);
 
 		const lines: Array<string> = [];
@@ -358,7 +434,7 @@ describe("openRunBudget", () => {
 		]);
 	});
 
-	it("runs unbudgeted when the budget cannot open", async ({ expect }) => {
+	it("should run unbudgeted when the budget cannot open", async ({ expect }) => {
 		expect.assertions(1);
 
 		const budget = await openRunBudget(
@@ -381,10 +457,11 @@ describe("openRunBudget", () => {
 		expect(budget).toBe(UNBUDGETED);
 	});
 
-	it("opens the budget at the workspace root and names the project", async ({ expect }) => {
-		expect.assertions(2);
+	it("should open the budget at the workspace root and name the project", async ({ expect }) => {
+		expect.assertions(3);
 
 		const roots: Array<string> = [];
+		const clients: Array<unknown> = [];
 		const { backend, record } = fakeBackend();
 		const cwd = path.resolve("test");
 		const budget = await openRunBudget(
@@ -392,8 +469,9 @@ describe("openRunBudget", () => {
 			() => {},
 			async () => {
 				return {
-					openMachineBudget: ({ workspaceRoot }) => {
+					openMachineBudget: ({ client, workspaceRoot }) => {
 						roots.push(workspaceRoot);
+						clients.push(client);
 						return {
 							...backend.budget,
 							isShared: true,
@@ -408,11 +486,12 @@ describe("openRunBudget", () => {
 		await budget.lease(eslintChild());
 
 		expect(roots).toStrictEqual([process.cwd()]);
+		expect(clients).toStrictEqual([BUDGET_CLIENT]);
 		expect(record.requests[0]!.cost!.project).toBe("test");
 	});
 });
 
-describe("joinOnFirstLease", () => {
+describe(joinOnFirstLease, () => {
 	function counted(): { budget: RunBudget; joins: () => number; record: FakeRecord } {
 		const { backend, record } = fakeBackend();
 		let joins = 0;
@@ -423,7 +502,7 @@ describe("joinOnFirstLease", () => {
 		return { budget, joins: () => joins, record };
 	}
 
-	it("never joins for a run that leases nothing", ({ expect }) => {
+	it("should never join for a run that leases nothing", ({ expect }) => {
 		expect.assertions(2);
 
 		const { budget, joins, record } = counted();
@@ -433,7 +512,7 @@ describe("joinOnFirstLease", () => {
 		expect(record.closed).toBe(0);
 	});
 
-	it("never joins for a child without a worker demand", async ({ expect }) => {
+	it("should never join for a child without a worker demand", async ({ expect }) => {
 		expect.assertions(2);
 
 		const { budget, joins } = counted();
@@ -444,7 +523,7 @@ describe("joinOnFirstLease", () => {
 		expect(joins()).toBe(0);
 	});
 
-	it("joins once, at the first lease, and closes what it joined", async ({ expect }) => {
+	it("should join once, at the first lease, and close what it joined", async ({ expect }) => {
 		expect.assertions(3);
 
 		const { budget, joins, record } = counted();
@@ -457,7 +536,7 @@ describe("joinOnFirstLease", () => {
 		expect(record.closed).toBe(1);
 	});
 
-	it("leases nothing after the run closed", async ({ expect }) => {
+	it("should lease nothing after the run closed", async ({ expect }) => {
 		expect.assertions(2);
 
 		const { budget, joins } = counted();
@@ -470,7 +549,7 @@ describe("joinOnFirstLease", () => {
 });
 
 describe("worker demands on composed children", () => {
-	it("asks for the planned ESLint workers under the pass's cost", ({ expect }) => {
+	it("should ask for the planned ESLint workers under the pass's cost", ({ expect }) => {
 		expect.assertions(1);
 
 		const command = composeEslintCommand(
@@ -479,14 +558,14 @@ describe("worker demands on composed children", () => {
 		);
 
 		expect(command.workers).toStrictEqual({
-			flag: "--concurrency",
 			maxWorkers: 3,
 			memoryPerWorkerMb: FAST_WORKER_MEMORY_MB,
 			pass: "eslint-fast",
+			unit: "workers",
 		});
 	});
 
-	it("asks for one worker when the plan runs ESLint on the main thread", ({ expect }) => {
+	it("should ask for one worker when the plan runs ESLint on the main thread", ({ expect }) => {
 		expect.assertions(1);
 
 		const command = composeEslintCommand(options({ concurrency: "off" }), baseContext());
@@ -494,7 +573,7 @@ describe("worker demands on composed children", () => {
 		expect(command.workers!.maxWorkers).toBe(1);
 	});
 
-	it("counts a program-building worker at its heap", ({ expect }) => {
+	it("should count a program-building worker at its heap", ({ expect }) => {
 		expect.assertions(2);
 
 		const heap: PassHeap = { nodeOptions: undefined, note: "", watch: true };
@@ -520,7 +599,7 @@ describe("worker demands on composed children", () => {
 		[1500, 5, "medium"],
 		[1505, 5, "large"],
 	] as const)(
-		"learns %i files on %s workers under the %s program cost",
+		"should learn %i files on %s workers under the %s program cost",
 		([dirtyCount, concurrency, size], { expect }) => {
 			expect.assertions(1);
 
@@ -540,7 +619,7 @@ describe("worker demands on composed children", () => {
 		},
 	);
 
-	it("counts each file past a medium worker's share", ({ expect }) => {
+	it("should count each file past a medium worker's share", ({ expect }) => {
 		expect.assertions(1);
 
 		const heap: PassHeap = { nodeOptions: undefined, note: "", watch: true };
@@ -551,14 +630,14 @@ describe("worker demands on composed children", () => {
 
 		// 640 files per worker: 340 past the medium share.
 		expect(command.workers).toStrictEqual({
-			flag: "--concurrency",
 			maxWorkers: 5,
 			memoryPerWorkerMb: PROGRAM_WORKER_MEMORY_MB + Math.ceil(340 * PROGRAM_FILE_MEMORY_MB),
 			pass: "eslint-full:large",
+			unit: "workers",
 		});
 	});
 
-	it("learns a pass that builds no program under one cost", ({ expect }) => {
+	it("should learn a pass that builds no program under one cost", ({ expect }) => {
 		expect.assertions(2);
 
 		const command = composeEslintCommand(
@@ -570,7 +649,7 @@ describe("worker demands on composed children", () => {
 		expect(command.workers!.pass).toBe("eslint-fast");
 	});
 
-	it("asks for oxlint's threads", ({ expect }) => {
+	it("should ask for oxlint's threads", ({ expect }) => {
 		expect.assertions(1);
 
 		const command = composeOxlintCommand(options(), {
@@ -580,14 +659,14 @@ describe("worker demands on composed children", () => {
 		});
 
 		expect(command.workers).toStrictEqual({
-			flag: "--threads",
 			maxWorkers: 4,
 			memoryPerWorkerMb: OXLINT_THREAD_MEMORY_MB,
 			pass: undefined,
+			unit: "threads",
 		});
 	});
 
-	it("passes oxlint its planned threads, which a grant rewrites", ({ expect }) => {
+	it("should pass oxlint its planned threads, which a grant rewrites", ({ expect }) => {
 		expect.assertions(2);
 
 		const command = composeOxlintCommand(options(), {
@@ -598,7 +677,7 @@ describe("worker demands on composed children", () => {
 
 		// A child that runs without a lease keeps the planned count.
 		expect(command.args.slice(0, 2)).toStrictEqual(["--threads", "4"]);
-		expect(applyGrant(command, 2).args).toStrictEqual([
+		expect(argsOf(applyGrant(command, 2))).toStrictEqual([
 			"--threads",
 			"2",
 			"--no-error-on-unmatched-pattern",
@@ -606,21 +685,7 @@ describe("worker demands on composed children", () => {
 		]);
 	});
 
-	it.for([["--concurrency", "8"], ["--concurrency=8"]])(
-		"leases nothing for ESLint when the user forwards %s",
-		(eslintArgs, { expect }) => {
-			expect.assertions(1);
-
-			const command = composeEslintCommand(
-				options({ eslintArgs }),
-				baseContext({ concurrency: 4, eslintLabel: "fast" }),
-			);
-
-			expect(command.workers).toBeUndefined();
-		},
-	);
-
-	it("leases nothing for oxlint without a thread count", ({ expect }) => {
+	it("should lease nothing for oxlint without a thread count", ({ expect }) => {
 		expect.assertions(1);
 
 		const command = composeOxlintCommand(options(), { oxlintTypeAware: false, paths: ["."] });
@@ -629,21 +694,21 @@ describe("worker demands on composed children", () => {
 	});
 });
 
-describe("resolveOxlintThreads", () => {
-	it("gives oxlint a quarter of the threads locally", ({ expect }) => {
+describe(resolveOxlintThreads, () => {
+	it("should give oxlint a quarter of the threads locally", ({ expect }) => {
 		expect.assertions(2);
 
 		expect(resolveOxlintThreads(options(), 16, false)).toBe(4);
 		expect(resolveOxlintThreads(options(), 2, false)).toBe(1);
 	});
 
-	it("gives oxlint every thread in CI", ({ expect }) => {
+	it("should give oxlint every thread in CI", ({ expect }) => {
 		expect.assertions(1);
 
 		expect(resolveOxlintThreads(options(), 16, true)).toBe(16);
 	});
 
-	it("leaves oxlint's threads to a user who sets them", ({ expect }) => {
+	it("should leave oxlint's threads to a user who sets them", ({ expect }) => {
 		expect.assertions(2);
 
 		expect(
@@ -664,13 +729,7 @@ describe("leasing in execute", () => {
 			fs.rmSync(directory, { force: true, recursive: true });
 		});
 
-		const packageDirectory = path.join(directory, "node_modules", "eslint");
-		fs.mkdirSync(packageDirectory, { recursive: true });
-		fs.writeFileSync(
-			path.join(packageDirectory, "package.json"),
-			JSON.stringify({ name: "eslint", bin: { eslint: "bin.js" }, version: "0.0.0" }),
-		);
-		fs.writeFileSync(path.join(packageDirectory, "bin.js"), "");
+		writeFakeEslint(directory);
 		return directory;
 	}
 
@@ -698,14 +757,14 @@ describe("leasing in execute", () => {
 	}
 
 	function child(label: ChildCommand["label"]): ChildCommand {
-		return { args: [], bin: "eslint", env: {}, label, watchHeap: false, workers: demand() };
+		return { ...eslintChild(), label };
 	}
 
-	function heldLease(command: ChildCommand, onRelease: () => void): ChildLease {
+	function heldLease(command: ChildCommand, onRelease: ChildLease["release"]): ChildLease {
 		return { command, grant: undefined, release: onRelease, watch: () => {} };
 	}
 
-	it("spawns each child before it leases the next", async ({ expect, onTestFinished }) => {
+	it("should spawn each child before it leases the next", async ({ expect, onTestFinished }) => {
 		expect.assertions(2);
 
 		const directory = eslintFixture(onTestFinished);
@@ -719,14 +778,50 @@ describe("leasing in execute", () => {
 			},
 		};
 
-		const code = await execute([child("fast"), child("typed")], directory, false, budget);
+		const code = await execute([child("fast"), child("typed")], directory, false, { budget });
 
 		expect(code).toBe(0);
 		expect(events).toStrictEqual(["lease fast", "spawn fast", "lease typed", "spawn typed"]);
 	}, 15_000);
 
 	it.for([true, false])(
-		"gives up a pending lease on cancel and returns a late grant (sequential: %s)",
+		"should start the child through its lease's job (sequential: %s)",
+		{ timeout: 15_000 },
+		async (sequential, { expect, onTestFinished }) => {
+			expect.assertions(3);
+
+			const directory = eslintFixture(onTestFinished);
+			captureSpawns(onTestFinished, []);
+			const started: Array<LeasedCommand> = [];
+			const ends: Array<string | undefined> = [];
+			const budget: RunBudget = {
+				close: () => {},
+				lease: async (command) => {
+					return {
+						...heldLease(command, (end) => {
+							ends.push(end);
+						}),
+						spawn: (leased) => {
+							started.push(leased);
+							return spawn(leased.command, leased.args, { ...leased.options });
+						},
+					};
+				},
+			};
+
+			const code = await execute([child("typed")], directory, sequential, { budget });
+
+			expect(code).toBe(0);
+			expect(started).toMatchObject([
+				{ command: process.execPath, options: { cwd: directory } },
+			]);
+			// A lease keeps only its first release.
+			expect(ends[0]).toBe("passed");
+		},
+	);
+
+	it.for([true, false])(
+		"should give up a pending lease on cancel and return a late grant (sequential: %s)",
 		{ timeout: 15_000 },
 		async (sequential, { expect, onTestFinished }) => {
 			expect.assertions(2);
@@ -746,12 +841,16 @@ describe("leasing in execute", () => {
 				},
 			};
 
-			const run = execute([child("typed")], directory, sequential, budget);
+			const run = execute([child("typed")], directory, sequential, { budget });
 			// The run listens for a cancel before it asks for the lease.
 			const command = await asked.promise;
 			process.emit("SIGINT", "SIGINT");
 			const code = await run;
-			granted.resolve(heldLease(command, released.resolve));
+			granted.resolve(
+				heldLease(command, () => {
+					released.resolve();
+				}),
+			);
 			await released.promise;
 
 			expect(code).toBe(128 + os.constants.signals.SIGINT);

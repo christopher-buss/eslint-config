@@ -178,7 +178,7 @@ describe("gitignore in a linked worktree", () => {
 	});
 });
 
-describe("gitignore", () => {
+describe(gitignore, () => {
 	it("should read .git/info/exclude from a nested package without throwing", async ({
 		expect,
 		onTestFinished,

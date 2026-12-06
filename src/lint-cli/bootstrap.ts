@@ -1,5 +1,6 @@
 /**
- * Engine bootstrap for the lint runner. Spawned as
+ * Engine bootstrap for the lint runner's oxlint and oxfmt children (ESLint
+ * children run as `eslint-worker.ts` instead). Spawned as
  * `node <this file> <engine bin>` with the engine's complete argument list as a
  * JSON string array on stdin; it decodes that list, installs it as
  * `process.argv` and then loads the engine's own bin in this same process.

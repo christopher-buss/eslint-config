@@ -98,7 +98,7 @@ describe("ignores option", () => {
 		return configs.find((config) => config.name === "isentinel/ignores")?.ignores;
 	}
 
-	it("appends an array to the preset's ESLint ignores", async ({ expect }) => {
+	it("should append an array to the preset's ESLint ignores", async ({ expect }) => {
 		expect.assertions(1);
 
 		await expect(eslintIgnores(["generated/**"])).resolves.toStrictEqual([
@@ -107,7 +107,7 @@ describe("ignores option", () => {
 		]);
 	});
 
-	it("passes the preset's ESLint ignores to a function", async ({ expect }) => {
+	it("should pass the preset's ESLint ignores to a function", async ({ expect }) => {
 		expect.assertions(3);
 
 		let received: Array<string> = [];
@@ -124,19 +124,19 @@ describe("ignores option", () => {
 		]);
 	});
 
-	it("appends an array to the preset's oxlint ignorePatterns", ({ expect }) => {
+	it("should append an array to the preset's oxlint ignorePatterns", async ({ expect }) => {
 		expect.assertions(1);
 
-		const config = oxlintIsentinel({ ...baseOptions, ignores: ["generated/**"] });
+		const config = await oxlintIsentinel({ ...baseOptions, ignores: ["generated/**"] });
 
 		expect(config.ignorePatterns).toStrictEqual([...GLOB_EXCLUDE, "generated/**"]);
 	});
 
-	it("passes the preset's oxlint ignorePatterns to a function", ({ expect }) => {
+	it("should pass the preset's oxlint ignorePatterns to a function", async ({ expect }) => {
 		expect.assertions(3);
 
 		let received: Array<string> = [];
-		const config = oxlintIsentinel({
+		const config = await oxlintIsentinel({
 			...baseOptions,
 			ignores: (originals) => {
 				received = originals;
@@ -152,7 +152,7 @@ describe("ignores option", () => {
 		]);
 	});
 
-	it("passes GLOB_EXCLUDE then the gitignore patterns to an oxlint function", ({
+	it("should pass GLOB_EXCLUDE then the gitignore patterns to an oxlint function", async ({
 		expect,
 		onTestFinished,
 	}) => {
@@ -168,7 +168,7 @@ describe("ignores option", () => {
 		vi.spyOn(process, "cwd").mockReturnValue(root);
 
 		let received: Array<string> = [];
-		oxlintIsentinel({
+		await oxlintIsentinel({
 			...baseOptions,
 			gitignore: true,
 			ignores: (originals) => {

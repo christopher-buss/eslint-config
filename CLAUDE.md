@@ -53,6 +53,12 @@ changes a shipped file records a change intent with `pnpm change`;
 on each push to `main`, `scripts/dependency-intent.ts` records one `patch`
 intent for every published dependency that moved since the last `v*` tag.
 
+Renovate is self-hosted (`.github/workflows/renovate.yaml`, global config in
+`.github/renovate-global.json`) and runs as the `isentinel-renovate` GitHub App.
+Its `postUpgradeTasks` run `pnpm gen` on every npm update branch, so Renovate
+PRs carry their regenerated files. A new command there must also be added to
+`allowedCommands` in the global config.
+
 `.github/workflows/release.yaml` then applies `pnpm version -r` and opens the
 `chore: release v<x.y.z>` Version PR. Merging it tags `v<x.y.z>` and publishes
 with `pnpm -r publish --access public`. The preset builds through its own
@@ -77,7 +83,8 @@ bump is the only signal they get: the lockfile's `pnpmfileChecksum` covers
 
 The main export is `isentinel()` in `src/eslint/factory.ts` - a factory function
 that composes ESLint flat configs based on options. `src/oxlint/factory.ts` is
-its synchronous counterpart for oxlint:
+its counterpart for oxlint. Both are async and first prompt to install missing
+optional peers (`ensurePackages`):
 
 ```ts
 export default isentinel({
@@ -129,11 +136,13 @@ the committed output changes depending on who ran it.
 
 `typegen.ts` and `type-aware-gen.ts` share one list of config modules
 (`scripts/config-factories.ts`); add new modules there or they escape both
-generators. `gen-package-extensions.ts`, `type-aware-gen.ts` and
-`roblox-allowed-words-gen.ts` all take `--check` (`nr check:extensions`,
-`nr check:type-aware`, `nr check:roblox-words`), which CI runs _before_ the
-build - `pnpm gen` would otherwise repair a stale file in place and the drift
-would never be reported.
+generators. `gen-package-extensions.ts`, `type-aware-gen.ts`,
+`roblox-allowed-words-gen.ts` and `versiongen.ts` all take `--check`
+(`nr check:extensions`, `nr check:type-aware`, `nr check:roblox-words`,
+`nr check:versions`), which CI runs _before_ the build - `pnpm gen` would
+otherwise repair a stale file in place and the drift would never be reported.
+The pre-commit and `check` hooks run the same four checks when their inputs are
+staged.
 
 ### CLI Tools
 
@@ -146,7 +155,12 @@ Two bins:
   "fast" pass and a type-aware "typed" pass (`passes.ts`, `ESLINT_TYPE_AWARE`),
   each with its own cache keyed by config variant. `--fix` adds one further
   full-config child over just the files those passes reported messages on, read
-  back out of their caches (`plan/fix.ts`). When the project has an
+  back out of their caches (`plan/fix.ts`). Each ESLint child is a Node API
+  worker (`eslint-worker.ts`, built to `dist/lint-eslint-worker.mjs`) that gets
+  its request and returns its results over IPC (`report/protocol.ts`); the
+  runner combines them per file, formats one report and owns the exit code
+  (`report/`). `--eslint-args` is a typed set (`cli/eslint-args.ts`). oxlint and
+  oxfmt stay CLI children behind `bootstrap.ts`. When the project has an
   `oxfmt.config.*` file it also runs `oxfmt --check` with the checks, or
   `oxfmt --write` last with `--fix` (`--no-oxfmt` turns it off). Oxfmt gets only
   the files ESLint would lint (`FormatPlan` in `plan/plan.ts`). Worker counts

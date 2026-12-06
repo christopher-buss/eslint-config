@@ -40,8 +40,8 @@ vi.mock(import("../src/cli/stages/update-vscode-settings.ts"), () => {
 	return { updateVscodeSettings: vi.fn<() => Promise<void>>() };
 });
 
-describe("run", () => {
-	it("uses the formatter and framework answers", async ({ expect, onTestFinished }) => {
+describe(run, () => {
+	it("should use the formatter and framework answers", async ({ expect, onTestFinished }) => {
 		expect.assertions(1);
 
 		const directory = fs.mkdtempSync(path.join(os.tmpdir(), "isentinel-run-"));

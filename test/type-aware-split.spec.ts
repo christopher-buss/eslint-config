@@ -5,7 +5,7 @@ import { isRecord } from "../src/guards.ts";
 import type { TypedFlatConfigItem } from "../src/index.ts";
 import { isentinel } from "../src/index.ts";
 import type { Severity } from "./oxlint-helpers.ts";
-import { effectiveEslintRules } from "./oxlint-helpers.ts";
+import { effectiveEslintRules, enabledFromEffective } from "./oxlint-helpers.ts";
 
 interface SplitVariant {
 	name: string;
@@ -147,8 +147,10 @@ function findPartitionProblems(
 ): Array<string> {
 	const problems: Array<string> = [];
 
-	for (const rule of fast.keys()) {
-		if (slow.has(rule)) {
+	// A rule the fast pass turns off (the Markdown fallback rules outside
+	// Markdown code) may still be configured in the type-aware pass.
+	for (const [rule, severity] of fast) {
+		if (severity === "enabled" && slow.has(rule)) {
 			problems.push(`${filePath}: ${rule} appears in both passes`);
 		}
 	}
@@ -162,8 +164,8 @@ function findPartitionProblems(
 		}
 	}
 
-	for (const rule of merged.keys()) {
-		if (!full.has(rule)) {
+	for (const [rule, severity] of merged) {
+		if (severity === "enabled" && !full.has(rule)) {
 			problems.push(`${filePath}: ${rule} not present in the full config`);
 		}
 	}
@@ -358,9 +360,37 @@ describe("type-aware split", () => {
 
 		const { fast, slow } = await buildSplitConfigs(baseOptions);
 
-		expect(effectiveEslintRules(fast, "src/services/service.ts").has(rule)).toBe(false);
-		expect(effectiveEslintRules(slow, "src/services/service.ts").has(rule)).toBe(true);
+		const fastEnabled = enabledFromEffective(
+			effectiveEslintRules(fast, "src/services/service.ts"),
+		);
+
+		expect(fastEnabled.has(rule)).toBe(false);
+		expect(effectiveEslintRules(slow, "src/services/service.ts").get(rule)).toBe("enabled");
 	});
+
+	// The type-aware pass ignores Markdown, so Markdown code blocks get these
+	// rules from the fast pass, where they run without a program.
+	it.for(["unicorn/no-unsafe-string-replacement", "unicorn/prefer-ternary"])(
+		"should keep optionally type-aware %s in the fast pass for Markdown code",
+		async (rule, { expect }) => {
+			expect.assertions(3);
+
+			const { fast, full, slow } = await buildSplitConfigs({
+				...baseOptions,
+				roblox: false,
+				type: "package",
+			});
+			const slowIgnores = slow.find(
+				(config) => config.name === "isentinel/type-aware-split/ignores",
+			);
+
+			expect(effectiveEslintRules(full, "README.md/0.ts").get(rule)).toBe(
+				effectiveEslintRules(fast, "README.md/0.ts").get(rule),
+			);
+			expect(effectiveEslintRules(fast, "src/index.ts").get(rule)).toBe("off");
+			expect(slowIgnores!.ignores).toContain("**/*.md");
+		},
+	);
 
 	// Under `settings.vitest.typecheck` these rules read parser services, so
 	// the fast pass, which has no TypeScript program, would crash on them.
@@ -494,7 +524,7 @@ const environmentCases: Array<EnvironmentCase> = [
 
 describe("eslint_type_aware environment variable", () => {
 	it.for(environmentCases)(
-		"env=$env option=$option -> $expected",
+		"should resolve env=$env option=$option to $expected",
 		async ({ env, expected, option }, { expect }) => {
 			expect.assertions(1);
 

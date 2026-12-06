@@ -3,9 +3,11 @@ import path from "node:path";
 import process from "node:process";
 import { describe, it, vi } from "vitest";
 
-import { replaySkippedPasses } from "../src/lint-cli/lib/exec/replay.ts";
+import { NO_ESLINT_ARGS } from "../src/lint-cli/lib/cli/eslint-args.ts";
+import { replayedOutcomes } from "../src/lint-cli/lib/exec/replay.ts";
 import { FAST_PASS, TYPED_PASS } from "../src/lint-cli/lib/plan/passes.ts";
 import type { PassPlan } from "../src/lint-cli/lib/plan/sizing.ts";
+import { writeEslintReport } from "../src/lint-cli/lib/report/report.ts";
 
 const CWD = process.cwd();
 
@@ -37,15 +39,16 @@ function pass(replay: Array<ESLint.LintResult> | undefined, shouldRun = false): 
 }
 
 /**
- * Run a replay and collect what it writes.
+ * Run a callback with stdout and stderr captured.
  *
- * @param passes - The planned passes.
- * @returns The exit code and the stdout and stderr text.
+ * @template T - The callback's value.
+ * @param run - The callback.
+ * @returns Its value and the captured text.
  */
-async function runReplay(passes: Array<PassPlan>): Promise<{
-	code: number;
+async function captured<T>(run: () => Promise<T> | T): Promise<{
 	stderr: string;
 	stdout: string;
+	value: T;
 }> {
 	let stdout = "";
 	let stderr = "";
@@ -58,48 +61,66 @@ async function runReplay(passes: Array<PassPlan>): Promise<{
 		return true;
 	});
 	try {
-		const code = await replaySkippedPasses(passes, {
-			agents: true,
-			cwd: CWD,
-		});
-		return { code, stderr, stdout };
+		const value = await run();
+		return { stderr, stdout, value };
 	} finally {
 		out.mockRestore();
 		error.mockRestore();
 	}
 }
 
-describe("replaySkippedPasses", () => {
-	it("prints a skipped pass's cached error and fails the run", async ({ expect }) => {
-		expect.assertions(3);
-
-		const { code, stderr, stdout } = await runReplay([pass([result(2)])]);
-
-		expect(code).toBe(1);
-		expect(stdout).toContain(`${path.join("src", "a.ts")}:2:3: error no-op: Cached`);
-		expect(stderr).toContain("replayed cached results of 1 file(s)");
-	});
-
-	it("prints a cached warning without failing the run", async ({ expect }) => {
+describe(replayedOutcomes, () => {
+	it("should turn a skipped pass's cached results into one outcome", async ({ expect }) => {
 		expect.assertions(2);
 
-		const { code, stdout } = await runReplay([pass([result(1)])]);
+		const cached = [result(2)];
+		const { stderr, value } = await captured(() => replayedOutcomes([pass(cached)]));
 
-		expect(code).toBe(0);
-		expect(stdout).toContain("warning no-op: Cached");
+		expect(value).toStrictEqual([{ kind: "results", results: cached, rulesMeta: {} }]);
+		expect(stderr).toContain("typed pass: replayed the cached results of 1 file(s)");
 	});
 
-	it("prints nothing for a pass that ran or holds no message", async ({ expect }) => {
-		expect.assertions(3);
+	it("should add nothing for a pass that ran or holds no message", async ({ expect }) => {
+		expect.assertions(2);
 
-		const { code, stderr, stdout } = await runReplay([
-			pass([result(2)], true),
-			pass([]),
-			{ ...pass(undefined), descriptor: FAST_PASS },
-		]);
+		const { stderr, value } = await captured(() => {
+			return replayedOutcomes([
+				pass([result(2)], true),
+				pass([]),
+				{ ...pass(undefined), descriptor: FAST_PASS },
+			]);
+		});
 
-		expect(code).toBe(0);
-		expect(stdout).toBe("");
+		expect(value).toStrictEqual([]);
 		expect(stderr).toBe("");
+	});
+
+	it("should fail the report on a cached error", async ({ expect }) => {
+		expect.assertions(2);
+
+		const { stdout, value } = await captured(async () => {
+			return writeEslintReport(replayedOutcomes([pass([result(2)])]), {
+				agents: true,
+				cwd: CWD,
+				eslintArgs: NO_ESLINT_ARGS,
+			});
+		});
+
+		expect(value).toBe(1);
+		expect(stdout).toContain(`${path.join("src", "a.ts")}:2:3: error no-op: Cached`);
+	});
+
+	it("should apply --max-warnings to cached warnings", async ({ expect }) => {
+		expect.assertions(1);
+
+		const { value } = await captured(async () => {
+			return writeEslintReport(replayedOutcomes([pass([result(1)])]), {
+				agents: true,
+				cwd: CWD,
+				eslintArgs: { ...NO_ESLINT_ARGS, maxWarnings: 0 },
+			});
+		});
+
+		expect(value).toBe(1);
 	});
 });

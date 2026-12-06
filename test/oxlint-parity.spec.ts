@@ -165,7 +165,7 @@ describe("oxlint per-file severity parity", () => {
 			const eslintOnly = [
 				...(await isentinel({ name: "test/parity-eslint", ...variant.options })),
 			];
-			const oxlintConfig = oxlintIsentinel({
+			const oxlintConfig = await oxlintIsentinel({
 				name: "test/parity-oxlint",
 				...variant.options,
 			});
@@ -243,7 +243,7 @@ describe("oxlint hybrid hand-off", () => {
 					oxlint: true,
 				})),
 			];
-			const oxlintConfig = oxlintIsentinel({
+			const oxlintConfig = await oxlintIsentinel({
 				name: "test/handoff-oxlint",
 				...variant.options,
 			});
@@ -409,11 +409,11 @@ async function findTypeAwareEmissions(config: OxlintConfig): Promise<Array<strin
 }
 
 describe("oxlint options-level rules", () => {
-	it("should let options.rules override the preset for source files", ({ expect }) => {
+	it("should let options.rules override the preset for source files", async ({ expect }) => {
 		expect.assertions(1);
 
 		// no-console is enabled by the preset's javascript config
-		const config = oxlintIsentinel({
+		const config = await oxlintIsentinel({
 			name: "test/options-rules",
 			gitignore: false,
 			isInEditor: false,
@@ -425,10 +425,10 @@ describe("oxlint options-level rules", () => {
 		expect(effective.get("no-console")).toBe("off");
 	});
 
-	it("should let explicit user configs win over options.rules", ({ expect }) => {
+	it("should let explicit user configs win over options.rules", async ({ expect }) => {
 		expect.assertions(1);
 
-		const config = oxlintIsentinel(
+		const config = await oxlintIsentinel(
 			{
 				name: "test/options-rules",
 				gitignore: false,
@@ -447,10 +447,10 @@ describe("oxlint options-level rules", () => {
 		expect(effective.get("no-console")).toBe("enabled");
 	});
 
-	it("should translate and register jsPlugin rules from options.rules", ({ expect }) => {
+	it("should translate and register jsPlugin rules from options.rules", async ({ expect }) => {
 		expect.assertions(2);
 
-		const config = oxlintIsentinel({
+		const config = await oxlintIsentinel({
 			name: "test/options-js-plugin",
 			gitignore: false,
 			isInEditor: false,
@@ -467,10 +467,10 @@ describe("oxlint options-level rules", () => {
 		expect(registered).toContain("eslint-js");
 	});
 
-	it("should preserve unmapped off entries from options.rules", ({ expect }) => {
+	it("should preserve unmapped off entries from options.rules", async ({ expect }) => {
 		expect.assertions(1);
 
-		const config = oxlintIsentinel({
+		const config = await oxlintIsentinel({
 			name: "test/options-unmapped-off",
 			gitignore: false,
 			isInEditor: false,
@@ -486,12 +486,12 @@ describe("oxlint options-level rules", () => {
 	// implements in Rust has to resolve to that rule: routed to a jsPlugin it
 	// would configure a different one and leave the category-enabled native rule
 	// on its defaults (#625).
-	it("should route unmapped rules oxlint implements natively to the native rule", ({
+	it("should route unmapped rules oxlint implements natively to the native rule", async ({
 		expect,
 	}) => {
 		expect.assertions(2);
 
-		const config = oxlintIsentinel({
+		const config = await oxlintIsentinel({
 			name: "test/options-native-fallback",
 			gitignore: false,
 			isInEditor: false,
@@ -506,12 +506,12 @@ describe("oxlint options-level rules", () => {
 		expect(effective.has("eslint-js/no-inner-declarations")).toBe(false);
 	});
 
-	it("should let an unmapped native rule be disabled from options.rules", ({ expect }) => {
+	it("should let an unmapped native rule be disabled from options.rules", async ({ expect }) => {
 		expect.assertions(1);
 
 		// The disable only has an effect where its plugin is registered, so
 		// register it the way a consumer opts a plugin in.
-		const config = oxlintIsentinel(
+		const config = await oxlintIsentinel(
 			{
 				name: "test/options-native-off",
 				gitignore: false,
@@ -526,10 +526,12 @@ describe("oxlint options-level rules", () => {
 		expect(effective.get("jsx-a11y/alt-text")).toBe("off");
 	});
 
-	it("should not register a native plugin for a disable in options.rules alone", ({ expect }) => {
+	it("should not register a native plugin for a disable in options.rules alone", async ({
+		expect,
+	}) => {
 		expect.assertions(1);
 
-		const config = oxlintIsentinel({
+		const config = await oxlintIsentinel({
 			name: "test/options-native-off",
 			gitignore: false,
 			isInEditor: false,
@@ -541,7 +543,7 @@ describe("oxlint options-level rules", () => {
 	});
 
 	// The native fallback is for unmapped rules only. 52 rules mapped
-	// "js-plugin" (the jest family, react-x, id-length, no-loop-func) also exist
+	// "js-plugin" (the jest family, react-x, id-length) also exist
 	// natively; an oxlint upgrade landing more must be a deliberate migration,
 	// not a silent flip.
 	it("should keep deliberate js-plugin mappings off the native rule", ({ expect }) => {
@@ -557,10 +559,10 @@ describe("oxlint options-level rules", () => {
 });
 
 describe("oxlint linter options", () => {
-	it("should enable typeAware by default", ({ expect }) => {
+	it("should enable typeAware by default", async ({ expect }) => {
 		expect.assertions(1);
 
-		const config = oxlintIsentinel({
+		const config = await oxlintIsentinel({
 			name: "test/linter-options",
 			gitignore: false,
 			isInEditor: false,
@@ -569,10 +571,10 @@ describe("oxlint linter options", () => {
 		expect(config.options).toStrictEqual({ typeAware: true });
 	});
 
-	it("should merge user options over the defaults", ({ expect }) => {
+	it("should merge user options over the defaults", async ({ expect }) => {
 		expect.assertions(1);
 
-		const config = oxlintIsentinel({
+		const config = await oxlintIsentinel({
 			name: "test/linter-options",
 			gitignore: false,
 			isInEditor: false,
@@ -584,10 +586,10 @@ describe("oxlint linter options", () => {
 });
 
 describe("oxlint env and globals", () => {
-	it("should pass env and globals through to the top level", ({ expect }) => {
+	it("should pass env and globals through to the top level", async ({ expect }) => {
 		expect.assertions(2);
 
-		const config = oxlintIsentinel({
+		const config = await oxlintIsentinel({
 			name: "test/env-globals",
 			env: { browser: true, node: false },
 			gitignore: false,
@@ -599,10 +601,12 @@ describe("oxlint env and globals", () => {
 		expect(config.globals).toStrictEqual({ MyGlobal: "readonly" });
 	});
 
-	it("should emit user globals as a trailing override that beats the preset", ({ expect }) => {
+	it("should emit user globals as a trailing override that beats the preset", async ({
+		expect,
+	}) => {
 		expect.assertions(3);
 
-		const config = oxlintIsentinel({
+		const config = await oxlintIsentinel({
 			name: "test/env-globals",
 			gitignore: false,
 			globals: { window: "off" },
@@ -657,7 +661,7 @@ async function jsdocRuleSets(
 ): Promise<{ eslint: Set<string>; hybrid: Set<string>; oxlint: Set<string> }> {
 	const eslintOnly = [...(await isentinel({ name: "test/jsdoc-eslint", ...options }))];
 	const hybrid = [...(await isentinel({ name: "test/jsdoc-hybrid", ...options, oxlint: true }))];
-	const oxlintConfig = oxlintIsentinel({ name: "test/jsdoc-oxlint", ...options });
+	const oxlintConfig = await oxlintIsentinel({ name: "test/jsdoc-oxlint", ...options });
 	return {
 		eslint: enabledJsdocRules(effectiveEslintRules(eslintOnly, "src/index.ts"), true),
 		hybrid: enabledJsdocRules(effectiveEslintRules(hybrid, "src/index.ts"), false),
@@ -718,14 +722,16 @@ describe("oxlint jsPlugin type-awareness", () => {
 
 		const problems: Array<string> = [];
 		for (const options of jsPluginVariants) {
-			const config = oxlintIsentinel({ name: "test/type-aware", ...options });
+			const config = await oxlintIsentinel({ name: "test/type-aware", ...options });
 			problems.push(...(await findTypeAwareEmissions(config)));
 		}
 
 		expect(problems).toStrictEqual([]);
 	});
 
-	it("should register a resolvable jsPlugin for every emitted prefixed rule", ({ expect }) => {
+	it("should register a resolvable jsPlugin for every emitted prefixed rule", async ({
+		expect,
+	}) => {
 		// Assertion count depends on how many jsPlugins each variant registers
 		// (varies as jsPlugins are added), so it can't be pinned to a literal.
 		expect.hasAssertions();
@@ -734,7 +740,7 @@ describe("oxlint jsPlugin type-awareness", () => {
 
 		const unresolvedByVariant: Array<Array<string>> = [];
 		for (const options of jsPluginVariants) {
-			const config = oxlintIsentinel({ name: "test/js-plugin-prefixes", ...options });
+			const config = await oxlintIsentinel({ name: "test/js-plugin-prefixes", ...options });
 
 			const registered = registeredJsPlugins(config);
 

@@ -25,6 +25,7 @@ const entries = {
 	"index": "src/index.ts",
 	"lint-bootstrap": "src/lint-cli/bootstrap.ts",
 	"lint-cli": "src/lint-cli/index.ts",
+	"lint-eslint-worker": "src/lint-cli/eslint-worker.ts",
 	"lint-ignored": "src/lint-cli/ignored-child.ts",
 	"oxfmt": "src/oxfmt/index.ts",
 	"oxlint": "src/oxlint/index.ts",
@@ -94,8 +95,14 @@ export default defineConfig([
 	{
 		...sharedOptions,
 		// Shipped at dist/lint-bootstrap.mjs; the lint runner spawns this exact
-		// path for every engine child and streams the engine's arguments to it.
+		// path for every oxlint and oxfmt child and streams its arguments to it.
 		entry: { "lint-bootstrap": entries["lint-bootstrap"] },
+	},
+	{
+		...sharedOptions,
+		// Shipped at dist/lint-eslint-worker.mjs; the lint runner spawns this
+		// exact path for every ESLint child and sends it its request over IPC.
+		entry: { "lint-eslint-worker": entries["lint-eslint-worker"] },
 	},
 	{
 		...sharedOptions,

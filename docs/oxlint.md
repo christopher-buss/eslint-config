@@ -22,6 +22,30 @@ type-aware backend, `oxlint-tsgolint` or `tsrs` (oxlint 1.93+):
 pnpm i -D oxlint oxlint-tsgolint
 ```
 
+## The factory is async
+
+Like the ESLint factory, the oxlint `isentinel()` returns a Promise. In an
+interactive terminal it first offers to install the optional peer packages your
+options need (for example `eslint-plugin-n` with `roblox: false`, or
+`eslint-plugin-react-x` with `react: true`). With `jsPlugins: false` it needs
+none.
+
+Oxlint awaits a Promise default export, so `export default isentinel({ ... })`
+works as is. Anywhere else, await the config first: inside `extends`, when you
+spread it, or when you read its fields. Oxlint silently ignores a Promise in
+`extends`:
+
+```ts
+// oxlint.config.ts
+import { isentinel } from "@isentinel/eslint-config/oxlint";
+
+import { defineConfig } from "oxlint";
+
+export default defineConfig({
+	extends: [await isentinel({ name: "project/options" })],
+});
+```
+
 ## Hybrid mode (recommended)
 
 Enable `oxlint: true` in your ESLint config and create an oxlint config using
@@ -115,18 +139,22 @@ entry routed to a jsPlugin instead would configure a different rule and leave
 the native one on its defaults.
 
 Jest and React prefer their jsPlugins; Vitest and Unicorn prefer native
-implementations. `no-loop-func`, `unicorn/no-lonely-if` and
-`unicorn/no-useless-undefined` are exact jsPlugin preferences. The JS
-implementation of `unicorn/no-lonely-if` currently has better autofix parity.
-The native `unicorn/no-useless-undefined` autofix breaks syntax and drops types
-and comments ([oxc#28978](https://github.com/oxc-project/oxc/issues/28978)), and
-the native rule misses reports
-([oxc#28979](https://github.com/oxc-project/oxc/issues/28979),
-[oxc#28988](https://github.com/oxc-project/oxc/issues/28988)). Whenever a
-preferred jsPlugin also has a native implementation, the generated config
-disables the native rule at the same scope so categories cannot activate a
-duplicate. This suppression remains in native-only mode even though the JS rule
-itself stays in ESLint.
+implementations. `unicorn/no-lonely-if` is an exact jsPlugin preference.
+Whenever a preferred jsPlugin also has a native implementation, the generated
+config disables the native rule at the same scope so categories cannot activate
+a duplicate. This suppression remains in native-only mode even though the JS
+rule itself stays in ESLint.
+
+A rule held off its native port because the port has a bug is a _bug hold_
+(`oxlintBugHolds` in `src/oxlint/routing.ts`). It must name at least one
+upstream issue: a hold without one cannot be audited and will never be fixed.
+`test/oxlint-bug-probes.spec.ts` runs a probe for each hold that lints the same
+fixture with the port and with the ESLint rule. The probe passes only while the
+two differ, so an oxlint update that fixes the bug fails it with a message that
+says which probe to remove. When no probe of a hold finds a difference, the rule
+moves to oxlint at once; no hold stays without a known difference. Holds no
+oxlint release can remove (formatting, file types, type information) have no
+issues and no probe.
 
 The generated capability data in `src/generated/` is rule names only: which
 rules oxlint implements natively (from `oxlint --rules`), which rules the

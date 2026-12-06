@@ -351,7 +351,10 @@ function touch(file: string): void {
 }
 
 describe.concurrent("buildinfo fast path", () => {
-	it("agrees with the builder on a warm, untouched tree", async ({ expect, onTestFinished }) => {
+	it("should agree with the builder on a warm, untouched tree", async ({
+		expect,
+		onTestFinished,
+	}) => {
 		expect.assertions(3);
 
 		const { builder, fast, fastPath } = await compare(
@@ -364,7 +367,7 @@ describe.concurrent("buildinfo fast path", () => {
 		expect(fastPath).toBe(true);
 	});
 
-	it("agrees with the builder when an mtime moved but the content did not", async ({
+	it("should agree with the builder when an mtime moved but the content did not", async ({
 		expect,
 		onTestFinished,
 	}) => {
@@ -386,7 +389,10 @@ describe.concurrent("buildinfo fast path", () => {
 		expect(fastPath).toBe(true);
 	});
 
-	it("agrees with the builder on a real content change", async ({ expect, onTestFinished }) => {
+	it("should agree with the builder on a real content change", async ({
+		expect,
+		onTestFinished,
+	}) => {
 		expect.assertions(3);
 
 		const { builder, fast, fastPath } = await compare(
@@ -404,7 +410,7 @@ describe.concurrent("buildinfo fast path", () => {
 		expect(fastPath).toBe(false);
 	});
 
-	it("agrees with the builder once that change has been persisted", async ({
+	it("should agree with the builder once that change has been persisted", async ({
 		expect,
 		onTestFinished,
 	}) => {
@@ -426,7 +432,7 @@ describe.concurrent("buildinfo fast path", () => {
 		expect(fastPath).toBe(true);
 	});
 
-	it("agrees with the builder when the tree is restored under a moved buildinfo", async ({
+	it("should agree with the builder when the tree is restored under a moved buildinfo", async ({
 		expect,
 		onTestFinished,
 	}) => {
@@ -453,7 +459,7 @@ describe.concurrent("buildinfo fast path", () => {
 		expect(fastPath).toBe(false);
 	});
 
-	it("agrees with the builder on a first run", async ({ expect, onTestFinished }) => {
+	it("should agree with the builder on a first run", async ({ expect, onTestFinished }) => {
 		expect.assertions(3);
 
 		const { builder, fast, fastPath } = await compare(
@@ -470,7 +476,10 @@ describe.concurrent("buildinfo fast path", () => {
 		expect(fastPath).toBe(false);
 	});
 
-	it("agrees with the builder on a corrupt buildinfo", async ({ expect, onTestFinished }) => {
+	it("should agree with the builder on a corrupt buildinfo", async ({
+		expect,
+		onTestFinished,
+	}) => {
 		expect.assertions(4);
 
 		// Corrupt to a fixed unparseable prefix rather than by slicing the real
@@ -509,7 +518,7 @@ describe.concurrent("buildinfo fast path", () => {
 		expect(fast.affected).toStrictEqual(["src/a.ts", "src/b.ts", "src/c.ts"]);
 	});
 
-	it("agrees with the builder after a TypeScript version bump", async ({
+	it("should agree with the builder after a TypeScript version bump", async ({
 		expect,
 		onTestFinished,
 	}) => {
@@ -536,7 +545,7 @@ describe.concurrent("buildinfo fast path", () => {
 });
 
 describe.concurrent("buildinfo fast path root drift", () => {
-	it("agrees with the builder when a tsconfig include gains a root", async ({
+	it("should agree with the builder when a tsconfig include gains a root", async ({
 		expect,
 		onTestFinished,
 	}) => {
@@ -557,7 +566,7 @@ describe.concurrent("buildinfo fast path root drift", () => {
 		expect(fastPath).toBe(false);
 	});
 
-	it("agrees with the builder when a tsconfig include loses a root", async ({
+	it("should agree with the builder when a tsconfig include loses a root", async ({
 		expect,
 		onTestFinished,
 	}) => {
@@ -583,7 +592,7 @@ describe.concurrent("buildinfo fast path root drift", () => {
 		expect(fastPath).toBe(false);
 	});
 
-	it("agrees with the builder when a root file is deleted", async ({
+	it("should agree with the builder when a root file is deleted", async ({
 		expect,
 		onTestFinished,
 	}) => {
@@ -608,7 +617,7 @@ describe.concurrent("buildinfo fast path root drift", () => {
 		expect(fastPath).toBe(false);
 	});
 
-	it("agrees with the builder when a node_modules declaration is deleted", async ({
+	it("should agree with the builder when a node_modules declaration is deleted", async ({
 		expect,
 		onTestFinished,
 	}) => {
@@ -642,7 +651,7 @@ describe.concurrent("buildinfo fast path root drift", () => {
 });
 
 describe.concurrent("buildinfo fast path resolution gate", () => {
-	it("falls through when only the lockfile moved", async ({ expect, onTestFinished }) => {
+	it("should fall through when only the lockfile moved", async ({ expect, onTestFinished }) => {
 		expect.assertions(2);
 
 		const { builder, fast, fastPath } = await compare(
@@ -665,7 +674,7 @@ describe.concurrent("buildinfo fast path resolution gate", () => {
 		expect(fastPath).toBe(false);
 	});
 
-	it("falls through when the package type flips", async ({ expect, onTestFinished }) => {
+	it("should fall through when the package type flips", async ({ expect, onTestFinished }) => {
 		expect.assertions(2);
 
 		const { builder, fast, fastPath } = await compare(
@@ -692,7 +701,7 @@ describe.concurrent("buildinfo fast path resolution gate", () => {
 		expect(fastPath).toBe(false);
 	});
 
-	it("falls through when a workspace sibling remaps its exports", async ({
+	it("should fall through when a workspace sibling remaps its exports", async ({
 		expect,
 		onTestFinished,
 	}) => {
@@ -723,7 +732,7 @@ describe.concurrent("buildinfo fast path resolution gate", () => {
 		expect(fastPath).toBe(false);
 	});
 
-	it("still takes the fast path when an unrelated manifest field changes", async ({
+	it("should still take the fast path when an unrelated manifest field changes", async ({
 		expect,
 		onTestFinished,
 	}) => {
@@ -753,7 +762,10 @@ describe.concurrent("buildinfo fast path resolution gate", () => {
 });
 
 describe.concurrent("buildinfo fast path with outFile", () => {
-	it("takes the fast path, as the builder drops outFile", async ({ expect, onTestFinished }) => {
+	it("should take the fast path, as the builder drops outFile", async ({
+		expect,
+		onTestFinished,
+	}) => {
 		expect.assertions(2);
 
 		const { builder, fast, fastPath } = await compare(
@@ -800,7 +812,10 @@ describe.concurrent("buildinfo fast path encodings", () => {
 		);
 	}
 
-	it("takes the fast path across BOM and UTF-16 sources", async ({ expect, onTestFinished }) => {
+	it("should take the fast path across BOM and UTF-16 sources", async ({
+		expect,
+		onTestFinished,
+	}) => {
 		expect.assertions(3);
 
 		const { builder, fast, fastPath } = await compare(
@@ -822,7 +837,7 @@ describe.concurrent("buildinfo fast path encodings", () => {
 		expect(fastPath).toBe(true);
 	});
 
-	it("agrees with the builder on an edit to a UTF-16 source", async ({
+	it("should agree with the builder on an edit to a UTF-16 source", async ({
 		expect,
 		onTestFinished,
 	}) => {
@@ -874,7 +889,7 @@ describe.concurrent("buildinfo fast path across a solution", () => {
 		}
 	}
 
-	it("agrees with the builder when one project is cold and one is warm", async ({
+	it("should agree with the builder when one project is cold and one is warm", async ({
 		expect,
 		onTestFinished,
 	}) => {
@@ -892,7 +907,7 @@ describe.concurrent("buildinfo fast path across a solution", () => {
 		expect(fast.affected).toContain("app/b.ts");
 	});
 
-	it("takes the fast path for every project once all are warm", async ({
+	it("should take the fast path for every project once all are warm", async ({
 		expect,
 		onTestFinished,
 	}) => {
@@ -910,7 +925,7 @@ describe.concurrent("buildinfo fast path across a solution", () => {
 });
 
 describe.concurrent("persisted buildinfo", () => {
-	it("leaves no pending emit or change set behind", async ({ expect, onTestFinished }) => {
+	it("should leave no pending emit or change set behind", async ({ expect, onTestFinished }) => {
 		expect.assertions(4);
 
 		// Without this the feature evaporates silently: `persistBuilderState`
@@ -931,7 +946,7 @@ describe.concurrent("persisted buildinfo", () => {
 		expect(info["checkPending"]).toBeUndefined();
 	});
 
-	it("writes no JavaScript or declaration output into the project", async ({
+	it("should write no JavaScript or declaration output into the project", async ({
 		expect,
 		onTestFinished,
 	}) => {
