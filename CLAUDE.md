@@ -135,11 +135,11 @@ the committed output changes depending on who ran it.
 
 `typegen.ts` and `type-aware-gen.ts` share one list of config modules
 (`scripts/config-factories.ts`); add new modules there or they escape both
-generators. `gen-package-extensions.ts`, `type-aware-gen.ts` and
-`roblox-allowed-words-gen.ts` all take `--check` (`nr check:extensions`,
-`nr check:type-aware`, `nr check:roblox-words`), which CI runs _before_ the
-build - `pnpm gen` would otherwise repair a stale file in place and the drift
-would never be reported.
+generators. `gen-package-extensions.ts`, `type-aware-gen.ts`,
+`roblox-allowed-words-gen.ts` and `versiongen.ts` all take `--check`
+(`nr check:extensions`, `nr check:type-aware`, `nr check:roblox-words`,
+`nr check:versions`), which CI runs _before_ the build - `pnpm gen` would
+otherwise repair a stale file in place and the drift would never be reported.
 
 ### CLI Tools
 
