@@ -362,6 +362,26 @@ describe("type-aware split", () => {
 		expect(effectiveEslintRules(slow, "src/services/service.ts").has(rule)).toBe(true);
 	});
 
+	// Under `settings.vitest.typecheck` these rules read parser services, so
+	// the fast pass, which has no TypeScript program, would crash on them.
+	it.for([
+		"vitest/prefer-comparison-matcher",
+		"vitest/prefer-describe-function-title",
+		"vitest/valid-title",
+	])("should run vitest %s in the type-aware pass", async (rule, { expect }) => {
+		expect.assertions(2);
+
+		const { fast, slow } = await buildSplitConfigs({
+			...baseOptions,
+			roblox: false,
+			test: { vitest: { typecheck: true } },
+			type: "package",
+		});
+
+		expect(effectiveEslintRules(fast, "src/index.spec.ts").has(rule)).toBe(false);
+		expect(effectiveEslintRules(slow, "src/index.spec.ts").has(rule)).toBe(true);
+	});
+
 	it("should register every JS/TS plugin in both passes", async ({ expect }) => {
 		expect.assertions(1);
 
