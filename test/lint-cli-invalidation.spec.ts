@@ -14,6 +14,7 @@ import { applyHashBust, CONFIG_DRIFT } from "../src/lint-cli/lib/cache/bust.ts";
 import { computeConfigHash } from "../src/lint-cli/lib/cache/config-hash.ts";
 import {
 	ALL_CACHE_FILES,
+	CACHE_FILE_FAST,
 	CACHE_FILE_TYPE_AWARE,
 	cacheFileFor,
 } from "../src/lint-cli/lib/cache/constants.ts";
@@ -37,6 +38,9 @@ const TEST_KEY = resolveCacheKey({});
 
 /** The keyed type-aware cache file the runner reads and writes in a fixture. */
 const TYPE_AWARE_CACHE = cacheFileFor(CACHE_FILE_TYPE_AWARE, TEST_KEY);
+
+/** The keyed fast-pass cache file the runner reads and writes in a fixture. */
+const FAST_CACHE = cacheFileFor(CACHE_FILE_FAST, TEST_KEY);
 
 /** An environment that resolves to the no-autofix agent config variant. */
 const AGENT_ENVIRONMENT = { ESLINT_AGENT_NO_AUTOFIX: "1" };
@@ -213,6 +217,27 @@ function seedCache(cacheFile: string, files: Array<string>): void {
 	const cache = fileEntryCache.create(path.basename(cacheFile), path.dirname(cacheFile));
 	for (const file of files) {
 		cache.getFileDescriptor(file);
+	}
+
+	cache.reconcile();
+}
+
+/**
+ * Seed a cache whose entries hold stored lint results, as ESLint writes them.
+ *
+ * @param cacheFile - The cache file to write.
+ * @param files - The files to record.
+ * @param reported - The files whose stored result holds one error.
+ */
+function seedResults(cacheFile: string, files: Array<string>, reported: Array<string>): void {
+	const cache = fileEntryCache.create(path.basename(cacheFile), path.dirname(cacheFile));
+	for (const file of files) {
+		const messages = reported.includes(file)
+			? [{ column: 1, line: 1, message: "stale", ruleId: "no-op", severity: 2 }]
+			: [];
+		cache.getFileDescriptor(file).meta.data = {
+			results: { errorCount: messages.length, filePath: file, messages, warningCount: 0 },
+		};
 	}
 
 	cache.reconcile();
@@ -477,6 +502,179 @@ describe("applyTypeAwareInvalidation", () => {
 		expect(cacheHasEntry(cacheFile, fileB)).toBe(false);
 	});
 
+	it("invalidates the importers of a re-export whose declaration did not change", ({
+		expect,
+		onTestFinished,
+	}) => {
+		expect.assertions(3);
+
+		const directory = createFixture(
+			{
+				"src/a.ts": "export function a() { return 1; }\n",
+				"src/b.ts": "export { a } from './a';\n",
+				"src/c.ts": "import { a } from './b';\nexport function c() { return a(); }\n",
+				"src/d.ts": "import { c } from './c';\nexport const d = c();\n",
+				"tsconfig.json": TSCONFIG,
+			},
+			onTestFinished,
+		);
+
+		const files = ["a", "b", "c", "d"].map((name) => path.join(directory, `src/${name}.ts`));
+		const [fileA = "", , fileC = "", fileD = ""] = files;
+		computeAffectedFiles(runFor(directory), undefined);
+		seedCache(path.join(directory, ".eslintcache"), files);
+		fs.writeFileSync(fileA, "export function a() { return 'now a string'; }\n");
+		touch(fileA);
+
+		// The declaration of b.ts is the same text before and after, so the
+		// builder stops there. c.ts and d.ts still see a new type.
+		const outcome = invalidate(directory, files, new Set([normalizePath(fileA)]));
+
+		expect(outcome.busted).toBe(false);
+		expect(outcome.invalidated).toContain(normalizePath(fileC));
+		expect(outcome.invalidated).toContain(normalizePath(fileD));
+	});
+
+	it("invalidates the importers of an exported-type change under isolatedModules", ({
+		expect,
+		onTestFinished,
+	}) => {
+		expect.assertions(2);
+
+		const directory = createFixture(
+			{
+				"src/a.ts": "export function a() { return 1; }\n",
+				"src/b.ts": "import { a } from './a';\nexport function b() { return a(); }\n",
+				"src/c.ts": "import { b } from './b';\nexport function c() { return b(); }\n",
+				"tsconfig.json": JSON.stringify({
+					compilerOptions: {
+						isolatedModules: true,
+						lib: ["es2020"],
+						module: "commonjs",
+						strict: true,
+						target: "es2020",
+					},
+					include: ["src"],
+				}),
+			},
+			onTestFinished,
+		);
+
+		const files = ["a", "b", "c"].map((name) => path.join(directory, `src/${name}.ts`));
+		const [fileA = "", fileB = "", fileC = ""] = files;
+		computeAffectedFiles(runFor(directory), undefined);
+		seedCache(path.join(directory, ".eslintcache"), files);
+		fs.writeFileSync(fileA, "export function a() { return 'now a string'; }\n");
+		touch(fileA);
+
+		const outcome = invalidate(directory, files, new Set([normalizePath(fileA)]));
+
+		expect(outcome.invalidated).toContain(normalizePath(fileB));
+		expect(outcome.invalidated).toContain(normalizePath(fileC));
+	});
+
+	it("invalidates the module a changed augmentation targets, and its importers", ({
+		expect,
+		onTestFinished,
+	}) => {
+		expect.assertions(3);
+
+		const directory = createFixture(
+			{
+				"src/a.ts":
+					"export interface Box { x: number }\nexport const box: Box = { x: 1 };\n",
+				"src/augment.ts":
+					"export {};\ndeclare module './a' { interface Box { y?: number } }\n",
+				"src/user.ts": "import { box } from './a';\nexport const value = box.y;\n",
+				"tsconfig.json": TSCONFIG,
+			},
+			onTestFinished,
+		);
+
+		const files = ["a", "augment", "user"].map((name) => {
+			return path.join(directory, `src/${name}.ts`);
+		});
+		const [fileA = "", fileAugment = "", fileUser = ""] = files;
+		computeAffectedFiles(runFor(directory), undefined);
+		seedCache(path.join(directory, ".eslintcache"), files);
+		fs.writeFileSync(
+			fileAugment,
+			"export {};\ndeclare module './a' { interface Box { y?: string } }\n",
+		);
+		touch(fileAugment);
+
+		// a.ts does not import the augmentation, so no importer walk from it
+		// finds a.ts.
+		const outcome = invalidate(directory, files, new Set([normalizePath(fileAugment)]));
+
+		expect(outcome.busted).toBe(false);
+		expect(outcome.invalidated).toContain(normalizePath(fileA));
+		expect(outcome.invalidated).toContain(normalizePath(fileUser));
+	});
+
+	it("drops the entry of an affected file outside a narrow run's targets", ({
+		expect,
+		onTestFinished,
+	}) => {
+		expect.assertions(3);
+
+		const directory = createFixture(
+			{
+				"src/a.ts": "export function a() { return 1; }\n",
+				"src/b.ts": "import { a } from './a';\nexport function b() { return a(); }\n",
+				"tsconfig.json": TSCONFIG,
+			},
+			onTestFinished,
+		);
+
+		const cacheFile = path.join(directory, ".eslintcache");
+		const fileA = path.join(directory, "src/a.ts");
+		const fileB = path.join(directory, "src/b.ts");
+		computeAffectedFiles(runFor(directory), undefined);
+		seedCache(cacheFile, [fileA, fileB]);
+		fs.writeFileSync(fileA, "export function a() { return 'now a string'; }\n");
+		touch(fileA);
+
+		// The run lints only a.ts, but the builder state moves for the whole
+		// project: no later run reports b.ts again.
+		const outcome = invalidate(directory, [fileA], new Set([normalizePath(fileA)]));
+
+		expect(outcome.busted).toBe(false);
+		expect(outcome.invalidated).not.toContain(normalizePath(fileB));
+		expect(cacheHasEntry(cacheFile, fileB)).toBe(false);
+	});
+
+	it("refreshes the builder state after a deleted file that nothing imported", ({
+		expect,
+		onTestFinished,
+	}) => {
+		expect.assertions(3);
+
+		const directory = createFixture(
+			{
+				"src/a.ts": "export function a(): number { return 1; }\n",
+				"src/unused.ts": "export const unused = 1;\n",
+				"tsconfig.json": TSCONFIG,
+			},
+			onTestFinished,
+		);
+
+		computeAffectedFiles(runFor(directory), "only");
+		fs.rmSync(path.join(directory, "src/unused.ts"));
+
+		const result = computeAffectedFiles(runFor(directory), "only");
+		const [state = ""] = builderStateContents(directory);
+
+		expect(result!.affected.size).toBe(0);
+		// Without the refresh the state keeps naming the deleted file, and every
+		// later run builds the program again.
+		expect(state).not.toContain("unused.ts");
+
+		computeAffectedFiles(runFor(directory), "only");
+
+		expect(builderStateContents(directory)).toStrictEqual([state]);
+	});
+
 	it("deletes the whole cache file when the affected set exceeds the threshold", ({
 		expect,
 		onTestFinished,
@@ -713,6 +911,84 @@ describe("typed-pass skip", () => {
 
 		expect(commands.map((command) => command.label)).not.toContain("typed");
 		expect(notice).toMatch(/skipping the type-aware/);
+	});
+
+	it("replays the typed cache's messages when it skips the typed pass", ({
+		expect,
+		onTestFinished,
+	}) => {
+		expect.assertions(3);
+
+		const directory = createFixture(
+			{
+				"src/a.ts": "export function a(): number { return 1; }\n",
+				"src/b.ts": "export function b(): number { return 2; }\n",
+				"tsconfig.json": TSCONFIG,
+			},
+			onTestFinished,
+		);
+
+		const fileA = path.join(directory, "src/a.ts");
+		const fileB = path.join(directory, "src/b.ts");
+		computeAffectedFiles(runFor(directory), "only");
+		seedResults(path.join(directory, TYPE_AWARE_CACHE), [fileA, fileB], [fileA]);
+
+		const runPlan = plan(parseArguments([], {}), runContext(directory, { mutate: true }));
+		const typed = allPasses(runPlan).find((pass) => pass.descriptor.label === "typed");
+
+		expect(typed!.shouldRun).toBe(false);
+		expect(typed!.replay!.map((result) => normalizePath(result.filePath))).toStrictEqual([
+			normalizePath(fileA),
+		]);
+		expect(typed!.replay![0]!.errorCount).toBe(1);
+	});
+
+	it("skips the fast pass too when no file it lints changed", ({ expect, onTestFinished }) => {
+		expect.assertions(2);
+
+		const directory = createFixture(
+			{
+				"src/a.ts": "export function a(): number { return 1; }\n",
+				"tsconfig.json": TSCONFIG,
+			},
+			onTestFinished,
+		);
+
+		const fileA = path.join(directory, "src/a.ts");
+		computeAffectedFiles(runFor(directory), "only");
+		seedCache(path.join(directory, TYPE_AWARE_CACHE), [fileA]);
+		seedCache(path.join(directory, FAST_CACHE), [fileA, path.join(directory, "tsconfig.json")]);
+
+		const { commands, notice } = composeInFixture(directory, ["--eslint"]);
+
+		expect(commands).toStrictEqual([]);
+		expect(notice).toMatch(/skipping the fast ESLint pass/);
+	});
+
+	it.for<[string, Array<string>, Record<string, string>]>([
+		["extra ESLint arguments", ["--eslint-args", "--max-warnings 0"], {}],
+		["a suppressions file", [], { "eslint-suppressions.json": "{}\n" }],
+		["a target that matches no file", ["src/*.ts"], {}],
+	])("never skips the typed pass with %s", ([, argv, extraFiles], { expect, onTestFinished }) => {
+		expect.assertions(1);
+
+		const directory = createFixture(
+			{
+				"src/a.ts": "export function a(): number { return 1; }\n",
+				"tsconfig.json": TSCONFIG,
+				...extraFiles,
+			},
+			onTestFinished,
+		);
+
+		computeAffectedFiles(runFor(directory), "only");
+		seedCache(path.join(directory, TYPE_AWARE_CACHE), [path.join(directory, "src/a.ts")]);
+
+		// The cached results cannot stand in for the ESLint run: ESLint applies
+		// these after its cache, or the listing cannot see every target.
+		const { commands } = composeInFixture(directory, argv);
+
+		expect(commands.map((command) => command.label)).toContain("typed");
 	});
 
 	it("never skips the typed pass when a target resolves outside cwd", ({

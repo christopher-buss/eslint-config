@@ -17,6 +17,7 @@ import type { BudgetBackend, ChildLease, RunBudget } from "../src/lint-cli/lib/e
 import {
 	applyGrant,
 	createRunBudget,
+	joinOnFirstLease,
 	openRunBudget,
 	UNBUDGETED,
 } from "../src/lint-cli/lib/exec/budget.ts";
@@ -408,6 +409,63 @@ describe("openRunBudget", () => {
 
 		expect(roots).toStrictEqual([process.cwd()]);
 		expect(record.requests[0]!.cost!.project).toBe("test");
+	});
+});
+
+describe("joinOnFirstLease", () => {
+	function counted(): { budget: RunBudget; joins: () => number; record: FakeRecord } {
+		const { backend, record } = fakeBackend();
+		let joins = 0;
+		const budget = joinOnFirstLease(async () => {
+			joins += 1;
+			return createRunBudget(backend, ".");
+		});
+		return { budget, joins: () => joins, record };
+	}
+
+	it("never joins for a run that leases nothing", ({ expect }) => {
+		expect.assertions(2);
+
+		const { budget, joins, record } = counted();
+		budget.close();
+
+		expect(joins()).toBe(0);
+		expect(record.closed).toBe(0);
+	});
+
+	it("never joins for a child without a worker demand", async ({ expect }) => {
+		expect.assertions(2);
+
+		const { budget, joins } = counted();
+		const child = { ...eslintChild(), workers: undefined };
+		const lease = await budget.lease(child);
+
+		expect(lease.grant).toBeUndefined();
+		expect(joins()).toBe(0);
+	});
+
+	it("joins once, at the first lease, and closes what it joined", async ({ expect }) => {
+		expect.assertions(3);
+
+		const { budget, joins, record } = counted();
+		await Promise.all([budget.lease(eslintChild()), budget.lease(eslintChild())]);
+		budget.close();
+		await Promise.resolve();
+
+		expect(joins()).toBe(1);
+		expect(record.requests).toHaveLength(2);
+		expect(record.closed).toBe(1);
+	});
+
+	it("leases nothing after the run closed", async ({ expect }) => {
+		expect.assertions(2);
+
+		const { budget, joins } = counted();
+		budget.close();
+		const lease = await budget.lease(eslintChild());
+
+		expect(lease.grant).toBeUndefined();
+		expect(joins()).toBe(0);
 	});
 });
 

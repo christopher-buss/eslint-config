@@ -1,3 +1,4 @@
+import type { ESLint } from "eslint";
 import type { FileEntryCache } from "file-entry-cache";
 import fileEntryCache from "file-entry-cache";
 import fs from "node:fs";
@@ -21,6 +22,15 @@ const CASE_INSENSITIVE_PLATFORMS = new Set<NodeJS.Platform>(["darwin", "win32"])
  * removal that writes it back.
  */
 export interface DirtyCache {
+	/**
+	 * The stored lint results of the candidate files that carry at least one
+	 * message, exactly as ESLint would replay them on a cache hit. Never writes
+	 * the cache back.
+	 *
+	 * @param files - Absolute paths of the candidate files.
+	 * @returns The stored results, in candidate order.
+	 */
+	cachedResults: (files: Array<string>) => Array<ESLint.LintResult>;
 	/**
 	 * The candidate files whose cached result carries at least one message.
 	 *
@@ -67,7 +77,7 @@ export interface DirtyCache {
  * about.
  */
 interface CachedEntry {
-	data?: { results?: { messages?: Array<unknown> } };
+	data?: { results?: ESLint.LintResult };
 }
 
 /**
@@ -190,6 +200,7 @@ export function openCache(cacheFilePath: string, useChecksum: boolean): DirtyCac
 
 	const cache = load(cacheFilePath, useChecksum);
 	return {
+		cachedResults: (files) => cachedResultsIn(cache, files),
 		filesWithMessages: (files) => filesWithMessagesIn(cache, files),
 		getUpdatedFiles: (files) => cache.getUpdatedFiles(files),
 		removeEntries: (files) => removeEntriesFrom(load(cacheFilePath, useChecksum), files),
@@ -279,6 +290,34 @@ function filesWithMessagesIn(cache: FileEntryCache, files: Array<string>): Array
 		const messages = cache.cache.getKey<CachedEntry | undefined>(key)?.data?.results?.messages;
 		return messages !== undefined && messages.length > 0;
 	});
+}
+
+/**
+ * The stored results of the candidate files that carry a message.
+ *
+ * @param cache - The loaded cache.
+ * @param files - Absolute paths of the candidate files.
+ * @returns The stored results, in candidate order, each under its candidate
+ *   path.
+ */
+function cachedResultsIn(cache: FileEntryCache, files: Array<string>): Array<ESLint.LintResult> {
+	const keyByNormalized = keysByNormalizedPath(cache);
+	const results: Array<ESLint.LintResult> = [];
+	for (const file of files) {
+		const key = keyByNormalized.get(normalizePath(file));
+		if (key === undefined) {
+			continue;
+		}
+
+		const stored = cache.cache.getKey<CachedEntry | undefined>(key)?.data?.results;
+		if (stored !== undefined && stored.messages.length > 0) {
+			// ESLint nulls `source` in the cache and re-reads it on replay;
+			// formatters that need it are not supported by the replay path.
+			results.push({ ...stored, filePath: file });
+		}
+	}
+
+	return results;
 }
 
 function removeEntriesFrom(cache: FileEntryCache, files: Iterable<string>): number {

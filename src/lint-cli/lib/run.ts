@@ -8,8 +8,9 @@ import type { ChildCommand, LintCliOptions } from "./cli/types.ts";
 import { CliError } from "./cli/types.ts";
 import { resolveRunContext } from "./context.ts";
 import type { RunBudget } from "./exec/budget.ts";
-import { openRunBudget } from "./exec/budget.ts";
+import { joinOnFirstLease, openRunBudget } from "./exec/budget.ts";
 import { execute, executeStaged, resetCancellation } from "./exec/execute.ts";
+import { replaySkippedPasses } from "./exec/replay.ts";
 import { formatCommandLine } from "./exec/shell.ts";
 import { composeOxfmtCommand } from "./plan/command.ts";
 import { compose, composePasses } from "./plan/compose.ts";
@@ -150,8 +151,12 @@ export async function runLint(
 
 	// One budget for the whole run: every child leases from it just before it
 	// spawns, so a run on a busy machine waits for room rather than piling on.
-	const budget = await openRunBudget(cwd, (line) => {
-		process.stderr.write(`isentinel-lint: ${line}\n`);
+	// It joins at the first lease, so a run that starts no child never pays
+	// for the join.
+	const budget = joinOnFirstLease(async () => {
+		return openRunBudget(cwd, (line) => {
+			process.stderr.write(`isentinel-lint: ${line}\n`);
+		});
 	});
 	try {
 		return await runStages({ budget, commands, cwd, formatCommand, options, staged });
@@ -219,7 +224,11 @@ async function runStages(stages: RunStages): Promise<number> {
 		// fixes (below).
 		const checkCommands = formatCommand === undefined ? commands : [...commands, formatCommand];
 		const checkOnly = await runChecks(checkCommands, stages);
-		return checkOnly.code;
+		const replayCode = await replaySkippedPasses(checkOnly.passes, {
+			agents: stages.options.agents,
+			cwd,
+		});
+		return checkOnly.code || replayCode;
 	}
 
 	// oxlint writes the files the ESLint checks read, so it goes first and

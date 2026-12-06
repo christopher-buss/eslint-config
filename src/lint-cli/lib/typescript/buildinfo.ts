@@ -2,7 +2,7 @@
 import path from "node:path";
 import type * as TypeScript from "typescript";
 
-import { isRecord } from "../../../guards.ts";
+import { isRecord, isStringArray } from "../../../guards.ts";
 import { toPosix } from "../paths.ts";
 import { readFileIfPresent, readState } from "../state.ts";
 
@@ -18,6 +18,35 @@ export interface BuildInfoCheck {
 	gateValue: string | undefined;
 	/** The resolved TypeScript module. */
 	ts: typeof TypeScript;
+}
+
+/**
+ * TypeScript's own source-text version hash — the exact function that produced
+ * the `fileInfos[].version` values in the buildinfo. It is on the runtime `ts`
+ * object but absent from `typescript.d.ts`, so it is reached through one
+ * narrowing here rather than reimplemented: a local copy would have to track
+ * the compiler's inline-source-map stripping and hash choice, and would fail
+ * silently (never matching, so never taking the fast path) if it ever drifted.
+ */
+export type HashFromText = (host: TypeScript.System, text: string) => string;
+
+/** The file versions and import edges one buildinfo records. */
+export interface BuildInfoGraph {
+	/**
+	 * The files that reference a file directly: by import, re-export, triple-
+	 * slash reference or module augmentation.
+	 *
+	 * @param file - An absolute path.
+	 * @returns The absolute paths of its direct importers.
+	 */
+	importersOf: (file: string) => ReadonlyArray<string>;
+	/**
+	 * The source-text hash stored for a file.
+	 *
+	 * @param file - An absolute path.
+	 * @returns The stored hash, or `undefined` when the file is not recorded.
+	 */
+	versionOf: (file: string) => string | undefined;
 }
 
 /**
@@ -49,14 +78,19 @@ interface BuildInfoShape {
 }
 
 /**
- * TypeScript's own source-text version hash — the exact function that produced
- * the `fileInfos[].version` values in the buildinfo. It is on the runtime `ts`
- * object but absent from `typescript.d.ts`, so it is reached through one
- * narrowing here rather than reimplemented: a local copy would have to track
- * the compiler's inline-source-map stripping and hash choice, and would fail
- * silently (never matching, so never taking the fast path) if it ever drifted.
+ * The compiler's version hash, or `undefined` when this TypeScript predates it
+ * and the caller must take the builder path.
+ *
+ * @param ts - The resolved TypeScript module.
+ * @returns The hash function (see {@link HashFromText}).
  */
-type HashFromText = (host: TypeScript.System, text: string) => string;
+export function resolveHashFromText({
+	getSourceFileVersionAsHashFromText,
+}: typeof TypeScript): HashFromText | undefined {
+	return typeof getSourceFileVersionAsHashFromText === "function"
+		? getSourceFileVersionAsHashFromText
+		: undefined;
+}
 
 /**
  * Whether the program described by an existing `.tsbuildinfo` is exactly the
@@ -142,18 +176,63 @@ export function isBuildInfoUnchanged({
 }
 
 /**
- * The compiler's version hash, or `undefined` when this TypeScript predates it
- * and the caller must take the builder path.
+ * Read the import graph and file versions out of an incremental buildinfo.
  *
+ * The graph is TypeScript's `referencedMap`: one entry per file that references
+ * other files, holding an index into `fileIdsList`. Both use 1-based ids into
+ * `fileNames`.
+ *
+ * @param buildInfoPath - The `.tsbuildinfo` file.
  * @param ts - The resolved TypeScript module.
- * @returns The hash function (see {@link HashFromText}).
+ * @returns The graph, or `undefined` when the file is missing or has an
+ *   unexpected shape.
  */
-function resolveHashFromText({
-	getSourceFileVersionAsHashFromText,
-}: typeof TypeScript): HashFromText | undefined {
-	return typeof getSourceFileVersionAsHashFromText === "function"
-		? getSourceFileVersionAsHashFromText
-		: undefined;
+export function readBuildInfoGraph(
+	buildInfoPath: string,
+	ts: typeof TypeScript,
+): BuildInfoGraph | undefined {
+	try {
+		const raw = readFileIfPresent(buildInfoPath);
+		if (raw === undefined) {
+			return undefined;
+		}
+
+		const parsed: unknown = JSON.parse(raw);
+		if (!isRecord(parsed)) {
+			return undefined;
+		}
+
+		const { fileIdsList, fileInfos, fileNames, referencedMap } = parsed;
+		if (
+			!isStringArray(fileNames) ||
+			!Array.isArray(fileInfos) ||
+			fileNames.length !== fileInfos.length
+		) {
+			return undefined;
+		}
+
+		const directory = path.dirname(buildInfoPath);
+		const absolute = fileNames.map((name) => path.resolve(directory, name));
+		const versions = new Map<string, string>();
+		for (const [index, name] of absolute.entries()) {
+			const version = storedVersion(fileInfos[index]);
+			if (version !== undefined) {
+				versions.set(canonical(name, ts), version);
+			}
+		}
+
+		const importers = readImporters(absolute, referencedMap, fileIdsList, ts);
+		if (importers === undefined) {
+			return undefined;
+		}
+
+		return {
+			importersOf: (file) => importers.get(canonical(file, ts)) ?? [],
+			versionOf: (file) => versions.get(canonical(file, ts)),
+		};
+	} catch {
+		return undefined;
+	}
 }
 
 /**
@@ -371,4 +450,61 @@ function versionsMatch(
 	}
 
 	return true;
+}
+
+/**
+ * Invert a buildinfo's `referencedMap` into direct importers per file.
+ *
+ * @param names - The absolute file names, indexed by id minus one.
+ * @param referencedMap - The buildinfo's `referencedMap` field.
+ * @param fileIdsList - The buildinfo's `fileIdsList` field.
+ * @param ts - The resolved TypeScript module.
+ * @returns Direct importers keyed by canonical path, or `undefined` when the
+ *   fields do not have the expected shape.
+ */
+function readImporters(
+	names: Array<string>,
+	referencedMap: unknown,
+	fileIdsList: unknown,
+	ts: typeof TypeScript,
+): Map<string, Array<string>> | undefined {
+	const importers = new Map<string, Array<string>>();
+	// TypeScript omits both fields when no file references another.
+	if (referencedMap === undefined) {
+		return importers;
+	}
+
+	if (!Array.isArray(referencedMap) || !Array.isArray(fileIdsList)) {
+		return undefined;
+	}
+
+	for (const entry of referencedMap) {
+		if (!Array.isArray(entry)) {
+			return undefined;
+		}
+
+		const [fileId, listId] = entry as Array<unknown>;
+		const from = typeof fileId === "number" ? names[fileId - 1] : undefined;
+		const list: unknown = typeof listId === "number" ? fileIdsList[listId - 1] : undefined;
+		if (from === undefined || !Array.isArray(list)) {
+			return undefined;
+		}
+
+		for (const id of list) {
+			const to = typeof id === "number" ? names[id - 1] : undefined;
+			if (to === undefined) {
+				return undefined;
+			}
+
+			const key = canonical(to, ts);
+			const existing = importers.get(key);
+			if (existing === undefined) {
+				importers.set(key, [from]);
+			} else {
+				existing.push(from);
+			}
+		}
+	}
+
+	return importers;
 }

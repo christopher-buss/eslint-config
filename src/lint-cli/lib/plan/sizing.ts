@@ -1,7 +1,10 @@
 // cspell:words lintable typeaware
+import type { ESLint } from "eslint";
+import fs from "node:fs";
 import path from "node:path";
 
 import { cacheFileFor } from "../cache/constants.ts";
+import type { DirtyCache } from "../cache/entries.ts";
 import { isCacheStale, normalizePath, openCache } from "../cache/entries.ts";
 import { applyTypeAwareInvalidation } from "../cache/invalidation.ts";
 import type { LintCliOptions } from "../cli/types.ts";
@@ -13,7 +16,7 @@ import { computeWorkerCount } from "./concurrency.ts";
 import type { HeapBudget, PassHeap } from "./heap.ts";
 import { capWorkersForHeap, planPassHeap } from "./heap.ts";
 import type { PassDescriptor } from "./passes.ts";
-import { buildsProgram, maxWorkersFor, TYPED_PASS } from "./passes.ts";
+import { buildsProgram, FAST_PASS, maxWorkersFor, TYPED_PASS } from "./passes.ts";
 
 /** The stderr notice emitted when the type-aware pass is skipped. */
 export const TYPED_SKIP_NOTICE =
@@ -42,6 +45,12 @@ export interface PassPlan {
 	 * no TypeScript program, which never gets one.
 	 */
 	heap: PassHeap | undefined;
+	/**
+	 * The cached results a skipped pass replays in place of running ESLint:
+	 * every target file whose stored result carries a message. `undefined` for
+	 * a pass that runs.
+	 */
+	replay: Array<ESLint.LintResult> | undefined;
 	/** Whether the pass runs; false when auto-skipped. */
 	shouldRun: boolean;
 	/** The stderr notice to emit when skipped, else undefined. */
@@ -85,6 +94,14 @@ interface SizePassContext extends SizingInputs {
 	run: RunContext;
 }
 
+/** A pass's dirty count, plus the cache handle it was read from. */
+interface DirtyCount {
+	/** The loaded cache, when one was read and is still on disk. */
+	cache: DirtyCache | undefined;
+	/** The number of dirty files. */
+	count: number;
+}
+
 /**
  * Size every selected pass: count the files each will re-lint, resolve its
  * concurrency, and decide whether it runs at all.
@@ -114,6 +131,18 @@ export function sizePasses(
 }
 
 /**
+ * The files a pass lints: the TS/JS family for the type-aware pass, every
+ * lintable file otherwise.
+ *
+ * @param descriptor - The pass whose targets to return.
+ * @param context - The shared sizing inputs.
+ * @returns Absolute paths of its targets.
+ */
+function passTargets(descriptor: PassDescriptor, context: SizePassContext): Array<string> {
+	return descriptor.typeAwareOnly ? context.files.typeAware : context.files.lintable;
+}
+
+/**
  * Dirty count for a real run: clear the cache wholesale when stale, then fold
  * TS builder invalidation in, reusing a single loaded cache for the dirty query
  * and the surgical entry removal.
@@ -129,7 +158,7 @@ function mutatingDirtyCount(
 	cacheLocation: string,
 	targetFiles: Array<string>,
 	{ clearedCaches, run }: SizePassContext,
-): number {
+): DirtyCount {
 	// Both facts this pass needs about its builder, read off the one field that
 	// records them: whether it builds a TypeScript program at all, and the mode
 	// that program runs under.
@@ -143,7 +172,7 @@ function mutatingDirtyCount(
 	// its affected set away, so an importer of a file edited in between would
 	// keep a stale entry (see `hasBuilderState`).
 	if (clearedCaches.has(cacheLocation) && (!program || hasBuilderState(run, mode))) {
-		return targetFiles.length;
+		return { cache: undefined, count: targetFiles.length };
 	}
 
 	const cache = openCache(cacheLocation, run.ci);
@@ -160,7 +189,7 @@ function mutatingDirtyCount(
 			targetFiles,
 		});
 		if (outcome.busted) {
-			return targetFiles.length;
+			return { cache: undefined, count: targetFiles.length };
 		}
 
 		for (const file of outcome.invalidated) {
@@ -168,7 +197,7 @@ function mutatingDirtyCount(
 		}
 	}
 
-	return dirty.size;
+	return { cache, count: dirty.size };
 }
 
 /**
@@ -184,13 +213,13 @@ function readOnlyDirtyCount(
 	cacheLocation: string,
 	targetFiles: Array<string>,
 	{ newestBustMtime, run }: SizePassContext,
-): number {
+): DirtyCount {
 	if (isCacheStale(cacheLocation, newestBustMtime)) {
-		return targetFiles.length;
+		return { cache: undefined, count: targetFiles.length };
 	}
 
 	const cache = openCache(cacheLocation, run.ci);
-	return (cache?.getUpdatedFiles(targetFiles) ?? targetFiles).length;
+	return { cache, count: (cache?.getUpdatedFiles(targetFiles) ?? targetFiles).length };
 }
 
 /**
@@ -208,16 +237,46 @@ function passDirtyCount(
 	descriptor: PassDescriptor,
 	cacheFile: string,
 	context: SizePassContext,
-): number {
-	const targetFiles = descriptor.typeAwareOnly ? context.files.typeAware : context.files.lintable;
+): DirtyCount {
+	const targetFiles = passTargets(descriptor, context);
 	if (!context.options.cache) {
-		return targetFiles.length;
+		return { cache: undefined, count: targetFiles.length };
 	}
 
 	const cacheLocation = path.resolve(context.run.cwd, cacheFile);
 	return context.run.mutate
 		? mutatingDirtyCount(descriptor, cacheLocation, targetFiles, context)
 		: readOnlyDirtyCount(cacheLocation, targetFiles, context);
+}
+
+/**
+ * Whether a skipped pass's cached results can stand in for an ESLint run.
+ * ESLint applies bulk suppressions, `--quiet`, `--max-warnings`, custom
+ * formatters and `--rule` overrides after (or around) its cache, so any extra
+ * ESLint argument, or a suppressions file, makes the runner run ESLint.
+ *
+ * @param context - The shared sizing inputs.
+ * @returns Whether the replay reproduces what ESLint would print.
+ */
+function canReplay(context: SizePassContext): boolean {
+	if (context.options.eslintArgs.length > 0) {
+		return false;
+	}
+
+	return !fs.existsSync(path.join(context.run.cwd, "eslint-suppressions.json"));
+}
+
+/**
+ * The stderr notice for a skipped pass.
+ *
+ * @param descriptor - The skipped pass.
+ * @returns The notice line.
+ */
+function skipNotice(descriptor: PassDescriptor): string {
+	return descriptor === TYPED_PASS
+		? TYPED_SKIP_NOTICE
+		: `isentinel-lint: skipping the ${descriptor.label} ESLint pass; no file changed since the last run.
+`;
 }
 
 /**
@@ -231,7 +290,7 @@ function passDirtyCount(
  */
 function sizePass(descriptor: PassDescriptor, context: SizePassContext): PassPlan {
 	const cacheFile = cacheFileFor(descriptor.cacheFileBase, context.run.key);
-	const dirtyCount = passDirtyCount(descriptor, cacheFile, context);
+	const { cache, count: dirtyCount } = passDirtyCount(descriptor, cacheFile, context);
 	const conservative = context.files.outsideCwdTargets.length > 0;
 	const filesPerWorker = descriptor.filesPerWorker(context.limits, context.run.environment);
 	// A pass that builds a TypeScript program holds it in every worker, so the
@@ -260,8 +319,9 @@ function sizePass(descriptor: PassDescriptor, context: SizePassContext): PassPla
 			})
 		: undefined;
 
-	// The typed pass may only auto-skip when the dirty count is trustworthy; an
-	// outside-cwd target makes it unknowable, so never skip in that case.
+	// A pass may only skip when the dirty count is trustworthy and covers every
+	// target: an outside-cwd target or a glob the listing could not expand makes
+	// it unknowable, so never skip in either case.
 	//
 	// A config change reaching the resolved config through a module the
 	// `eslint.config.*` imports busts this variant's caches up front (see
@@ -270,16 +330,22 @@ function sizePass(descriptor: PassDescriptor, context: SizePassContext): PassPla
 	// misses (dynamic `import()`, non-file config inputs): touch the config, or
 	// run with `--no-cache`.
 	const canSkip =
-		context.run.mutate && context.multiPass && descriptor === TYPED_PASS && !conservative;
-	if (canSkip && dirtyCount === 0) {
+		context.run.mutate &&
+		context.multiPass &&
+		(descriptor === TYPED_PASS || descriptor === FAST_PASS) &&
+		!conservative &&
+		context.files.unresolvedTargets.length === 0 &&
+		canReplay(context);
+	if (canSkip && dirtyCount === 0 && cache !== undefined) {
 		return {
 			cacheFile,
 			concurrency,
 			descriptor,
 			dirtyCount: costDirtyCount,
 			heap,
+			replay: cache.cachedResults(passTargets(descriptor, context)),
 			shouldRun: false,
-			skipReason: TYPED_SKIP_NOTICE,
+			skipReason: skipNotice(descriptor),
 		};
 	}
 
@@ -289,6 +355,7 @@ function sizePass(descriptor: PassDescriptor, context: SizePassContext): PassPla
 		descriptor,
 		dirtyCount: costDirtyCount,
 		heap,
+		replay: undefined,
 		shouldRun: true,
 		skipReason: undefined,
 	};

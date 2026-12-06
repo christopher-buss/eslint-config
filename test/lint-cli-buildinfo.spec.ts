@@ -752,8 +752,8 @@ describe.concurrent("buildinfo fast path resolution gate", () => {
 	});
 });
 
-describe.concurrent("buildinfo fast path unsupported shapes", () => {
-	it("declines an outFile project", async ({ expect, onTestFinished }) => {
+describe.concurrent("buildinfo fast path with outFile", () => {
+	it("takes the fast path, as the builder drops outFile", async ({ expect, onTestFinished }) => {
 		expect.assertions(2);
 
 		const { builder, fast, fastPath } = await compare(
@@ -777,10 +777,10 @@ describe.concurrent("buildinfo fast path unsupported shapes", () => {
 			onTestFinished,
 		);
 
-		// That buildinfo has no referencedMap and a different fileInfos shape, so
-		// verifying it against this check's model would be meaningless.
+		// An outFile buildinfo has no referencedMap, so the builder compiles
+		// without outFile and writes the per-file shape this check reads.
 		expect(fast).toStrictEqual(builder);
-		expect(fastPath).toBe(false);
+		expect(fastPath).toBe(true);
 	});
 });
 
