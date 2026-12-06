@@ -64,6 +64,7 @@ export function composePasses(
 				paths: options.paths,
 				// One child of the run prints the config warnings.
 				quietWarnings: commands.length > 0,
+				reportUnusedDirectives: runPlan.multiPass,
 				typeAwareEnv: pass.descriptor.typeAwareEnv,
 			}),
 		);

@@ -8,12 +8,18 @@ import { isRecord } from "../../../guards.ts";
 import type { EslintArgs } from "../cli/eslint-args.ts";
 import { importEslint, resolveEslintInstall } from "../exec/eslint-install.ts";
 import type { EslintOutcome, RulesMeta } from "./protocol.ts";
+import type { CachedVerdict } from "./summary.ts";
 import { summarize } from "./summary.ts";
 
 /** What the report needs beyond the outcomes. */
 export interface ReportSettings {
 	/** Whether the report is agent-shaped (`--agents`). */
 	agents: boolean;
+	/**
+	 * The cached verdicts of the passes that auto-skipped, which vote on the
+	 * unused-directive reports (see `combineResults`).
+	 */
+	cached?: ReadonlyArray<CachedVerdict>;
 	/** The working directory: paths in the report are relative to it. */
 	cwd: string;
 	/** The typed ESLint arguments: formatter, output file and limits. */
@@ -53,7 +59,7 @@ export async function writeEslintReport(
 	settings: ReportSettings,
 ): Promise<number> {
 	const { cwd, eslintArgs } = settings;
-	const summary = summarize(outcomes, eslintArgs);
+	const summary = summarize(outcomes, eslintArgs, settings.cached);
 	for (const failure of summary.failures) {
 		process.stderr.write(failure);
 	}

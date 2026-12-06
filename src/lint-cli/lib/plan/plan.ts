@@ -18,6 +18,7 @@ import {
 import { resolveIgnoredFiles, resolveIgnoredFilesExact } from "../files/ignored.ts";
 import { resolveOxlintRun } from "../hybrid/gate.ts";
 import { toPosix } from "../paths.ts";
+import type { CachedVerdict } from "../report/summary.ts";
 import { resolveOxlintThreads, resolveWorkerLimits } from "./concurrency.ts";
 import { planFixChild } from "./fix.ts";
 import type { MemoryFacts } from "./heap.ts";
@@ -26,6 +27,7 @@ import type { PassDescriptor } from "./passes.ts";
 import { selectPasses } from "./passes.ts";
 import type { PassPlan, SizingInputs } from "./sizing.ts";
 import { sizePasses } from "./sizing.ts";
+import { collectSkippedVerdicts } from "./verdicts.ts";
 
 /** The files the oxfmt child receives. */
 export interface FormatPlan {
@@ -59,6 +61,11 @@ export interface RunPlan {
 	ci: boolean;
 	/** The oxfmt targets, or `undefined` when the run does not format. */
 	format: FormatPlan | undefined;
+	/**
+	 * Whether the run has more than one ESLint pass. Each then reports unused
+	 * directives, and the combine step settles them across the passes.
+	 */
+	multiPass: boolean;
 	/** Whether the oxlint child runs. */
 	oxlint: boolean;
 	/** The paths the oxlint child receives (see `oxlintTargets`). */
@@ -120,6 +127,16 @@ export interface StagedPlan {
 	 * and the whole point — no fix child spawns at all.
 	 */
 	resolveFixChild: ((passes: Array<PassPlan>) => EslintCommand | undefined) | undefined;
+	/**
+	 * Read the cached verdicts of the passes that auto-skipped, for the given
+	 * files with an unused-directive report (see `collectSkippedVerdicts`).
+	 * `undefined` when the run plans no ESLint pass.
+	 *
+	 * Call only after every check child has exited: it reads their caches.
+	 */
+	resolveSkippedVerdicts:
+		| ((passes: Array<PassPlan>, reported: Array<string>) => Array<CachedVerdict>)
+		| undefined;
 }
 
 /** What the caller of {@link plan} adds beyond the CLI options. */
@@ -204,6 +221,7 @@ export function plan(
 				ci,
 				// A single-engine run never formats (see `findOxfmtModule`).
 				format: undefined,
+				multiPass: false,
 				oxlint: runOxlint,
 				oxlintPaths,
 				oxlintReason: undefined,
@@ -214,6 +232,7 @@ export function plan(
 			},
 			resolveDeferred: undefined,
 			resolveFixChild: undefined,
+			resolveSkippedVerdicts: undefined,
 		};
 	}
 
@@ -340,6 +359,7 @@ export function plan(
 			agentsFormatterPath,
 			ci,
 			format: formatPlan,
+			multiPass: inputs.multiPass,
 			oxlint: oxlintDecision.run,
 			oxlintPaths,
 			oxlintReason: oxlintDecision.reason,
@@ -362,6 +382,9 @@ export function plan(
 						});
 					}
 				: undefined,
+		resolveSkippedVerdicts: (passes, reported) => {
+			return collectSkippedVerdicts(passes, run, sizingFiles, reported);
+		},
 	};
 }
 

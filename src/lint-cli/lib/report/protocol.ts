@@ -30,8 +30,15 @@ export interface EslintWorkerOptions {
 	fixTypes?: Array<FixType>;
 	/** ESLint feature flags. */
 	flags: Array<string>;
-	/** Rule settings from `--rule`, merged over the config. */
-	overrideConfig?: { rules: Record<string, unknown> };
+	/**
+	 * Merged over the config: rule settings from `--rule`, and the unused
+	 * directive reports a split pass turns on (see
+	 * `ComposeContext.reportUnusedDirectives`).
+	 */
+	overrideConfig?: {
+		linterOptions?: { reportUnusedDisableDirectives: "warn" };
+		rules?: Record<string, unknown>;
+	};
 	/** Always off: a lint target the config ignores is not a warning. */
 	warnIgnored: false;
 }

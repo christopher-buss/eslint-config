@@ -161,8 +161,18 @@ export function composeEslintCommand(
 		request.quiet = { errorRulesOnly: eslintArgs.maxWarnings === -1 };
 	}
 
+	if (context.reportUnusedDirectives === true) {
+		// The level the preset's full config reports them at.
+		request.options.overrideConfig = {
+			linterOptions: { reportUnusedDisableDirectives: "warn" },
+		};
+	}
+
 	if (Object.keys(eslintArgs.rules).length > 0) {
-		request.options.overrideConfig = { rules: eslintArgs.rules };
+		request.options.overrideConfig = {
+			...request.options.overrideConfig,
+			rules: eslintArgs.rules,
+		};
 	}
 
 	// Always control ESLINT_TYPE_AWARE explicitly: set it for the fast/typed
@@ -223,6 +233,11 @@ export function eslintCliArgs(command: EslintCommand): Array<string> {
 
 	if (options.fix) {
 		args.push("--fix");
+	}
+
+	const reportLevel = options.overrideConfig?.linterOptions?.reportUnusedDisableDirectives;
+	if (reportLevel !== undefined) {
+		args.push("--report-unused-disable-directives-severity", reportLevel);
 	}
 
 	const workerArgs = renderEslintArgs({

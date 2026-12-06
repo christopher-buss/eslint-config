@@ -1,4 +1,4 @@
-import type { ESLint } from "eslint";
+import type { ESLint, Linter } from "eslint";
 import type { FileEntryCache } from "file-entry-cache";
 import fileEntryCache from "file-entry-cache";
 import fs from "node:fs";
@@ -31,6 +31,16 @@ export interface DirtyCache {
 	 * @returns The stored results, in candidate order.
 	 */
 	cachedResults: (files: Array<string>) => Array<ESLint.LintResult>;
+	 * The cached messages of each candidate file: the verdict a pass that did
+	 * not run this time still stands by (see `filesWithMessages`).
+	 *
+	 * Never writes the cache back.
+	 *
+	 * @param files - Absolute paths of the candidate files.
+	 * @returns Each candidate, keyed by {@link normalizePath}, with its cached
+	 *   messages, or `undefined` when the cache holds no result for it.
+	 */
+	cachedMessages: (files: Array<string>) => Map<string, Array<Linter.LintMessage> | undefined>;
 	/**
 	 * The candidate files whose cached result carries at least one message.
 	 *
@@ -201,6 +211,7 @@ export function openCache(cacheFilePath: string, useChecksum: boolean): DirtyCac
 	const cache = load(cacheFilePath, useChecksum);
 	return {
 		cachedResults: (files) => cachedResultsIn(cache, files),
+		cachedMessages: (files) => cachedMessagesIn(cache, files),
 		filesWithMessages: (files) => filesWithMessagesIn(cache, files),
 		getUpdatedFiles: (files) => cache.getUpdatedFiles(files),
 		removeEntries: (files) => removeEntriesFrom(load(cacheFilePath, useChecksum), files),
@@ -279,17 +290,27 @@ function keysByNormalizedPath(cache: FileEntryCache): Map<string, string> {
 	return keyByNormalized;
 }
 
-function filesWithMessagesIn(cache: FileEntryCache, files: Array<string>): Array<string> {
+function cachedMessagesIn(
+	cache: FileEntryCache,
+	files: Array<string>,
+): Map<string, Array<Linter.LintMessage> | undefined> {
 	const keyByNormalized = keysByNormalizedPath(cache);
-	return files.filter((file) => {
-		const key = keyByNormalized.get(normalizePath(file));
-		if (key === undefined) {
-			return false;
-		}
+	return new Map(
+		files.map((file) => {
+			const normalized = normalizePath(file);
+			const key = keyByNormalized.get(normalized);
+			const messages =
+				key === undefined
+					? undefined
+					: cache.cache.getKey<CachedEntry | undefined>(key)?.data?.results?.messages;
+			return [normalized, messages];
+		}),
+	);
+}
 
-		const messages = cache.cache.getKey<CachedEntry | undefined>(key)?.data?.results?.messages;
-		return messages !== undefined && messages.length > 0;
-	});
+function filesWithMessagesIn(cache: FileEntryCache, files: Array<string>): Array<string> {
+	const messages = cachedMessagesIn(cache, files);
+	return files.filter((file) => (messages.get(normalizePath(file))?.length ?? 0) > 0);
 }
 
 /**

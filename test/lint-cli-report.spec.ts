@@ -1,8 +1,10 @@
 import type { ESLint, Linter } from "eslint";
 import { describe, it } from "vitest";
 
+import { normalizePath } from "../src/lint-cli/lib/cache/entries.ts";
 import { NO_ESLINT_ARGS } from "../src/lint-cli/lib/cli/eslint-args.ts";
 import type { EslintOutcome } from "../src/lint-cli/lib/report/protocol.ts";
+import type { CachedVerdict } from "../src/lint-cli/lib/report/summary.ts";
 import { combineResults, summarize } from "../src/lint-cli/lib/report/summary.ts";
 
 function message(
@@ -14,14 +16,33 @@ function message(
 	return { column, line, message: ruleId, ruleId, severity };
 }
 
+/**
+ * ESLint's report of an unused directive, with the fix that removes it.
+ *
+ * @param line - The directive's line.
+ * @param rule - The one rule it names.
+ * @returns The report, as a warning.
+ */
+function unused(line: number, rule: string): Linter.LintMessage {
+	return {
+		column: 1,
+		fix: { range: [0, 1], text: "" },
+		line,
+		message: `Unused eslint-disable directive (no problems were reported from '${rule}').`,
+		ruleId: null,
+		severity: 1,
+	};
+}
+
 function result(filePath: string, messages: Array<Linter.LintMessage>): ESLint.LintResult {
 	const errors = messages.filter((entry) => entry.severity === 2);
+	const fixable = messages.filter((entry) => entry.fix !== undefined);
 	return {
 		errorCount: errors.length,
 		fatalErrorCount: 0,
 		filePath,
-		fixableErrorCount: 0,
-		fixableWarningCount: 0,
+		fixableErrorCount: fixable.filter((entry) => entry.severity === 2).length,
+		fixableWarningCount: fixable.filter((entry) => entry.severity === 1).length,
 		messages,
 		suppressedMessages: [],
 		usedDeprecatedRules: [],
@@ -108,9 +129,86 @@ describe(combineResults, () => {
 			},
 		]);
 	});
+
+	it("should keep an unused-directive report only when every pass that linted the file makes it", ({
+		expect,
+	}) => {
+		expect.assertions(1);
+
+		// `a.ts`: only the fast pass found line 1 unused. `b.ts`: both passes
+		// found line 1 unused. `c.json`: only the fast pass lints it.
+		const fast = [
+			result("/p/a.ts", [unused(1, "x")]),
+			result("/p/b.ts", [unused(1, "x")]),
+			result("/p/c.json", [unused(2, "y")]),
+		];
+		const typed = [result("/p/a.ts", []), result("/p/b.ts", [unused(1, "x")])];
+
+		expect(combineResults([fast, typed])).toStrictEqual([
+			result("/p/a.ts", []),
+			result("/p/b.ts", [unused(1, "x")]),
+			result("/p/c.json", [unused(2, "y")]),
+		]);
+	});
+
+	it("should count only the unused-directive reports that survive", ({ expect }) => {
+		expect.assertions(1);
+
+		const fast = [result("/p/a.ts", [unused(1, "x"), unused(4, "y")])];
+		const typed = [result("/p/a.ts", [message(2, 1, 1, "ts/a"), unused(4, "y")])];
+
+		expect(combineResults([fast, typed])).toStrictEqual([
+			result("/p/a.ts", [message(2, 1, 1, "ts/a"), unused(4, "y")]),
+		]);
+	});
+
+	it("should take the verdict of a skipped pass from its cache", ({ expect }) => {
+		expect.assertions(1);
+
+		const fast = [
+			result("/p/a.ts", [unused(1, "x")]),
+			result("/p/b.ts", [unused(1, "x")]),
+			result("/p/c.ts", [unused(1, "x")]),
+			result("/p/d.json", [unused(1, "x")]),
+		];
+		// `a.ts` unused there too, `b.ts` used there, `c.ts` without a verdict;
+		// the skipped pass never lints `d.json`.
+		const cached: CachedVerdict = new Map([
+			[normalizePath("/p/a.ts"), [unused(1, "x")]],
+			[normalizePath("/p/b.ts"), []],
+			[normalizePath("/p/c.ts"), undefined],
+		]);
+
+		expect(combineResults([fast], [cached])).toStrictEqual([
+			result("/p/a.ts", [unused(1, "x")]),
+			result("/p/b.ts", []),
+			result("/p/c.ts", []),
+			result("/p/d.json", [unused(1, "x")]),
+		]);
+	});
 });
 
 describe(summarize, () => {
+	it("should apply --max-warnings to the settled unused-directive reports", ({ expect }) => {
+		expect.assertions(2);
+
+		const oneSided = [
+			replied([result("/p/a.ts", [unused(1, "x")])]),
+			replied([result("/p/a.ts", [])]),
+		];
+		const bothSides = [
+			replied([result("/p/a.ts", [unused(1, "x")])]),
+			replied([result("/p/a.ts", [unused(1, "x")])]),
+		];
+		const args = { ...NO_ESLINT_ARGS, maxWarnings: 0 };
+
+		expect(summarize(oneSided, args).code).toBe(0);
+		expect(summarize(bothSides, args).maxWarningsExceeded).toStrictEqual({
+			foundWarnings: 1,
+			maxWarnings: 0,
+		});
+	});
+
 	it("should exit 0 for clean passes", ({ expect }) => {
 		expect.assertions(2);
 

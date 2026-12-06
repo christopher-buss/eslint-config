@@ -1,6 +1,7 @@
 import process from "node:process";
 
 import { isPackageInstalled } from "../../resolve-package.ts";
+import { isUnusedDirective } from "../../unused-directives.ts";
 import { findOxfmtConfig, hasTypeAwareBackend } from "../../utils.ts";
 import { readFileList } from "./cli/file-list.ts";
 import { parseArguments } from "./cli/options.ts";
@@ -230,22 +231,46 @@ function firstFailure(...codes: Array<number>): number {
 }
 
 /**
+ * The files an ESLint child reported an unused directive in.
+ *
+ * @param outcomes - What the ESLint children came back with.
+ * @returns Their absolute paths.
+ */
+function filesWithUnusedDirectives(outcomes: Array<EslintOutcome>): Array<string> {
+	return outcomes.flatMap((outcome) => {
+		if (outcome.kind !== "results") {
+			return [];
+		}
+
+		return outcome.results
+			.filter((result) => result.messages.some(isUnusedDirective))
+			.map((result) => result.filePath);
+	});
+}
+
+/**
  * Print the run's ESLint report, when any ESLint child ran.
  *
  * @param outcomes - What the reported ESLint children came back with.
  * @param stages - The planned run.
+ * @param passes - The check passes the outcomes came from, auto-skipped ones
+ *   included, whose cached verdicts settle the unused-directive reports.
+ *   Empty for the fix child, which runs the full config alone.
  * @returns ESLint's exit code, or 0 when no ESLint child ran.
  */
 async function reportEslint(
 	outcomes: Array<EslintOutcome>,
-	{ cwd, options }: RunStages,
+	{ cwd, options, staged }: RunStages,
+	passes: Array<PassPlan>,
 ): Promise<number> {
 	if (outcomes.length === 0) {
 		return 0;
 	}
 
+	const reported = passes.length === 0 ? [] : filesWithUnusedDirectives(outcomes);
 	return writeEslintReport(outcomes, {
 		agents: options.agents,
+		cached: staged.resolveSkippedVerdicts?.(passes, reported) ?? [],
 		cwd,
 		eslintArgs: options.eslintArgs,
 	});
@@ -276,7 +301,7 @@ async function runStages(stages: RunStages): Promise<number> {
 		const checkCommands = formatCommand === undefined ? commands : [...commands, formatCommand];
 		const checkOnly = await runChecks(checkCommands, stages);
 		const reported = [...checkOnly.eslint, ...replayedOutcomes(checkOnly.passes)];
-		return firstFailure(checkOnly.code, await reportEslint(reported, stages));
+		return firstFailure(checkOnly.code, await reportEslint(reported, stages, checkOnly.passes));
 	}
 
 	// oxlint writes the files the ESLint checks read, so it goes first and
@@ -290,11 +315,13 @@ async function runStages(stages: RunStages): Promise<number> {
 	// A skipped pass's cached results stand in for its child. A fix child
 	// re-lints every file they report, so its report replaces them too.
 	let reported = [...checks.eslint, ...replayedOutcomes(checks.passes)];
+	let reportedPasses = checks.passes;
 	let fixCode = 0;
 	if (fixChild !== undefined && oxlintCode === 0) {
 		// A failed check child stays in the report: the fix child's report
 		// replaces only the checks' results.
 		reported = reported.filter((outcome) => outcome.kind !== "results");
+		reportedPasses = [];
 		fixCode = await execute([fixChild], cwd, true, { budget, sink: collectOutcomes(reported) });
 	}
 
@@ -302,7 +329,7 @@ async function runStages(stages: RunStages): Promise<number> {
 		oxlintCode,
 		checks.code,
 		fixCode,
-		await reportEslint(reported, stages),
+		await reportEslint(reported, stages, reportedPasses),
 	);
 
 	// Formatting goes last, so it settles whatever the lint fixes wrote.
