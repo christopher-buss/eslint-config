@@ -1,5 +1,5 @@
 import type { Buffer } from "node:buffer";
-import { execFileSync, spawn } from "node:child_process";
+import { execFileSync, spawn, spawnSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -177,13 +177,67 @@ describe("the run's ESLint report", () => {
 		expect.assertions(2);
 
 		const directory = fixture(onTestFinished);
-		const { code, stdout } = await runCli(directory, [
+		const { code, stdout } = await runCli(directory, ["--eslint-args", "--quiet"]);
+
+		expect(code).toBe(0);
+		expect(stdout).not.toContain("a.ts");
+	}, 60_000);
+
+	it("should hide but count the warnings under --quiet --max-warnings, as ESLint does", async ({
+		expect,
+		onTestFinished,
+	}) => {
+		expect.assertions(3);
+
+		const directory = fixture(onTestFinished);
+		const { code, stderr, stdout } = await runCli(directory, [
 			"--eslint-args",
 			"--quiet --max-warnings 0",
 		]);
 
-		expect(code).toBe(0);
+		expect(code).toBe(1);
+		expect(stderr).toContain("ESLint found too many warnings (maximum: 0).");
 		expect(stdout).not.toContain("a.ts");
+	}, 60_000);
+
+	it("should apply only error fixes under --quiet --fix --max-warnings", async ({
+		expect,
+		onTestFinished,
+	}) => {
+		expect.assertions(2);
+
+		const directory = fixture(
+			onTestFinished,
+			'export default [{ files: ["**/*.ts"], rules: { "no-var": "warn", "prefer-const": "error" } }];\n',
+		);
+		const { code } = await runCli(directory, [
+			"--fix",
+			"--eslint-args",
+			"--quiet --max-warnings 5",
+		]);
+
+		expect(code).toBe(0);
+		expect(fs.readFileSync(path.join(directory, "a.ts"), "utf8")).toBe(
+			"var first = 1;\nconst second = 2;\nexport default first + second;\n",
+		);
+	}, 60_000);
+
+	it("should not apply an unused-directive warning's fix under --quiet --fix", async ({
+		expect,
+		onTestFinished,
+	}) => {
+		expect.assertions(2);
+
+		const directory = fixture(
+			onTestFinished,
+			'export default [{ files: ["**/*.ts"], linterOptions: { reportUnusedDisableDirectives: "warn" }, rules: { "no-debugger": "error" } }];\n',
+		);
+		const source = "// eslint-disable-next-line no-debugger\nexport default 1;\n";
+		fs.writeFileSync(path.join(directory, "a.ts"), source);
+		const { code } = await runCli(directory, ["--fix", "--eslint-args", "--quiet"]);
+
+		expect(code).toBe(0);
+		expect(fs.readFileSync(path.join(directory, "a.ts"), "utf8")).toBe(source);
 	}, 60_000);
 
 	it("should run only the error rules under --quiet --fix, so a warning is not fixed", async ({
@@ -267,6 +321,49 @@ describe("the run's ESLint report", () => {
 		expect(code).toBe(2);
 		expect(stderr).toContain("Oops! Something went wrong! :(");
 		expect(stderr).toContain("broken config");
+	}, 60_000);
+
+	it("should exit 2 with ESLint's message under --fix when one check pass failed", async ({
+		expect,
+		onTestFinished,
+	}) => {
+		expect.assertions(3);
+
+		// The fast pass reports a fixable warning, the typed pass throws, and the
+		// full config the fix step uses loads cleanly.
+		const directory = fixture(
+			onTestFinished,
+			`${SPLIT_CONFIG}if (process.env.ESLINT_TYPE_AWARE === "only") throw new Error("typed broke");\n`,
+		);
+		const { code, stderr } = await runCli(directory, ["--fix"]);
+
+		expect(code).toBe(2);
+		expect(stderr).toContain("Oops! Something went wrong! :(");
+		expect(stderr).toContain("typed broke");
+	}, 60_000);
+
+	it("should print a --quiet --max-warnings command that exits as the run does", async ({
+		expect,
+		onTestFinished,
+	}) => {
+		expect.assertions(3);
+
+		const directory = fixture(onTestFinished);
+		const argv = ["--type-aware=full", "--eslint-args", "--quiet --max-warnings 0"];
+		const run = await runCli(directory, argv);
+		const printed = await runCli(directory, ["--print", ...argv]);
+		const words = printed.stdout.trim().split(" ");
+		const eslintArgv = words.slice(words.indexOf("eslint") + 1);
+		const eslintBin = path.join(REPO_ROOT, "node_modules", "eslint", "bin", "eslint.js");
+		const printedCode = spawnSync(process.execPath, [eslintBin, ...eslintArgv], {
+			cwd: directory,
+			env: gitFreeEnvironment(),
+			stdio: "ignore",
+		}).status;
+
+		expect(eslintArgv).toContain("--quiet");
+		expect(run.code).toBe(1);
+		expect(printedCode).toBe(run.code);
 	}, 60_000);
 
 	it("should print the typed arguments back as ESLint flags", async ({

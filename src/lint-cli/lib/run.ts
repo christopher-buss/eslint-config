@@ -254,10 +254,9 @@ async function reportEslint(
  * checks' combined report, or for a `--fix` run that spawned a fix child, that
  * child's report. The fix child re-lints every file the checks reported, under
  * a config that is a superset of theirs, so its report is what survives
- * fixing, and a run that fixed everything it found passes. The one thing that
- * hides is a check child that failed fatally while its sibling still reported
- * files — rare, and the fix child runs the same type-aware rules, so it fails
- * too. As before, a failed oxlint fix spawns no ESLint fix child.
+ * fixing, and a run that fixed everything it found passes. A check child that
+ * failed fatally or died stays in the report, so the run still prints its
+ * error and exits 2. As before, a failed oxlint fix spawns no ESLint fix child.
  *
  * @param stages - The planned run and its budget.
  * @returns The process exit code.
@@ -285,7 +284,9 @@ async function runStages(stages: RunStages): Promise<number> {
 	let reported = checks.eslint;
 	let fixCode = 0;
 	if (fixChild !== undefined && oxlintCode === 0) {
-		reported = [];
+		// A failed check child stays in the report: the fix child's report
+		// replaces only the checks' results.
+		reported = checks.eslint.filter((outcome) => outcome.kind !== "results");
 		fixCode = await execute([fixChild], cwd, true, { budget, sink: collectOutcomes(reported) });
 	}
 
