@@ -378,8 +378,8 @@ Other behaviours:
 >
 > ESLint does not see the rules that oxlint runs in hybrid mode, so an
 > `eslint-disable` directive for such a rule (for example `no-debugger`) is
-> always reported as unused, by the full config too. Use `oxlint-disable` for
-> those rules.
+> always reported as unused, by the full config too, and `--fix` removes it.
+> `eslint-disable` is not supported for oxlint rules: use `oxlint-disable`.
 
 ### Hybrid detection
 
