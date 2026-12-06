@@ -11,7 +11,85 @@ import { isRecord } from "../src/guards.ts";
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const CLI_ENTRY = path.join(REPO_ROOT, "src", "lint-cli", "index.ts");
-const FIXTURE = path.join(REPO_ROOT, "fixtures", "lint-cli-directives");
+
+/**
+ * The directive fixture, written out per test rather than committed as a tree:
+ * a committed directory with its own ESLint config is linted with that config
+ * whenever a hook passes its files, and its directives are meant to be unused.
+ */
+const CONFIG = `// Splits like the preset: the fast pass (\`off\`) runs \`prefer-const\` and the
+// Markdown rule, the type-aware pass (\`only\`) runs \`no-var\`, the full config
+// runs all of them. Like the preset, the split passes report no unused
+// directives of their own.
+import markdown from "@eslint/markdown";
+
+const mode = process.env.ESLINT_TYPE_AWARE;
+const rules = {};
+if (mode !== "only") {
+	rules["prefer-const"] = "warn";
+}
+
+if (mode !== "off") {
+	rules["no-var"] = "warn";
+}
+
+const configs = [
+	{ linterOptions: { reportUnusedDisableDirectives: "warn" } },
+	{ files: ["**/*.ts"], rules },
+];
+
+if (mode !== "only") {
+	configs.push({
+		files: ["**/*.md"],
+		language: "markdown/commonmark",
+		plugins: { markdown },
+		rules: { "markdown/no-multiple-h1": "warn" },
+	});
+}
+
+if (mode !== undefined) {
+	configs.push({ linterOptions: { reportUnusedDisableDirectives: "off" } });
+}
+
+export default configs;
+`;
+
+const CASES = `// Case 1: used only by the fast pass.
+// eslint-disable-next-line prefer-const -- case 1
+let fastOnly = 1;
+
+// Case 2: used only by the typed pass.
+// eslint-disable-next-line no-var -- case 2
+var typedOnly = 2;
+
+/* eslint-disable prefer-const, no-var -- case 3: both used */
+let both = 3;
+var bothToo = 3;
+/* eslint-enable prefer-const, no-var -- case 3 */
+
+// Case 4: used by neither pass.
+// eslint-disable-next-line prefer-const, no-var -- case 4
+export const neither = 4;
+
+// Case 5: fast rule used, typed rule unused.
+// eslint-disable-next-line prefer-const, no-var -- case 5
+let partial = 5;
+
+export { both, bothToo, fastOnly, partial, typedOnly };
+`;
+
+const FIXTURE_FILES: Readonly<Record<string, string>> = {
+	"cases.ts": CASES,
+	"eslint.config.mjs": CONFIG,
+	"other.ts": "export const other = 1;\n",
+	"README.md": `# Directives
+
+<!-- eslint-disable markdown/no-multiple-h1 -->
+
+Nothing here needs the directive.
+`,
+	"tsconfig.json": '{ "include": ["*.ts"] }\n',
+};
 
 /**
  * The unused directives no pass uses, as the full config reports them: the
@@ -40,6 +118,18 @@ function gitFreeEnvironment(): NodeJS.ProcessEnv {
 }
 
 /**
+ * Write the directive fixture's files.
+ *
+ * @param directory - Where to write them; created when missing.
+ */
+function writeFixture(directory: string): void {
+	fs.mkdirSync(directory, { recursive: true });
+	for (const [name, content] of Object.entries(FIXTURE_FILES)) {
+		fs.writeFileSync(path.join(directory, name), content);
+	}
+}
+
+/**
  * A git repository holding a copy of the directive fixture. It sits under this
  * repository's `node_modules`, so its config can import `@eslint/markdown`.
  *
@@ -54,7 +144,7 @@ function fixture(onTestFinished: TestContext["onTestFinished"]): string {
 		fs.rmSync(directory, { force: true, recursive: true });
 	});
 
-	fs.cpSync(FIXTURE, directory, { recursive: true });
+	writeFixture(directory);
 	execFileSync("git", ["init", "-q", "."], { cwd: directory, env: gitFreeEnvironment() });
 	return directory;
 }
@@ -214,13 +304,7 @@ describe("unused directives in the two-pass run", () => {
 
 		expect(fixed.code).toBe(0);
 		// Cases 1 to 3 are used by one pass or both, and stay.
-		expect(cases).toContain(
-			fs
-				.readFileSync(path.join(FIXTURE, "cases.ts"), "utf8")
-				.split("\n")
-				.slice(0, 13)
-				.join("\n"),
-		);
+		expect(cases).toContain(CASES.split("\n").slice(0, 13).join("\n"));
 		// Case 4 loses its whole comment, case 5 only its unused rule.
 		expect(cases).not.toContain("case 4\n");
 		expect(cases).toContain("// eslint-disable-next-line prefer-const -- case 5\nlet partial");
