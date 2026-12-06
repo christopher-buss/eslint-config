@@ -16,7 +16,7 @@ import { ignoredStatePath } from "../src/lint-cli/lib/files/ignored.ts";
 import { plan } from "../src/lint-cli/lib/plan/plan.ts";
 import { runLint } from "../src/lint-cli/lib/run.ts";
 import { readState, writeState } from "../src/lint-cli/lib/state.ts";
-import { runContext, TEST_MEMORY } from "./lint-cli-helpers.ts";
+import { runContext, TEST_MEMORY, writeFakeEslint } from "./lint-cli-helpers.ts";
 
 /** One engine child as a recording fake bin saw it. */
 interface RecordedChild {
@@ -94,7 +94,11 @@ function oxfmtFixture(
 	});
 
 	const log = path.join(directory, "children.jsonl");
-	writeFakeToolBin(directory, "eslint", recordingBin(log, "eslint"));
+	writeFakeEslint(
+		directory,
+		`fs.appendFileSync(${JSON.stringify(log)},` +
+			'JSON.stringify({bin:"eslint",argv:patterns})+String.fromCharCode(10));',
+	);
 	writeFakeToolBin(directory, "oxlint", recordingBin(log, "oxlint"));
 	if (oxfmt) {
 		writeFakeToolBin(directory, "oxfmt", recordingBin(log, "oxfmt", oxfmtExitCode));

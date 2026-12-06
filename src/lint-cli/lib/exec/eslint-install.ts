@@ -10,6 +10,7 @@
  */
 import { createRequire } from "node:module";
 import path from "node:path";
+import { pathToFileURL } from "node:url";
 
 import { RESOLVE_ANCHOR } from "../../../resolve-package.ts";
 
@@ -43,4 +44,14 @@ export function resolveEslintInstall(cwd: string): EslintInstall {
 	}
 
 	return { requireFrom: createRequire(packageJson), root: path.dirname(packageJson) };
+}
+
+/**
+ * Import the `eslint` module of an installation.
+ *
+ * @param install - The installation.
+ * @returns The module namespace, for the caller to check.
+ */
+export async function importEslint(install: EslintInstall): Promise<unknown> {
+	return import(pathToFileURL(install.requireFrom.resolve("eslint")).href);
 }
