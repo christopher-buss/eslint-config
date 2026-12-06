@@ -97,8 +97,8 @@ function formattedGlobs(
 		.map(String);
 }
 
-describe("isentinelOxfmt", () => {
-	it("appends ignore patterns and overrides, and replaces other keys", ({
+describe(isentinelOxfmt, () => {
+	it("should append ignore patterns and overrides, and replace other keys", ({
 		expect,
 		onTestFinished,
 	}) => {
@@ -133,7 +133,7 @@ describe("isentinelOxfmt", () => {
 		});
 	});
 
-	it("passes the preset's ignore patterns to an ignorePatterns function", ({
+	it("should pass the preset's ignore patterns to an ignorePatterns function", ({
 		expect,
 		onTestFinished,
 	}) => {
@@ -161,7 +161,7 @@ describe("isentinelOxfmt", () => {
 		]);
 	});
 
-	it("formats only the files ESLint mode formats", ({ expect }) => {
+	it("should format only the files ESLint mode formats", ({ expect }) => {
 		expect.assertions(5);
 
 		const patterns = unformattedFilePatterns();
@@ -175,7 +175,7 @@ describe("isentinelOxfmt", () => {
 		).toStrictEqual([]);
 	});
 
-	it("takes componentExts and formatters as the factories do", ({ expect }) => {
+	it("should take componentExts and formatters as the factories do", ({ expect }) => {
 		expect.assertions(3);
 
 		const patterns = unformattedFilePatterns({
@@ -203,14 +203,14 @@ describe("isentinelOxfmt", () => {
 		]);
 	});
 
-	it("expands brace sets for ignore files", ({ expect }) => {
+	it("should expand brace sets for ignore files", ({ expect }) => {
 		expect.assertions(2);
 
 		expect(expandBraces("**/*.y{,a}ml")).toStrictEqual(["**/*.yml", "**/*.yaml"]);
 		expect(expandBraces("a{b,{c,d}}e")).toStrictEqual(["abe", "ace", "ade"]);
 	});
 
-	it("starts from the preset defaults", ({ expect, onTestFinished }) => {
+	it("should start from the preset defaults", ({ expect, onTestFinished }) => {
 		expect.assertions(1);
 
 		useProject(onTestFinished, {});
@@ -220,7 +220,7 @@ describe("isentinelOxfmt", () => {
 });
 
 describe("oxfmt.config.ts loading", () => {
-	it("keeps maxLen and hands oxfmt's printWidth to arrow-return-style", async ({
+	it("should keep maxLen and hand oxfmt's printWidth to arrow-return-style", async ({
 		expect,
 		onTestFinished,
 	}) => {
@@ -258,7 +258,10 @@ describe("oxfmt.config.ts loading", () => {
 		});
 	});
 
-	it("reads printWidth and tabWidth from the config", async ({ expect, onTestFinished }) => {
+	it("should read printWidth and tabWidth from the config", async ({
+		expect,
+		onTestFinished,
+	}) => {
 		expect.assertions(3);
 
 		useProject(onTestFinished, {
@@ -300,7 +303,7 @@ describe("oxfmt.config.ts loading", () => {
 			next: '{ "printWidth": 102 }',
 		},
 	])(
-		"reads the config again after $changed changes",
+		"should read the config again after $changed changes",
 		async ({ changed, files, next }, { expect, onTestFinished }) => {
 			expect.assertions(2);
 
@@ -321,7 +324,7 @@ describe("oxfmt.config.ts loading", () => {
 		},
 	);
 
-	it("fails clearly when the config cannot load", async ({ expect, onTestFinished }) => {
+	it("should fail clearly when the config cannot load", async ({ expect, onTestFinished }) => {
 		expect.assertions(2);
 
 		useProject(onTestFinished, { "oxfmt.config.ts": "throw new Error('boom');\n" });
@@ -334,7 +337,7 @@ describe("oxfmt.config.ts loading", () => {
 		).rejects.toThrow(/Failed to load oxfmt\.config\.ts/);
 	});
 
-	it("warns when an override changes the width of JS/TS files", async ({
+	it("should warn when an override changes the width of JS/TS files", async ({
 		expect,
 		onTestFinished,
 	}) => {
@@ -354,7 +357,7 @@ describe("oxfmt.config.ts loading", () => {
 });
 
 describe("oxfmt config discovery", () => {
-	it("hands the oxlint factory a non-default width from the config", async ({
+	it("should hand the oxlint factory a non-default width from the config", async ({
 		expect,
 		onTestFinished,
 	}) => {
@@ -376,7 +379,7 @@ describe("oxfmt config discovery", () => {
 		});
 	});
 
-	it("finds the config in a parent directory", async ({ expect, onTestFinished }) => {
+	it("should find the config in a parent directory", async ({ expect, onTestFinished }) => {
 		expect.assertions(1);
 
 		const root = useProject(onTestFinished, { ".oxfmtrc.json": '{ "printWidth": 111 }' });
@@ -390,7 +393,7 @@ describe("oxfmt config discovery", () => {
 		expect(ruleOptions(rules, "oxfmt/oxfmt")).toMatchObject({ printWidth: 111 });
 	});
 
-	it("refuses two config files in one directory, as oxfmt does", async ({
+	it("should refuse two config files in one directory, as oxfmt does", async ({
 		expect,
 		onTestFinished,
 	}) => {
@@ -406,7 +409,10 @@ describe("oxfmt config discovery", () => {
 		).rejects.toThrow(/Both '\.oxfmtrc\.json' and 'oxfmt\.config\.ts' found/);
 	});
 
-	it("ignores config modules oxfmt does not discover", async ({ expect, onTestFinished }) => {
+	it("should ignore config modules oxfmt does not discover", async ({
+		expect,
+		onTestFinished,
+	}) => {
 		expect.assertions(1);
 
 		useProject(onTestFinished, { "oxfmt.config.js": "export default { printWidth: 111 };\n" });
@@ -417,7 +423,7 @@ describe("oxfmt config discovery", () => {
 		expect(ruleOptions(rules, "oxfmt/oxfmt")).toMatchObject({ printWidth: 100 });
 	});
 
-	it("strips ignorePatterns and overrides from .oxfmtrc.json", async ({
+	it("should strip ignorePatterns and overrides from .oxfmtrc.json", async ({
 		expect,
 		onTestFinished,
 	}) => {
@@ -440,7 +446,7 @@ describe("oxfmt config discovery", () => {
 		expect(options).not.toHaveProperty("overrides");
 	});
 
-	it("warns for an override whose brace set reaches JS/TS files", async ({
+	it("should warn for an override whose brace set reaches JS/TS files", async ({
 		expect,
 		onTestFinished,
 	}) => {
@@ -469,7 +475,10 @@ describe(".prettierrc overrides", () => {
 		],
 	});
 
-	it("appends them last, with array files and anchored globs", ({ expect, onTestFinished }) => {
+	it("should append them last, with array files and anchored globs", ({
+		expect,
+		onTestFinished,
+	}) => {
 		expect.assertions(1);
 
 		useProject(onTestFinished, { ".prettierrc": prettierrc });
@@ -485,7 +494,7 @@ describe(".prettierrc overrides", () => {
 		]);
 	});
 
-	it("does not crash ESLint mode on a string files", async ({ expect, onTestFinished }) => {
+	it("should not crash ESLint mode on a string files", async ({ expect, onTestFinished }) => {
 		expect.assertions(1);
 
 		useProject(onTestFinished, { ".prettierrc": prettierrc });
@@ -511,7 +520,7 @@ describe(".editorconfig sections", () => {
 		"tab_width = 3",
 	].join(String.fromCharCode(10));
 
-	it("become overrides after the preset's, without keys set in the root", ({
+	it("should become overrides after the preset's, without keys set in the root", ({
 		expect,
 		onTestFinished,
 	}) => {
@@ -527,7 +536,7 @@ describe(".editorconfig sections", () => {
 		]);
 	});
 
-	it("reach the rule as overrides, which outrank its inline options", async ({
+	it("should reach the rule as overrides, which outrank its inline options", async ({
 		expect,
 		onTestFinished,
 	}) => {
@@ -566,7 +575,7 @@ describe(".editorconfig sections", () => {
 				"indent_size = 4",
 			],
 			source: '{\n"first":1,"second":2\n}\n',
-			title: "a later wildcard section wins over an earlier JSON section",
+			title: "a later wildcard section win over an earlier JSON section",
 		},
 		{
 			expected: '{\n  "first": 1,\n  "second": 2\n}\n',
@@ -582,38 +591,41 @@ describe(".editorconfig sections", () => {
 			rule: "style/quotes",
 			sections: ["[*.js]", "quote_type = single"],
 			source: 'export const message = "hello";\n',
-			title: "the JavaScript quote rule yields to a file-specific quote style",
+			title: "the JavaScript quote rule yield to a file-specific quote style",
 		},
-	])("$title", async ({ expected, file, rule, sections, source }, { expect, onTestFinished }) => {
-		expect.assertions(1);
+	])(
+		"should let $title",
+		async ({ expected, file, rule, sections, source }, { expect, onTestFinished }) => {
+			expect.assertions(1);
 
-		const directory = useProject(onTestFinished, {
-			".editorconfig": ["root = true", ...sections].join("\n"),
-		});
-		const configs = await isentinel({ roblox: false, type: "package" });
-		const eslint = new ESLint({
-			cwd: directory,
-			fix: true,
-			overrideConfig: [...configs],
-			overrideConfigFile: true,
-		});
-		const results = await Promise.all(
-			[file, `sub/${file}`].map(async (filePath) => {
-				const [result] = await eslint.lintText(source, { filePath });
-				const config: unknown = await eslint.calculateConfigForFile(filePath);
-				return {
-					messages: result!.messages,
-					output: result!.output,
-					severity: severityOf(ruleEntry(config, "rules"), rule),
-				};
-			}),
-		);
-		const expectedResult = { messages: [], output: expected, severity: 0 };
+			const directory = useProject(onTestFinished, {
+				".editorconfig": ["root = true", ...sections].join("\n"),
+			});
+			const configs = await isentinel({ roblox: false, type: "package" });
+			const eslint = new ESLint({
+				cwd: directory,
+				fix: true,
+				overrideConfig: [...configs],
+				overrideConfigFile: true,
+			});
+			const results = await Promise.all(
+				[file, `sub/${file}`].map(async (filePath) => {
+					const [result] = await eslint.lintText(source, { filePath });
+					const config: unknown = await eslint.calculateConfigForFile(filePath);
+					return {
+						messages: result!.messages,
+						output: result!.output,
+						severity: severityOf(ruleEntry(config, "rules"), rule),
+					};
+				}),
+			);
+			const expectedResult = { messages: [], output: expected, severity: 0 };
 
-		expect(results).toStrictEqual([expectedResult, expectedResult]);
-	});
+			expect(results).toStrictEqual([expectedResult, expectedResult]);
+		},
+	);
 
-	it("scopes Oxlint's quote disable to the files covered by the formatter override", async ({
+	it("should scope Oxlint's quote disable to the files covered by the formatter override", async ({
 		expect,
 		onTestFinished,
 	}) => {
@@ -628,7 +640,7 @@ describe(".editorconfig sections", () => {
 		expect(effectiveOxlintRules(config, "sub/message.ts").get("style/quotes")).toBe("enabled");
 	});
 
-	it("are named as the source of a JS/TS width warning in standalone mode", async ({
+	it("should be named as the source of a JS/TS width warning in standalone mode", async ({
 		expect,
 		onTestFinished,
 	}) => {
@@ -693,7 +705,7 @@ describe("markdown code blocks", () => {
 	}
 
 	it.for(["eslint", "standalone"] as const)(
-		"formats each code block with the options of its language (%s)",
+		"should format each code block with the options of its language (%s)",
 		async (formatter, { expect, onTestFinished }) => {
 			expect.assertions(2);
 
@@ -708,7 +720,7 @@ describe("markdown code blocks", () => {
 		},
 	);
 
-	it("formats the prose at the Markdown width in eslint mode", async ({
+	it("should format the prose at the Markdown width in eslint mode", async ({
 		expect,
 		onTestFinished,
 	}) => {
@@ -724,7 +736,7 @@ describe("markdown code blocks", () => {
 	});
 
 	it.for(["eslint", "standalone"] as const)(
-		"keeps path overrides out of code blocks (%s)",
+		"should keep path overrides out of code blocks (%s)",
 		async (formatter, { expect, onTestFinished }) => {
 			expect.assertions(1);
 
@@ -750,7 +762,10 @@ describe("markdown code blocks", () => {
 		},
 	);
 
-	it("keeps the config's ignore patterns for code blocks", async ({ expect, onTestFinished }) => {
+	it("should keep the config's ignore patterns for code blocks", async ({
+		expect,
+		onTestFinished,
+	}) => {
 		expect.assertions(1);
 
 		const directory = useProject(onTestFinished, {
@@ -773,7 +788,7 @@ describe("markdown code blocks", () => {
 		expect(result!.output).toBeUndefined();
 	});
 
-	it("leaves code blocks alone when Markdown is not formatted", async ({
+	it("should leave code blocks alone when Markdown is not formatted", async ({
 		expect,
 		onTestFinished,
 	}) => {
@@ -785,7 +800,7 @@ describe("markdown code blocks", () => {
 		expect(severityOf(rules, "oxfmt/oxfmt")).toBe(0);
 	});
 
-	it("gives code blocks the lint rule options of a source file", async ({
+	it("should give code blocks the lint rule options of a source file", async ({
 		expect,
 		onTestFinished,
 	}) => {
@@ -808,7 +823,7 @@ describe("markdown code blocks", () => {
 });
 
 describe("oxfmt style", () => {
-	it("gives oxfmt's indent and quotes to the JS/TS rules only", async ({
+	it("should give oxfmt's indent and quotes to the JS/TS rules only", async ({
 		expect,
 		onTestFinished,
 	}) => {
@@ -828,7 +843,7 @@ describe("oxfmt style", () => {
 		expect(ruleEntry(style!.rules, "style/quotes")).toContain("single");
 	});
 
-	it("formats TOML with two spaces and drops the TOML layout rules", async ({
+	it("should format TOML with two spaces and drop the TOML layout rules", async ({
 		expect,
 		onTestFinished,
 	}) => {
@@ -849,7 +864,7 @@ describe("oxfmt style", () => {
 		});
 	});
 
-	it("does not format TOML when the TOML config is off", async ({ expect, onTestFinished }) => {
+	it("should not format TOML when the TOML config is off", async ({ expect, onTestFinished }) => {
 		expect.assertions(1);
 
 		useProject(onTestFinished, {});
@@ -859,7 +874,7 @@ describe("oxfmt style", () => {
 		expect(configs.some((config) => config.name === "isentinel/oxfmt/toml")).toBe(false);
 	});
 
-	it("turns off the JSON layout rules where an override changes the layout", async ({
+	it("should turn off the JSON layout rules where an override changes the layout", async ({
 		expect,
 		onTestFinished,
 	}) => {
@@ -902,7 +917,7 @@ describe("formatter: standalone", () => {
 		type: "package" as const,
 	};
 
-	it("warns once about options oxfmt does not see", async ({ expect, onTestFinished }) => {
+	it("should warn once about options oxfmt does not see", async ({ expect, onTestFinished }) => {
 		expect.assertions(2);
 
 		useProject(onTestFinished, {});
@@ -915,7 +930,7 @@ describe("formatter: standalone", () => {
 		expect(warnings()[0]).toContain("formatters, componentExts, ignores, gitignore.");
 	});
 
-	it("keeps those options out of the widths", async ({ expect, onTestFinished }) => {
+	it("should keep those options out of the widths", async ({ expect, onTestFinished }) => {
 		expect.assertions(1);
 
 		useProject(onTestFinished, {});
@@ -938,7 +953,7 @@ describe("formatter: standalone", () => {
 		["eslint mode", { ...unseenOptions, formatter: "eslint" }],
 		["default options", { formatter: "standalone", roblox: false, type: "package" }],
 		["stylistic: false", { formatter: "standalone", stylistic: false, type: "package" }],
-	] as const)("does not warn for %s", async ([, options], { expect, onTestFinished }) => {
+	] as const)("should not warn for %s", async ([, options], { expect, onTestFinished }) => {
 		expect.assertions(1);
 
 		useProject(onTestFinished, {});
@@ -949,7 +964,7 @@ describe("formatter: standalone", () => {
 		expect(warnings()).toStrictEqual([]);
 	});
 
-	it("does not warn in a child isentinel-lint quiets", async ({ expect, onTestFinished }) => {
+	it("should not warn in a child isentinel-lint quiets", async ({ expect, onTestFinished }) => {
 		expect.assertions(1);
 
 		useProject(onTestFinished, {});
@@ -964,7 +979,7 @@ describe("formatter: standalone", () => {
 		expect(warnings()).toStrictEqual([]);
 	});
 
-	it("gives the comment rules the oxfmt tabWidth", async ({ expect, onTestFinished }) => {
+	it("should give the comment rules the oxfmt tabWidth", async ({ expect, onTestFinished }) => {
 		expect.assertions(1);
 
 		useProject(onTestFinished, { ".oxfmtrc.json": JSON.stringify({ tabWidth: 2 }) });
@@ -979,7 +994,7 @@ describe("formatter: standalone", () => {
 		});
 	});
 
-	it("reads the oxfmt config widths with formatters: false", async ({
+	it("should read the oxfmt config widths with formatters: false", async ({
 		expect,
 		onTestFinished,
 	}) => {
@@ -1000,7 +1015,7 @@ describe("formatter: standalone", () => {
 		});
 	});
 
-	it("keeps Stylua in ESLint", async ({ expect }) => {
+	it("should keep Stylua in ESLint", async ({ expect }) => {
 		expect.assertions(1);
 
 		const configs = await isentinel({ formatter: "standalone", type: "game" });
@@ -1010,7 +1025,7 @@ describe("formatter: standalone", () => {
 		).toBe(true);
 	});
 
-	it("enables oxfmt/oxfmt in ESLint for Markdown code blocks only, and keeps the conflict disables", async ({
+	it("should enable oxfmt/oxfmt in ESLint for Markdown code blocks only, and keep the conflict disables", async ({
 		expect,
 	}) => {
 		expect.assertions(2);
@@ -1031,7 +1046,9 @@ describe("formatter: standalone", () => {
 		).toBe("off");
 	});
 
-	it("turns the formatter-conflict rules off in Markdown code blocks", async ({ expect }) => {
+	it("should turn the formatter-conflict rules off in Markdown code blocks", async ({
+		expect,
+	}) => {
 		expect.assertions(2);
 
 		const rules = await effectiveRules("docs/guide.md/0_0.ts");
@@ -1040,7 +1057,7 @@ describe("formatter: standalone", () => {
 		expect(severityOf(rules, "arrow-body-style")).toBe(0);
 	});
 
-	it("enables oxfmt/oxfmt nowhere in oxlint", async ({ expect }) => {
+	it("should enable oxfmt/oxfmt nowhere in oxlint", async ({ expect }) => {
 		expect.assertions(1);
 
 		const config = await oxlint({

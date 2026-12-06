@@ -140,7 +140,7 @@ function findRestrictedImports(configs: Array<TypedFlatConfigItem>, name: string
 }
 
 describe("react testing-library support", () => {
-	it("does not register testing-library by default", async ({ expect }) => {
+	it("should not register testing-library by default", async ({ expect }) => {
 		expect.assertions(3);
 
 		const { configuredTestingRules, settings, testingSetup } =
@@ -151,7 +151,7 @@ describe("react testing-library support", () => {
 		expect(settings).not.toHaveProperty("testing-library/utils-module");
 	});
 
-	it("registers the plugin, rules, and Lua utilities setting when enabled", async ({
+	it("should register the plugin, rules, and Lua utilities setting when enabled", async ({
 		expect,
 	}) => {
 		expect.assertions(3);
@@ -164,7 +164,7 @@ describe("react testing-library support", () => {
 		expect(settings).toHaveProperty("testing-library/utils-module", "testing-library-lua");
 	});
 
-	it("restricts direct DOM Testing Library imports", async ({ expect }) => {
+	it("should restrict direct DOM Testing Library imports", async ({ expect }) => {
 		expect.assertions(1);
 
 		const restrictedDomImport = await getRestrictedDomImportRules();
@@ -172,7 +172,7 @@ describe("react testing-library support", () => {
 		expect(restrictedDomImport).toStrictEqual(RESTRICTED_DOM_IMPORT);
 	});
 
-	it("shares Testing Library rules with oxlint", ({ expect }) => {
+	it("should share Testing Library rules with oxlint", ({ expect }) => {
 		expect.assertions(4);
 
 		const { configuredTestingRules, restrictedDomImport, testingJsPlugins, utilsModule } =
@@ -188,7 +188,7 @@ describe("react testing-library support", () => {
 });
 
 describe("dom import restriction composition", () => {
-	it("merges object-style restrictions without changing project policy", ({ expect }) => {
+	it("should merge object-style restrictions without changing project policy", ({ expect }) => {
 		expect.assertions(1);
 
 		const merged = mergeRestrictedDomImportRule(
@@ -205,7 +205,7 @@ describe("dom import restriction composition", () => {
 		expect(merged).toStrictEqual(COMPOSED_RESTRICTED_IMPORTS);
 	});
 
-	it("supports legacy and severity-only entries", ({ expect }) => {
+	it("should support legacy and severity-only entries", ({ expect }) => {
 		expect.assertions(2);
 
 		expect(mergeRestrictedDomImportRule(["error", PROJECT_PACKAGE], DOM_PACKAGE)).toStrictEqual(
@@ -217,7 +217,7 @@ describe("dom import restriction composition", () => {
 		]);
 	});
 
-	it("preserves explicit disables and project-owned duplicates", ({ expect }) => {
+	it("should preserve explicit disables and project-owned duplicates", ({ expect }) => {
 		expect.assertions(3);
 
 		const disabled: RestrictedImportRule = [0, { paths: [PROJECT_PACKAGE] }];
@@ -233,7 +233,7 @@ describe("dom import restriction composition", () => {
 		expect(mergeRestrictedDomImportRule(duplicate, DOM_PACKAGE)).toBe(duplicate);
 	});
 
-	it("composes top-level and appended ESLint rules", async ({ expect }) => {
+	it("should compose top-level and appended ESLint rules", async ({ expect }) => {
 		expect.assertions(2);
 
 		const options = {
@@ -272,7 +272,7 @@ describe("dom import restriction composition", () => {
 		);
 	});
 
-	it("composes the native oxlint rule in native-only mode", async ({ expect }) => {
+	it("should compose the native oxlint rule in native-only mode", async ({ expect }) => {
 		expect.assertions(1);
 
 		const config = await oxlintIsentinel({

@@ -88,7 +88,7 @@ async function runEslint(directory: string): Promise<Array<string>> {
 }
 
 describe("no-duplicate-imports allowSeparateTypeImports parity", () => {
-	it("allows split type/value imports and flags true duplicates on both engines", async ({
+	it("should allow split type/value imports and flag true duplicates on both engines", async ({
 		expect,
 		onTestFinished,
 	}) => {

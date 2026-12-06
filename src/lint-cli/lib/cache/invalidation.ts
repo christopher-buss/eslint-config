@@ -29,11 +29,12 @@ export interface InvalidationRequest {
 
 /** Outcome of one type-aware invalidation pass. */
 export interface InvalidationOutcome {
-	/** True when the escape valve deleted the whole mode cache file. */
-	busted: boolean;
 	/**
-	 * True when the builder ran for the first time (state persisted, no bust).
+	 * True when the whole mode cache file was deleted: by the escape valve, or
+	 * on a first run that found a cache.
 	 */
+	busted: boolean;
+	/** True when the builder ran for the first time (no prior state). */
 	firstRun: boolean;
 	/** Normalised paths whose cache entries were removed this run. */
 	invalidated: Array<string>;
@@ -46,8 +47,9 @@ export interface InvalidationOutcome {
  * the affected set (files whose type-aware results may have changed because a
  * file they import changed), then either:
  *
- * - persists state only, when this is the builder's first run (its affected set
- *   is meaningless — everything is "affected");
+ * - deletes the mode cache wholesale, when this is the builder's first run and
+ *   a cache exists (with no prior state, its affected set is meaningless, so
+ *   nothing can tell which cached results are stale);
  * - deletes the mode cache wholesale, when the affected set exceeds the bust
  *   threshold (surgical removal stops paying off);
  * - surgically removes the affected files that are lint targets and not already
@@ -69,7 +71,15 @@ export function applyTypeAwareInvalidation(
 	}
 
 	if (result.firstRun) {
-		return { busted: false, firstRun: true, invalidated: [], skipped: false };
+		// With no prior builder state, nothing can say which cached results an
+		// earlier type change made stale, so a cache that outlived that state
+		// cannot be trusted. Without one, every target is dirty already.
+		if (cache === undefined) {
+			return { busted: false, firstRun: true, invalidated: [], skipped: false };
+		}
+
+		fs.rmSync(cacheLocation, { force: true });
+		return { busted: true, firstRun: true, invalidated: [], skipped: false };
 	}
 
 	const targets = new Set<string>();

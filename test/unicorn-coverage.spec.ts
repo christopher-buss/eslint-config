@@ -314,7 +314,7 @@ function overlappingRules(
 // lines, so an empty list means the candidate adds coverage.
 describe("unicorn candidate rule coverage", () => {
 	it.for(VARIANTS)(
-		"records the existing rules that overlap the $label fixtures",
+		"should record the existing rules that overlap the $label fixtures",
 		{ timeout },
 		async (variant, { expect }) => {
 			expect.assertions(2);

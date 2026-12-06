@@ -31,22 +31,22 @@ const SOURCE = "export const value = 1;\n";
  */
 const CASES: Array<StructureCase> = [
 	{
-		name: "reports a source file with no co-located spec",
+		name: "report a source file with no co-located spec",
 		expected: ["src/value.ts"],
 		files: { "src/value.ts": SOURCE },
 	},
 	{
-		name: "accepts a source file whose spec sits beside it",
+		name: "accept a source file whose spec sits beside it",
 		expected: [],
 		files: { "src/value.spec.ts": SOURCE, "src/value.ts": SOURCE },
 	},
 	{
-		name: "keeps the kebab-case name of the source file",
+		name: "keep the kebab-case name of the source file",
 		expected: [],
 		files: { "src/package-json.spec.ts": SOURCE, "src/package-json.ts": SOURCE },
 	},
 	{
-		name: "expands {ext} to the extension of the file it matched",
+		name: "expand {ext} to the extension of the file it matched",
 		expected: ["src/widget.tsx"],
 		files: {
 			"src/panel.spec.tsx": SOURCE,
@@ -56,35 +56,35 @@ const CASES: Array<StructureCase> = [
 		},
 	},
 	{
-		name: "checks files at any depth",
+		name: "check files at any depth",
 		expected: ["src/a/b/c/deep.ts"],
 		files: { "src/a/b/c/deep.ts": SOURCE },
 	},
 	{
-		name: "exempts declaration files and build configs by default",
+		name: "exempt declaration files and build configs by default",
 		expected: [],
 		files: { "src/globals.d.ts": SOURCE, "tsdown.config.ts": SOURCE },
 	},
 	{
-		name: "moves the exemption with a custom enforceExistence",
+		name: "move the exemption with a custom enforceExistence",
 		expected: [],
 		files: { "src/value.test.ts": SOURCE, "src/value.ts": SOURCE },
 		options: { enforceExistence: "{node-name}.test.{ext}" },
 	},
 	{
-		name: "supports a test file in a sibling folder",
+		name: "support a test file in a sibling folder",
 		expected: [],
 		files: { "src/__tests__/value.spec.ts": SOURCE, "src/value.ts": SOURCE },
 		options: { enforceExistence: "__tests__/{node-name}.spec.{ext}" },
 	},
 	{
-		name: "exempts a sibling-folder target the test globs do not cover",
+		name: "exempt a sibling-folder target the test globs do not cover",
 		expected: [],
 		files: { "src/checks/value.ts": SOURCE, "src/value.ts": SOURCE },
 		options: { enforceExistence: "checks/{node-name}.{ext}" },
 	},
 	{
-		name: "restricts the check to structureRoot",
+		name: "restrict the check to structureRoot",
 		expected: ["src/value.ts"],
 		files: { "scripts/build.ts": SOURCE, "src/value.ts": SOURCE },
 		options: { structureRoot: "src" },
@@ -241,7 +241,7 @@ async function lintWithOxlint(
 }
 
 describe("projectStructure", () => {
-	it.for(CASES)("$name", async (structureCase, { expect }) => {
+	it.for(CASES)("should $name", async (structureCase, { expect }) => {
 		expect.assertions(1);
 
 		await expect(lint(structureCase.files, structureCase.options)).resolves.toStrictEqual(
@@ -251,7 +251,7 @@ describe("projectStructure", () => {
 });
 
 describe("oxlintProjectStructure", () => {
-	it.for(CASES)("$name", { timeout }, async (structureCase, { expect }) => {
+	it.for(CASES)("should $name", { timeout }, async (structureCase, { expect }) => {
 		expect.assertions(1);
 
 		const directory = `project-structure-${structureCase.name.replaceAll(/\W+/g, "-")}`;

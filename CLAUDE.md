@@ -53,6 +53,12 @@ changes a shipped file records a change intent with `pnpm change`;
 on each push to `main`, `scripts/dependency-intent.ts` records one `patch`
 intent for every published dependency that moved since the last `v*` tag.
 
+Renovate is self-hosted (`.github/workflows/renovate.yaml`, global config in
+`.github/renovate-global.json`) and runs as the `isentinel-renovate` GitHub App.
+Its `postUpgradeTasks` run `pnpm gen` on every npm update branch, so Renovate
+PRs carry their regenerated files. A new command there must also be added to
+`allowedCommands` in the global config.
+
 `.github/workflows/release.yaml` then applies `pnpm version -r` and opens the
 `chore: release v<x.y.z>` Version PR. Merging it tags `v<x.y.z>` and publishes
 with `pnpm -r publish --access public`. The preset builds through its own

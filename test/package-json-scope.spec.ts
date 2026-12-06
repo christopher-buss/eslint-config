@@ -18,13 +18,13 @@ async function findRule(options: OptionsPackageJson): Promise<unknown> {
 }
 
 describe("packageJson scope", () => {
-	it("leaves the rule off by default", async ({ expect }) => {
+	it("should leave the rule off by default", async ({ expect }) => {
 		expect.assertions(1);
 
 		await expect(findRule({})).resolves.toBeUndefined();
 	});
 
-	it("passes scope as the preferred scope", async ({ expect }) => {
+	it("should pass scope as the preferred scope", async ({ expect }) => {
 		expect.assertions(1);
 
 		await expect(findRule({ scope: "@isentinel" })).resolves.toStrictEqual([
@@ -33,7 +33,7 @@ describe("packageJson scope", () => {
 		]);
 	});
 
-	it("passes allowedScopes alone", async ({ expect }) => {
+	it("should pass allowedScopes alone", async ({ expect }) => {
 		expect.assertions(1);
 
 		await expect(findRule({ allowedScopes: ["@partner"] })).resolves.toStrictEqual([
@@ -42,7 +42,7 @@ describe("packageJson scope", () => {
 		]);
 	});
 
-	it("passes both options together", async ({ expect }) => {
+	it("should pass both options together", async ({ expect }) => {
 		expect.assertions(1);
 
 		await expect(

@@ -7,7 +7,10 @@ import { describe, it, vi } from "vitest";
 const PLUGIN = "eslint-plugin-isentinel-late-install";
 
 describe("resolveJsPluginSpecifier", () => {
-	it("resolves a plugin installed after a failed lookup", async ({ expect, onTestFinished }) => {
+	it("should resolve a plugin installed after a failed lookup", async ({
+		expect,
+		onTestFinished,
+	}) => {
 		expect.assertions(2);
 
 		const project = fs.mkdtempSync(path.join(os.tmpdir(), "isentinel-late-install-"));

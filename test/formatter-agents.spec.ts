@@ -59,20 +59,20 @@ function makeResult(
 /** Run metadata that relativizes file paths against {@link ROOT}. */
 const DATA: ESLint.LintResultData = { cwd: ROOT, rulesMeta: {} };
 
-describe("eslintFormatterAgents", () => {
-	it("returns an empty string when nothing was reported", ({ expect }) => {
+describe(eslintFormatterAgents, () => {
+	it("should return an empty string when nothing was reported", ({ expect }) => {
 		expect.assertions(1);
 
 		expect(eslintFormatterAgents([makeResult("clean.ts", [])], DATA)).toBe("");
 	});
 
-	it("returns an empty string for empty result lists", ({ expect }) => {
+	it("should return an empty string for empty result lists", ({ expect }) => {
 		expect.assertions(1);
 
 		expect(eslintFormatterAgents([], DATA)).toBe("");
 	});
 
-	it("formats errors and warnings sorted by position within a file", ({ expect }) => {
+	it("should format errors and warnings sorted by position within a file", ({ expect }) => {
 		expect.assertions(1);
 
 		const output = eslintFormatterAgents(
@@ -104,7 +104,7 @@ describe("eslintFormatterAgents", () => {
 		`);
 	});
 
-	it("labels fatal parse errors as errors under the eslint rule id", ({ expect }) => {
+	it("should label fatal parse errors as errors under the eslint rule id", ({ expect }) => {
 		expect.assertions(1);
 
 		const output = eslintFormatterAgents(
@@ -129,7 +129,7 @@ describe("eslintFormatterAgents", () => {
 		`);
 	});
 
-	it("sorts messages across multiple files by relative path", ({ expect }) => {
+	it("should sort messages across multiple files by relative path", ({ expect }) => {
 		expect.assertions(1);
 
 		const output = eslintFormatterAgents(
@@ -151,7 +151,7 @@ describe("eslintFormatterAgents", () => {
 		`);
 	});
 
-	it("breaks position ties by severity then rule id", ({ expect }) => {
+	it("should break position ties by severity then rule id", ({ expect }) => {
 		expect.assertions(1);
 
 		const output = eslintFormatterAgents(
@@ -173,7 +173,7 @@ describe("eslintFormatterAgents", () => {
 		`);
 	});
 
-	it("collapses message whitespace onto a single line", ({ expect }) => {
+	it("should collapse message whitespace onto a single line", ({ expect }) => {
 		expect.assertions(1);
 
 		const output = eslintFormatterAgents(
@@ -197,7 +197,7 @@ describe("eslintFormatterAgents", () => {
 		`);
 	});
 
-	it("ignores suppressed messages and fixable counts", ({ expect }) => {
+	it("should ignore suppressed messages and fixable counts", ({ expect }) => {
 		expect.assertions(1);
 
 		const result = makeResult(
@@ -209,7 +209,7 @@ describe("eslintFormatterAgents", () => {
 		expect(eslintFormatterAgents([{ ...result, fixableErrorCount: 5 }], DATA)).toBe("");
 	});
 
-	it("relativizes against process.cwd() when no run data is provided", ({ expect }) => {
+	it("should relativize against process.cwd() when no run data is provided", ({ expect }) => {
 		expect.assertions(1);
 
 		const output = eslintFormatterAgents([

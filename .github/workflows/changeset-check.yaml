@@ -5,7 +5,9 @@
 #
 # Renovate PRs are exempt: the release workflow records one intent for every
 # published dependency that moved since the last release
-# (scripts/dependency-intent.ts). The Version PR is exempt because it consumes
+# (scripts/dependency-intent.ts). `isentinel-renovate[bot]` is the self-hosted
+# Renovate (renovate.yaml); `renovate[bot]` is the Mend-hosted app, kept for
+# its PRs that are still open. The Version PR is exempt because it consumes
 # every pending intent.
 
 name: Changeset Check
@@ -25,6 +27,7 @@ jobs:
   changeset:
     name: Require a change intent
     if: >-
+      github.event.pull_request.user.login != 'isentinel-renovate[bot]' &&
       github.event.pull_request.user.login != 'renovate[bot]' &&
       !startsWith(github.head_ref, 'changeset-release/')
     runs-on: ubuntu-latest

@@ -3,7 +3,7 @@ import { describe, it } from "vitest";
 import { diffDependencies, renderIntent, resolveSpecifier } from "../scripts/dependency-intent.ts";
 
 describe("dependency intent", () => {
-	it("resolves named and default catalog specifiers", ({ expect }) => {
+	it("should resolve named and default catalog specifiers", ({ expect }) => {
 		expect.assertions(3);
 
 		const catalogs = { default: { foo: "1.0.0" }, prod: { foo: "2.0.0" } };
@@ -13,7 +13,7 @@ describe("dependency intent", () => {
 		expect(resolveSpecifier("foo", "^3.0.0", catalogs)).toBe("^3.0.0");
 	});
 
-	it("fails on a catalog entry that does not exist", ({ expect }) => {
+	it("should fail on a catalog entry that does not exist", ({ expect }) => {
 		expect.assertions(1);
 
 		expect(() => resolveSpecifier("foo", "catalog:prod", { default: {} })).toThrow(
@@ -21,7 +21,7 @@ describe("dependency intent", () => {
 		);
 	});
 
-	it("reports added, removed and changed dependencies per field", ({ expect }) => {
+	it("should report added, removed and changed dependencies per field", ({ expect }) => {
 		expect.assertions(1);
 
 		const before = {
@@ -41,7 +41,7 @@ describe("dependency intent", () => {
 		]);
 	});
 
-	it("reports nothing when no specifier changed", ({ expect }) => {
+	it("should report nothing when no specifier changed", ({ expect }) => {
 		expect.assertions(1);
 
 		const dependencies = { dependencies: { foo: "1.0.0" } };
@@ -49,7 +49,7 @@ describe("dependency intent", () => {
 		expect(diffDependencies(dependencies, structuredClone(dependencies))).toStrictEqual([]);
 	});
 
-	it("renders a patch intent with one line per change", ({ expect }) => {
+	it("should render a patch intent with one line per change", ({ expect }) => {
 		expect.assertions(1);
 
 		const intent = renderIntent(

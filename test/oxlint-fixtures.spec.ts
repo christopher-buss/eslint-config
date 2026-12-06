@@ -17,7 +17,7 @@ const FIXTURES_INPUT = path.resolve(PROJECT_ROOT, "fixtures", "input");
 
 describe("oxlint standalone fixtures", () => {
 	it(
-		"checks top-level default export names in both engines",
+		"should check top-level default export names in both engines",
 		async ({ expect, onTestFinished }) => {
 			expect.assertions(2);
 

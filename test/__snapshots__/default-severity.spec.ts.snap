@@ -1,6 +1,6 @@
 // Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
-exports[`authored warn rules in editor mode > matches for the eslint factory 1`] = `
+exports[`authored warn rules in editor mode > should match for the eslint factory 1`] = `
 [
   "@cspell/spellchecker",
   "e18e/ban-dependencies",
@@ -67,7 +67,7 @@ exports[`authored warn rules in editor mode > matches for the eslint factory 1`]
 ]
 `;
 
-exports[`authored warn rules in editor mode > matches for the oxlint factory 1`] = `
+exports[`authored warn rules in editor mode > should match for the oxlint factory 1`] = `
 [
   "@cspell/spellchecker",
   "flawless/cognitive-complexity",

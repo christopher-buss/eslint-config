@@ -60,7 +60,7 @@ jobs:
           key: >-
             eslint-cache-${{ runner.os }}-${{ hashFiles('**/pnpm-lock.yaml',
             'eslint.config.*', '.eslintignore') }}-${{ github.run_id }}
-          path: .eslintcache*
+          path: node_modules/.cache/isentinel-lint
           restore-keys: >
             eslint-cache-${{ runner.os }}-${{ hashFiles('**/pnpm-lock.yaml',
             'eslint.config.*', '.eslintignore') }}-

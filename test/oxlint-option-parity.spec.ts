@@ -236,4 +236,23 @@ describe("oxlint per-file option parity", () => {
 			expect(mismatched).toStrictEqual([]);
 		});
 	});
+
+	it("should default settings.vitest.typecheck to true in both factories", async ({ expect }) => {
+		expect.assertions(2);
+
+		const options = {
+			...baseOptions,
+			roblox: false,
+			test: { vitest: true },
+			type: "package" as const,
+		};
+		const eslintConfigs = [...(await isentinel({ name: "test/typecheck-eslint", ...options }))];
+		const vitestRules = eslintConfigs.find(
+			(config) => config.name === "isentinel/test/vitest/rules",
+		);
+		const oxlintConfig = await oxlintIsentinel({ name: "test/typecheck-oxlint", ...options });
+
+		expect(vitestRules).toHaveProperty(["settings", "vitest"], { typecheck: true });
+		expect(oxlintConfig).toHaveProperty(["settings", "vitest"], { typecheck: true });
+	});
 });

@@ -103,32 +103,32 @@ function runOxlint(cwd: string): SpawnSyncReturns<string> {
 }
 
 describe(isSubdirectory, () => {
-	it("is false for the same folder", ({ expect }) => {
+	it("should be false for the same folder", ({ expect }) => {
 		expect.assertions(1);
 
 		expect(isSubdirectory(path.resolve("/a/pkg"), path.resolve("/a/pkg"))).toBe(false);
 	});
 
-	it("is true for a subfolder", ({ expect }) => {
+	it("should be true for a subfolder", ({ expect }) => {
 		expect.assertions(2);
 
 		expect(isSubdirectory(path.resolve("/a/pkg/ui"), path.resolve("/a/pkg"))).toBe(true);
 		expect(isSubdirectory(path.resolve("/a/pkg/..foo"), path.resolve("/a/pkg"))).toBe(true);
 	});
 
-	it("is false for a parent", ({ expect }) => {
+	it("should be false for a parent", ({ expect }) => {
 		expect.assertions(1);
 
 		expect(isSubdirectory(path.resolve("/a"), path.resolve("/a/pkg"))).toBe(false);
 	});
 
-	it("is false for a sibling that shares a prefix", ({ expect }) => {
+	it("should be false for a sibling that shares a prefix", ({ expect }) => {
 		expect.assertions(1);
 
 		expect(isSubdirectory(path.resolve("/a/pkg-b"), path.resolve("/a/pkg"))).toBe(false);
 	});
 
-	it("is false for a folder on another drive", ({ expect }) => {
+	it("should be false for a folder on another drive", ({ expect }) => {
 		expect.assertions(2);
 
 		expect(isSubdirectory("D:\\repo\\pkg", "C:\\repo", path.win32)).toBe(false);
@@ -139,7 +139,7 @@ describe(isSubdirectory, () => {
 describe(hasExplicitOxlintConfig, () => {
 	const bin = path.join("node_modules", "oxlint", "bin", "oxlint");
 
-	it("is true for -c, --config and --config= in an oxlint process", ({ expect }) => {
+	it("should be true for -c, --config and --config= in an oxlint process", ({ expect }) => {
 		expect.assertions(3);
 
 		expect(hasExplicitOxlintConfig(["node", bin, "-c", "a.ts"])).toBe(true);
@@ -147,7 +147,7 @@ describe(hasExplicitOxlintConfig, () => {
 		expect(hasExplicitOxlintConfig(["node", bin, "--config=a.ts"])).toBe(true);
 	});
 
-	it("is false without a config flag or outside oxlint", ({ expect }) => {
+	it("should be false without a config flag or outside oxlint", ({ expect }) => {
 		expect.assertions(2);
 
 		expect(hasExplicitOxlintConfig(["node", bin, "--fix", "."])).toBe(false);
@@ -158,7 +158,10 @@ describe(hasExplicitOxlintConfig, () => {
 });
 
 describe("oxlint nested config", () => {
-	it("omits options in a config below the run directory", async ({ expect, onTestFinished }) => {
+	it("should omit options in a config below the run directory", async ({
+		expect,
+		onTestFinished,
+	}) => {
 		expect.assertions(1);
 
 		const { packageDirectory, root } = createWorkspace(os.tmpdir(), onTestFinished);
@@ -167,7 +170,7 @@ describe("oxlint nested config", () => {
 		expect(config).not.toHaveProperty("options");
 	});
 
-	it("emits options in a package config passed to oxlint with -c", async ({
+	it("should emit options in a package config passed to oxlint with -c", async ({
 		expect,
 		onTestFinished,
 	}) => {
@@ -184,7 +187,7 @@ describe("oxlint nested config", () => {
 		expect(config).toHaveProperty("options");
 	});
 
-	it("selects the same rules as the same config run as root", async ({
+	it("should select the same rules as the same config run as root", async ({
 		expect,
 		onTestFinished,
 	}) => {
@@ -202,7 +205,7 @@ describe("oxlint nested config", () => {
 		});
 	});
 
-	it("throws when a package config sets options", async ({ expect, onTestFinished }) => {
+	it("should throw when a package config sets options", async ({ expect, onTestFinished }) => {
 		expect.assertions(2);
 
 		const { packageDirectory, root } = createWorkspace(os.tmpdir(), onTestFinished);
@@ -214,7 +217,7 @@ describe("oxlint nested config", () => {
 		await expect(build(packageDirectory, options)).rejects.toThrow("below the workspace root");
 	});
 
-	it("emits options in the workspace-root config", async ({ expect, onTestFinished }) => {
+	it("should emit options in the workspace-root config", async ({ expect, onTestFinished }) => {
 		expect.assertions(1);
 
 		const { root } = createWorkspace(os.tmpdir(), onTestFinished);
@@ -227,7 +230,7 @@ describe("oxlint nested config", () => {
 		expect(config.options).toStrictEqual({ maxWarnings: 3, typeAware: false });
 	});
 
-	it("emits options without configDirectory", async ({ expect, onTestFinished }) => {
+	it("should emit options without configDirectory", async ({ expect, onTestFinished }) => {
 		expect.assertions(1);
 
 		const { packageDirectory } = createWorkspace(os.tmpdir(), onTestFinished);
@@ -242,7 +245,7 @@ describe("oxlint nested config", () => {
 
 describe("oxlint nested config end to end", () => {
 	it(
-		"runs a root and a package config together without a config error",
+		"should run a root and a package config together without a config error",
 		({ expect, onTestFinished }) => {
 			expect.assertions(3);
 
@@ -261,7 +264,7 @@ describe("oxlint nested config end to end", () => {
 	);
 
 	it(
-		"reports options in a package config",
+		"should report options in a package config",
 		({ expect, onTestFinished }) => {
 			expect.assertions(2);
 

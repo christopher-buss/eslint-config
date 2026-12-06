@@ -64,7 +64,7 @@ const ROOT = { defaultExportOff: true, filenamesUnchecked: true };
 const NOT_ROOT = { defaultExportOff: false, filenamesUnchecked: false };
 
 describe("root globs", () => {
-	it("applies root rules to config files only", async ({ expect }) => {
+	it("should apply root rules to config files only", async ({ expect }) => {
 		expect.assertions(1);
 
 		await expect(
@@ -79,7 +79,7 @@ describe("root globs", () => {
 		).resolves.toStrictEqual([ROOT, ROOT, ROOT, NOT_ROOT, NOT_ROOT, NOT_ROOT]);
 	});
 
-	it("adds and removes user root globs", async ({ expect }) => {
+	it("should add and remove user root globs", async ({ expect }) => {
 		expect.assertions(1);
 
 		await expect(
@@ -90,7 +90,7 @@ describe("root globs", () => {
 		).resolves.toStrictEqual([ROOT, NOT_ROOT, NOT_ROOT]);
 	});
 
-	it("excludes files matched by a non-default negated root glob", async ({ expect }) => {
+	it("should exclude files matched by a non-default negated root glob", async ({ expect }) => {
 		expect.assertions(1);
 
 		await expect(
@@ -101,7 +101,7 @@ describe("root globs", () => {
 		).resolves.toStrictEqual([NOT_ROOT, ROOT, NOT_ROOT]);
 	});
 
-	it("excludes negated root globs from the oxlint root blocks", async ({ expect }) => {
+	it("should exclude negated root globs from the oxlint root blocks", async ({ expect }) => {
 		expect.assertions(2);
 
 		const config = await oxlintIsentinel({
@@ -118,7 +118,7 @@ describe("root globs", () => {
 		);
 	});
 
-	it("excludes source folders from the oxlint root blocks", ({ expect }) => {
+	it("should exclude source folders from the oxlint root blocks", ({ expect }) => {
 		expect.assertions(1);
 
 		const rootBlocks = [

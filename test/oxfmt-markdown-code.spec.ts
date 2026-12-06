@@ -38,20 +38,20 @@ async function messagesFor(filePath: string): Promise<Array<string>> {
 	return result!.messages.map(({ message }) => message);
 }
 
-describe("oxfmtCodeBlock", () => {
-	it("hands the rule Markdown code blocks as real files", async ({ expect }) => {
+describe(oxfmtCodeBlock, () => {
+	it("should hand the rule Markdown code blocks as real files", async ({ expect }) => {
 		expect.assertions(1);
 
 		await expect(messagesFor("docs/a.md")).resolves.toStrictEqual([]);
 	});
 
-	it("keeps the virtual files of other processors virtual", async ({ expect }) => {
+	it("should keep the virtual files of other processors virtual", async ({ expect }) => {
 		expect.assertions(1);
 
 		await expect(messagesFor("src/a.vue")).resolves.toStrictEqual(["virtual"]);
 	});
 
-	it("leaves real files as they are", async ({ expect }) => {
+	it("should leave real files as they are", async ({ expect }) => {
 		expect.assertions(1);
 
 		await expect(messagesFor("src/a.ts")).resolves.toStrictEqual([]);

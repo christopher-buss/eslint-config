@@ -16,8 +16,12 @@ vi.mock(import("../src/utils.ts"), async (importOriginal) => {
 
 type Options = Omit<OxlintFactoryOptions, "name">;
 
+// `typescript.erasableOnly` is an explicit opt-in, so the factory does not
+// prompt for the plugin it loads (#889).
+const NOT_PROMPTED: ReadonlySet<string> = new Set(["eslint-plugin-erasable-syntax-only"]);
+
 const OPTIONAL_PEERS = Object.entries(packageJson.peerDependenciesMeta)
-	.filter(([, meta]) => meta.optional)
+	.filter(([name, meta]) => meta.optional && !NOT_PROMPTED.has(name))
 	.map(([name]) => name);
 
 const CASES: Array<[string, Options]> = [
@@ -79,7 +83,7 @@ function registeredPeers(config: OxlintConfig): Array<string> {
 
 describe("oxlint ensurePackages", () => {
 	it.for(CASES)(
-		"asks for exactly the optional peers the config loads: %s",
+		"should ask for exactly the optional peers the config loads: %s",
 		async ([, options], { expect }) => {
 			expect.assertions(1);
 
@@ -89,7 +93,7 @@ describe("oxlint ensurePackages", () => {
 		},
 	);
 
-	it("waits for ensurePackages before it builds the config", async ({ expect }) => {
+	it("should wait for ensurePackages before it builds the config", async ({ expect }) => {
 		expect.assertions(1);
 
 		const order: Array<string> = [];
@@ -108,7 +112,7 @@ describe("oxlint ensurePackages", () => {
 		expect(order.slice(0, 2)).toStrictEqual(["ensurePackages", "build"]);
 	});
 
-	it("asks for nothing in native-only mode", async ({ expect }) => {
+	it("should ask for nothing in native-only mode", async ({ expect }) => {
 		expect.assertions(1);
 
 		await build({

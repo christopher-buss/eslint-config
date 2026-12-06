@@ -289,14 +289,15 @@ Other behaviours:
 - Keeps a separate ESLint cache per pass so they never invalidate one another:
   `.eslintcache-fast-<key>` (fast pass), `.eslintcache-typeaware-<key>`
   (type-aware pass), and `.eslintcache-<key>` (the full config, used by CI,
-  `--type-aware=full` and the fix child below). A change to an
-  ESLint/oxlint/Prettier/tsconfig file or a lockfile clears each cache that is
-  actually older than that change; a change to the root `package.json`
-  resolution surface (`exports`, `imports`, `main`, `module`, `types`,
-  `typesVersions`, `dependencies`, `devDependencies`, `peerDependencies`) clears
-  only the type-aware caches (a syntactic lint cannot be affected by
-  resolution). Add `.eslintcache*` to `.gitignore` — a bare `.eslintcache` entry
-  does not match the suffixed names.
+  `--type-aware=full` and the fix child below). They live in
+  `node_modules/.cache/isentinel-lint/`, next to the TypeScript builder state,
+  so the two are always removed together. To keep the caches between CI runs,
+  cache that directory. A change to an ESLint/oxlint/Prettier/tsconfig file or a
+  lockfile clears each cache that is actually older than that change; a change
+  to the root `package.json` resolution surface (`exports`, `imports`, `main`,
+  `module`, `types`, `typesVersions`, `dependencies`, `devDependencies`,
+  `peerDependencies`) clears only the type-aware caches (a syntactic lint cannot
+  be affected by resolution).
 - Splits every cache by **config variant**. ESLint stores a config hash per
   cache entry, so two runs that resolve even slightly different configs wipe
   each other's entries when they share one cache file. The `<key>` above is an
@@ -498,12 +499,6 @@ to self-heal or need a one-off nudge:
   applies here too (edits within the same clock tick as the last run can be
   missed). CI uses `--cache-strategy content` to sidestep it; locally, a second
   run settles it.
-- **Solution-style / project-reference tsconfigs.** The TypeScript builder used
-  to find type-affected files does not follow project references, so in a
-  solution-style setup builder invalidation silently becomes a no-op and the
-  runner falls back to plain mtime dirtiness. Type-aware results stay correct
-  (ESLint still lints the dirty files); only the cross-file "an imported type
-  changed" invalidation is skipped.
 - **Hybrid status tracks `eslint.config.*` mtimes only.** If you toggle hybrid
   mode (`oxlint: true`) from a module the config _imports_ rather than the
   config file itself, the runner trusts its cached hybrid decision for one more

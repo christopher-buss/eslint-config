@@ -33,7 +33,7 @@ const UNSORTED_PARAMETERS =
 
 describe("constructor parameter sorting", () => {
 	it.for(["Service", "Controller", "Component", "Provider"])(
-		"sorts the injected parameters of a @%s class",
+		"should sort the injected parameters of a @%s class",
 		(decorator, { expect }) => {
 			expect.assertions(1);
 
@@ -45,7 +45,7 @@ describe("constructor parameter sorting", () => {
 		},
 	);
 
-	it("leaves a class without a DI decorator positional", ({ expect }) => {
+	it("should leave a class without a DI decorator positional", ({ expect }) => {
 		expect.assertions(1);
 
 		const source = `class Foo {\n\t${UNSORTED_PARAMETERS}\n}`;
@@ -53,7 +53,7 @@ describe("constructor parameter sorting", () => {
 		expect(fix(source)).toBe(source);
 	});
 
-	it("sorts an exported DI class", ({ expect }) => {
+	it("should sort an exported DI class", ({ expect }) => {
 		expect.assertions(1);
 
 		const output = fix(`@Service()\nexport class Foo {\n\t${UNSORTED_PARAMETERS}\n}`);
@@ -61,7 +61,7 @@ describe("constructor parameter sorting", () => {
 		expect(output).toContain("logger: Logger, private readonly mtxService");
 	});
 
-	it("leaves a nested class in a DI class positional", ({ expect }) => {
+	it("should leave a nested class in a DI class positional", ({ expect }) => {
 		expect.assertions(1);
 
 		const source = `@Service()\nclass Foo {\n\tpublic run(): void {\n\t\tclass Bar {\n\t\t\t${UNSORTED_PARAMETERS}\n\t\t}\n\t}\n}`;
@@ -69,7 +69,7 @@ describe("constructor parameter sorting", () => {
 		expect(fix(source)).toBe(source);
 	});
 
-	it("leaves a class with another decorator positional", ({ expect }) => {
+	it("should leave a class with another decorator positional", ({ expect }) => {
 		expect.assertions(1);
 
 		const source = `@Command()\nclass Foo {\n\t${UNSORTED_PARAMETERS}\n}`;
@@ -77,7 +77,7 @@ describe("constructor parameter sorting", () => {
 		expect(fix(source)).toBe(source);
 	});
 
-	it("keeps named groups first, in the given order", ({ expect }) => {
+	it("should keep named groups first, in the given order", ({ expect }) => {
 		expect.assertions(1);
 
 		const output = fix(
@@ -90,7 +90,7 @@ describe("constructor parameter sorting", () => {
 		);
 	});
 
-	it("matches group names exactly", ({ expect }) => {
+	it("should match group names exactly", ({ expect }) => {
 		expect.assertions(1);
 
 		const output = fix(

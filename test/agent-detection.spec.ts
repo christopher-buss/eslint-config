@@ -23,21 +23,21 @@ function withTty<T>(isTty: boolean, run: () => T): T {
 	}
 }
 
-describe("isInAgentSession", () => {
-	it("returns false for a bare environment", ({ expect }) => {
+describe(isInAgentSession, () => {
+	it("should return false for a bare environment", ({ expect }) => {
 		expect.assertions(1);
 
 		expect(isInAgentSession({})).toBe(false);
 	});
 
-	it("honours the AI_AGENT override", ({ expect }) => {
+	it("should honour the AI_AGENT override", ({ expect }) => {
 		expect.assertions(2);
 
 		expect(isInAgentSession({ AI_AGENT: "junie" })).toBe(true);
 		expect(isInAgentSession({ AI_AGENT: "" })).toBe(false);
 	});
 
-	it("detects the plain marker variables", ({ expect }) => {
+	it("should detect the plain marker variables", ({ expect }) => {
 		expect.assertions(1);
 
 		const markers = [
@@ -61,7 +61,7 @@ describe("isInAgentSession", () => {
 		);
 	});
 
-	it("matches pi through PATH and devin through EDITOR", ({ expect }) => {
+	it("should match pi through PATH and devin through EDITOR", ({ expect }) => {
 		expect.assertions(5);
 
 		expect(isInAgentSession({ PATH: "/usr/bin:/home/u/.pi/agent/bin" })).toBe(true);
@@ -71,7 +71,7 @@ describe("isInAgentSession", () => {
 		expect(isInAgentSession({ EDITOR: "vim" })).toBe(false);
 	});
 
-	it("matches kiro only when stdout is not a TTY", ({ expect }) => {
+	it("should match kiro only when stdout is not a TTY", ({ expect }) => {
 		expect.assertions(2);
 
 		expect(withTty(false, () => isInAgentSession({ TERM_PROGRAM: "kiro" }))).toBe(true);
@@ -82,22 +82,22 @@ describe("isInAgentSession", () => {
 const VSCODE = { VSCODE_CWD: "/repo", VSCODE_PID: "1" };
 
 describe("isInAgentSession under git", () => {
-	it("detects an agent inside a git hook too", ({ expect }) => {
+	it("should detect an agent inside a git hook too", ({ expect }) => {
 		expect.assertions(1);
 
 		expect(isInAgentSession({ CLAUDECODE: "1", GIT_INDEX_FILE: ".git/index" })).toBe(true);
 	});
 });
 
-describe("isInEditorEnvironment", () => {
-	it("detects an editor terminal that is not under git", ({ expect }) => {
+describe(isInEditorEnvironment, () => {
+	it("should detect an editor terminal that is not under git", ({ expect }) => {
 		expect.assertions(2);
 
 		expect(isInEditorEnvironment(VSCODE)).toBe(true);
 		expect(isInEditorEnvironment({})).toBe(false);
 	});
 
-	it("is never the editor under a git hook or hook runner", ({ expect }) => {
+	it("should be never the editor under a git hook or hook runner", ({ expect }) => {
 		expect.assertions(5);
 
 		// What git exported to a pre-commit hook on Windows (git 2.x).
@@ -118,15 +118,15 @@ describe("isInEditorEnvironment", () => {
 		);
 	});
 
-	it("lets ESLINT_IN_EDITOR win over the hook check", ({ expect }) => {
+	it("should let ESLINT_IN_EDITOR win over the hook check", ({ expect }) => {
 		expect.assertions(1);
 
 		expect(isInEditorEnvironment({ ESLINT_IN_EDITOR: "1", GIT_INDEX_FILE: "x" })).toBe(true);
 	});
 });
 
-describe("isAgentAutofixDisabled", () => {
-	it("is off unless asked for", ({ expect }) => {
+describe(isAgentAutofixDisabled, () => {
+	it("should be off unless asked for", ({ expect }) => {
 		expect.assertions(4);
 
 		expect(isAgentAutofixDisabled({})).toBe(false);
@@ -135,7 +135,7 @@ describe("isAgentAutofixDisabled", () => {
 		expect(isAgentAutofixDisabled({ ESLINT_AGENT_NO_AUTOFIX: "" })).toBe(false);
 	});
 
-	it("takes effect without an agent session, for hooks", ({ expect }) => {
+	it("should take effect without an agent session, for hooks", ({ expect }) => {
 		expect.assertions(2);
 
 		expect(isAgentAutofixDisabled({ ESLINT_AGENT_NO_AUTOFIX: "1" })).toBe(true);

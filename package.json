@@ -175,6 +175,7 @@
 	"peerDependencies": {
 		"@vitest/eslint-plugin": "^1.6.4",
 		"eslint": "^10.10.0",
+		"eslint-plugin-erasable-syntax-only": "^0.7.3",
 		"eslint-plugin-eslint-plugin": "^7.6.0",
 		"eslint-plugin-jest": "^29.15.0",
 		"eslint-plugin-jest-extended": "^3.0.0",
@@ -190,6 +191,9 @@
 	},
 	"peerDependenciesMeta": {
 		"@vitest/eslint-plugin": {
+			"optional": true
+		},
+		"eslint-plugin-erasable-syntax-only": {
 			"optional": true
 		},
 		"eslint-plugin-eslint-plugin": {
