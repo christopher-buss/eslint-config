@@ -31,7 +31,7 @@ function lint(code: string): Array<Linter.LintMessage> {
 	return linter.verify(code, [{ plugins: { oxfmt: plugin }, rules: { "oxfmt/oxfmt": "error" } }]);
 }
 
-describe("oxfmtSingleFix", () => {
+describe(oxfmtSingleFix, () => {
 	it("should keep every message but merge the fixes into one", ({ expect }) => {
 		expect.assertions(3);
 

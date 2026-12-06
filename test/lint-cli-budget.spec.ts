@@ -140,7 +140,7 @@ function baseContext(overrides: Partial<ComposeContext> = {}): ComposeContext {
 	};
 }
 
-describe("applyGrant", () => {
+describe(applyGrant, () => {
 	it("should replace the planned ESLint concurrency with the granted workers", ({ expect }) => {
 		expect.assertions(1);
 
@@ -180,7 +180,7 @@ describe("applyGrant", () => {
 	});
 });
 
-describe("createRunBudget", () => {
+describe(createRunBudget, () => {
 	it("should lease nothing for a child without a worker demand", async ({ expect }) => {
 		expect.assertions(3);
 
@@ -338,7 +338,7 @@ describe("createRunBudget", () => {
 	});
 });
 
-describe("openRunBudget", () => {
+describe(openRunBudget, () => {
 	it("should run unbudgeted when the package cannot load", async ({ expect }) => {
 		expect.assertions(2);
 
@@ -573,7 +573,7 @@ describe("worker demands on composed children", () => {
 	});
 });
 
-describe("resolveOxlintThreads", () => {
+describe(resolveOxlintThreads, () => {
 	it("should give oxlint a quarter of the threads locally", ({ expect }) => {
 		expect.assertions(2);
 

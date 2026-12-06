@@ -25,7 +25,7 @@ function temporaryDirectory(onTestFinished: TestContext["onTestFinished"]): stri
 	return directory;
 }
 
-describe("statePath", () => {
+describe(statePath, () => {
 	it("should hyphen-join its parts inside the cache directory", ({ expect }) => {
 		expect.assertions(3);
 
@@ -41,7 +41,7 @@ describe("statePath", () => {
 	});
 });
 
-describe("readState", () => {
+describe(readState, () => {
 	it("should round-trip a payload through a directory it creates", ({
 		expect,
 		onTestFinished,
@@ -87,7 +87,7 @@ describe("readState", () => {
 	});
 });
 
-describe("writeState", () => {
+describe(writeState, () => {
 	it("should leave no temp file behind when the write fails", ({ expect, onTestFinished }) => {
 		expect.assertions(2);
 
@@ -103,7 +103,7 @@ describe("writeState", () => {
 	});
 });
 
-describe("swapState", () => {
+describe(swapState, () => {
 	it("should report changed for state it cannot read back", ({ expect, onTestFinished }) => {
 		expect.assertions(2);
 
@@ -137,7 +137,7 @@ describe("swapState", () => {
 	});
 });
 
-describe("touchState", () => {
+describe(touchState, () => {
 	it("should refresh an existing mtime and ignore a missing file", ({
 		expect,
 		onTestFinished,
@@ -162,7 +162,7 @@ describe("touchState", () => {
 	});
 });
 
-describe("readFileIfPresent", () => {
+describe(readFileIfPresent, () => {
 	it("should return undefined instead of throwing for an unreadable file", ({
 		expect,
 		onTestFinished,

@@ -59,7 +59,7 @@ function makeResult(
 /** Run metadata that relativizes file paths against {@link ROOT}. */
 const DATA: ESLint.LintResultData = { cwd: ROOT, rulesMeta: {} };
 
-describe("eslintFormatterAgents", () => {
+describe(eslintFormatterAgents, () => {
 	it("should return an empty string when nothing was reported", ({ expect }) => {
 		expect.assertions(1);
 

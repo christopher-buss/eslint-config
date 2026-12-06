@@ -42,7 +42,7 @@ function readJsonc(text: string): Record<string, unknown> {
 	return value;
 }
 
-describe("vscodeSettingsString", () => {
+describe(vscodeSettingsString, () => {
 	it("should hand formatting to the oxc extension in standalone mode", ({ expect }) => {
 		expect.assertions(4);
 

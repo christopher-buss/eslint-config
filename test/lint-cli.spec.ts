@@ -191,7 +191,7 @@ function concurrencyArgument(commands: Array<ChildCommand>, label: string): stri
 	return command?.args[index + 1] ?? "";
 }
 
-describe("parseArguments", () => {
+describe(parseArguments, () => {
 	it("should default paths to '.'", ({ expect }) => {
 		expect.assertions(1);
 
@@ -298,7 +298,7 @@ describe("parseArguments", () => {
 	});
 });
 
-describe("computeWorkerCount", () => {
+describe(computeWorkerCount, () => {
 	it("should return off for zero or single-worker workloads", ({ expect }) => {
 		expect.assertions(2);
 
@@ -356,7 +356,7 @@ describe("per-pass worker caps", () => {
 	});
 });
 
-describe("resolveWorkerLimits", () => {
+describe(resolveWorkerLimits, () => {
 	it("should default to 300 files per worker and a quarter of the CPUs", ({ expect }) => {
 		expect.assertions(1);
 
@@ -525,7 +525,7 @@ describe("cache helpers", () => {
 		expect(variants.every((name) => !fs.existsSync(path.join(directory, name)))).toBe(true);
 	});
 
-	describe("sweepStaleCaches", () => {
+	describe(sweepStaleCaches, () => {
 		/**
 		 * Write a cache file whose mtime sits a fixed offset from the bust
 		 * file's, so staleness never depends on filesystem timestamp
@@ -572,7 +572,7 @@ describe("cache helpers", () => {
 		});
 	});
 
-	describe("resolveCacheKey", () => {
+	describe(resolveCacheKey, () => {
 		it("should separate the CI, no-autofix and default variants", ({ expect }) => {
 			expect.assertions(1);
 
@@ -611,7 +611,7 @@ describe("cache helpers", () => {
 		});
 	});
 
-	describe("configChildEnvironment", () => {
+	describe(configChildEnvironment, () => {
 		it("should pin editor mode off unless the user set ESLINT_IN_EDITOR", ({ expect }) => {
 			expect.assertions(3);
 
@@ -833,7 +833,7 @@ describe("collectRepositoryFiles lintable set", () => {
 	});
 });
 
-describe("oxlintTargets", () => {
+describe(oxlintTargets, () => {
 	it("should keep the TS/JS family, directories and extensionless paths", ({
 		expect,
 		onTestFinished,
@@ -893,7 +893,7 @@ describe("oxlintTargets", () => {
 	});
 });
 
-describe("splitArgs", () => {
+describe(splitArgs, () => {
 	it("should split on whitespace and respect quotes", ({ expect }) => {
 		expect.assertions(3);
 
@@ -1026,7 +1026,7 @@ describe("command composition", () => {
 	});
 });
 
-describe("formatCommandLine", () => {
+describe(formatCommandLine, () => {
 	it("should render a shell-equivalent line with an env prefix", ({ expect }) => {
 		expect.assertions(1);
 
@@ -1210,7 +1210,7 @@ describe("compose --print", () => {
 	});
 });
 
-describe("plan", () => {
+describe(plan, () => {
 	it("should return the default fast + typed passes as data", ({ expect, onTestFinished }) => {
 		expect.assertions(5);
 
@@ -1389,7 +1389,7 @@ describe("fast pass sizing", () => {
 	});
 });
 
-describe("resolveFastFilesPerWorker", () => {
+describe(resolveFastFilesPerWorker, () => {
 	it("should default to 800 and honour FAST_FILES_PER_WORKER", ({ expect }) => {
 		expect.assertions(3);
 
@@ -1590,7 +1590,7 @@ describe("applyPackageJsonBust", () => {
 	});
 });
 
-describe("execute", () => {
+describe(execute, () => {
 	it("should run every child to completion and aggregate a non-zero exit", async ({
 		expect,
 		onTestFinished,
@@ -1636,7 +1636,7 @@ describe("execute", () => {
 	}, 15_000);
 });
 
-describe("executeStaged", () => {
+describe(executeStaged, () => {
 	it("should spawn the eager children before it resolves the deferred ones", async ({
 		expect,
 		onTestFinished,
@@ -1725,7 +1725,7 @@ function repositoryFiles(overrides: Partial<RepositoryFiles> = {}): RepositoryFi
 	};
 }
 
-describe("collectFixTargets", () => {
+describe(collectFixTargets, () => {
 	/**
 	 * A pass whose cache records the given files, each carrying a message when
 	 * listed in `reported`.
@@ -2130,7 +2130,7 @@ describe("hybrid status file", () => {
 	});
 });
 
-describe("resolveOxlintRun", () => {
+describe(resolveOxlintRun, () => {
 	function freshConfig(directory: string): string {
 		const config = path.join(directory, "eslint.config.ts");
 		fs.writeFileSync(config, "export default []");
@@ -2960,7 +2960,7 @@ describe("bust-before-size ordering", () => {
 	});
 });
 
-describe("parseHybridPrintConfig", () => {
+describe(parseHybridPrintConfig, () => {
 	it("should read the marker through leading log noise", ({ expect }) => {
 		expect.assertions(2);
 

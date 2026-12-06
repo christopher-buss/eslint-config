@@ -38,7 +38,7 @@ async function messagesFor(filePath: string): Promise<Array<string>> {
 	return result!.messages.map(({ message }) => message);
 }
 
-describe("oxfmtCodeBlock", () => {
+describe(oxfmtCodeBlock, () => {
 	it("should hand the rule Markdown code blocks as real files", async ({ expect }) => {
 		expect.assertions(1);
 

@@ -110,7 +110,7 @@ function storedMode(directory: string): string | undefined {
 		?.payload.mode;
 }
 
-describe("resolveIgnoredFiles", () => {
+describe(resolveIgnoredFiles, () => {
 	it("should classify files added after the set was stored, without re-spawning", ({
 		expect,
 		onTestFinished,
@@ -232,7 +232,7 @@ function poisonConfig(directory: string): void {
 	fs.writeFileSync(path.join(directory, "eslint.config.mjs"), IGNORE_ALL_CONFIG);
 }
 
-describe("resolveIgnoredFilesExact", () => {
+describe(resolveIgnoredFilesExact, () => {
 	it("should re-ask when a stored answers payload does not cover the targets", ({
 		expect,
 		onTestFinished,

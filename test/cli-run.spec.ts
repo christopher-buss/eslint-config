@@ -40,7 +40,7 @@ vi.mock(import("../src/cli/stages/update-vscode-settings.ts"), () => {
 	return { updateVscodeSettings: vi.fn<() => Promise<void>>() };
 });
 
-describe("run", () => {
+describe(run, () => {
 	it("should use the formatter and framework answers", async ({ expect, onTestFinished }) => {
 		expect.assertions(1);
 

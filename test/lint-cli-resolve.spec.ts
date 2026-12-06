@@ -35,7 +35,7 @@ function nestedDirectory(root: string): string {
 	return nested;
 }
 
-describe("resolveLocalBin", () => {
+describe(resolveLocalBin, () => {
 	it("should prefer the nearest node_modules over an ancestor's", ({
 		expect,
 		onTestFinished,

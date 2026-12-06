@@ -97,7 +97,7 @@ function formattedGlobs(
 		.map(String);
 }
 
-describe("isentinelOxfmt", () => {
+describe(isentinelOxfmt, () => {
 	it("should append ignore patterns and overrides, and replace other keys", ({
 		expect,
 		onTestFinished,

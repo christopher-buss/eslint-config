@@ -102,7 +102,7 @@ function budget(environment: NodeJS.ProcessEnv, memory: MemoryFacts): HeapBudget
 	return resolveHeapBudget(environment, memory);
 }
 
-describe("resolveHeapSetting", () => {
+describe(resolveHeapSetting, () => {
 	it("should default to auto", ({ expect }) => {
 		expect.assertions(1);
 

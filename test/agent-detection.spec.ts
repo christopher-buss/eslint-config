@@ -23,7 +23,7 @@ function withTty<T>(isTty: boolean, run: () => T): T {
 	}
 }
 
-describe("isInAgentSession", () => {
+describe(isInAgentSession, () => {
 	it("should return false for a bare environment", ({ expect }) => {
 		expect.assertions(1);
 
@@ -89,7 +89,7 @@ describe("isInAgentSession under git", () => {
 	});
 });
 
-describe("isInEditorEnvironment", () => {
+describe(isInEditorEnvironment, () => {
 	it("should detect an editor terminal that is not under git", ({ expect }) => {
 		expect.assertions(2);
 
@@ -125,7 +125,7 @@ describe("isInEditorEnvironment", () => {
 	});
 });
 
-describe("isAgentAutofixDisabled", () => {
+describe(isAgentAutofixDisabled, () => {
 	it("should be off unless asked for", ({ expect }) => {
 		expect.assertions(4);
 

@@ -81,7 +81,7 @@ describe("packageExtensions", () => {
 	);
 });
 
-describe("applyExtensions", () => {
+describe(applyExtensions, () => {
 	it("should inject declarations as optional peers", ({ expect }) => {
 		expect.assertions(2);
 
@@ -153,7 +153,7 @@ describe("publishedExtensions", () => {
 	});
 });
 
-describe("collectSurface", () => {
+describe(collectSurface, () => {
 	/**
 	 * The declarations every test package ships. `dist/index.d.ts` reaches
 	 * `a`, `b` and `globals`; `internal` imports `estree` and nothing reaches
@@ -275,7 +275,7 @@ describe("collectSurface", () => {
 	});
 });
 
-describe("extendManifest", () => {
+describe(extendManifest, () => {
 	const table = [{ name: "example", dependencies: { "@types/estree": "^1" }, fixedIn: "2.0.0" }];
 
 	it("should extend a version below the upstream fix", ({ expect }) => {

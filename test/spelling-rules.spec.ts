@@ -7,7 +7,7 @@ function severity(options: Parameters<typeof spellingRules>[0]): unknown {
 	return Array.isArray(entry) ? entry[0] : entry;
 }
 
-describe("spellingRules", () => {
+describe(spellingRules, () => {
 	it("should turn the checker off only in the editor when inEditor is false", ({ expect }) => {
 		expect.assertions(2);
 

@@ -3,7 +3,7 @@ import { describe, it, vi } from "vitest";
 import type { ConfirmOverwrite } from "../src/cli/stages/update-package-json.ts";
 import { LINT_SCRIPTS, mergeScripts } from "../src/cli/stages/update-package-json.ts";
 
-describe("mergeScripts", () => {
+describe(mergeScripts, () => {
 	it("should add both lint scripts when absent", async ({ expect }) => {
 		expect.assertions(3);
 

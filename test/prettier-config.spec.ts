@@ -33,7 +33,7 @@ function settingsFor(
 	}
 }
 
-describe("resolvePrettierSettings", () => {
+describe(resolvePrettierSettings, () => {
 	it("should fall back to the preset defaults", ({ expect }) => {
 		expect.assertions(1);
 

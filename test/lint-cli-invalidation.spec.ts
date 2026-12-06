@@ -251,7 +251,7 @@ function invalidate(
 	});
 }
 
-describe("computeAffectedFiles", () => {
+describe(computeAffectedFiles, () => {
 	it("should report every file on the first run, then nothing when unchanged", ({
 		expect,
 		onTestFinished,
@@ -343,7 +343,7 @@ describe("computeAffectedFiles", () => {
 	});
 });
 
-describe("applyTypeAwareInvalidation", () => {
+describe(applyTypeAwareInvalidation, () => {
 	it("should not invalidate importers on an implementation-only edit", ({
 		expect,
 		onTestFinished,
@@ -1308,7 +1308,7 @@ describe("computeConfigHash discovery", () => {
 	});
 });
 
-describe("hasBuilderState", () => {
+describe(hasBuilderState, () => {
 	it("should ignore a temp file left behind by an interrupted write", ({
 		expect,
 		onTestFinished,
