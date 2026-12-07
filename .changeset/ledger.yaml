@@ -1,0 +1,30 @@
+"@isentinel/eslint-config@9.0.0":
+  dir: ""
+  intents:
+    - afraid-hats-refuse
+    - brave-owls-listen
+    - calm-fixes-land
+    - curly-planes-act
+    - dependency-updates
+    - erasable-optional-peer
+    - eslint-node-api-report
+    - gentle-toml-glow
+    - lucky-docs-shine
+    - markdown-optional-type-aware
+    - oxlint-audit-moves
+    - oxlint-bug-probes
+    - oxlint-native-loop-each
+    - purple-wombats-call
+    - quiet-rivers-break
+    - sharp-nodes-check
+    - small-rules-grow
+    - stale-typed-first-run
+    - tidy-nests-fold
+    - two-pass-unused-directives
+    - typed-skip-replay
+    - vitest-comparison-typed
+    - vitest-describe-title-eslint
+    - vitest-typecheck-default
+    - vitest-valid-title-eslint
+    - weak-socks-warn
+    - young-beds-design
