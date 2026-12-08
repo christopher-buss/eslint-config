@@ -6,7 +6,7 @@ experimental = true
 lockfile = true
 
 [tools]
-hk = "2.15.0"
+hk = "2.16.0"
 node = "lts"
 pkl = "latest"
 pnpm = "12.26.0"
