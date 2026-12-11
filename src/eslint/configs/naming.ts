@@ -98,6 +98,17 @@ export function naming(
 								},
 								{
 									format: null,
+									modifiers: ["override"],
+									selector: [
+										"autoAccessor",
+										"classicAccessor",
+										"method",
+										"parameterProperty",
+										"property",
+									],
+								},
+								{
+									format: null,
 									selector: "import",
 								},
 								...(isRoblox ? reactSelectors() : []),
@@ -257,6 +268,17 @@ export function naming(
 								{
 									format: ["strictCamelCase"],
 									selector: "default",
+								},
+								{
+									format: null,
+									modifiers: ["override"],
+									selector: [
+										"autoAccessor",
+										"classicAccessor",
+										"method",
+										"parameterProperty",
+										"property",
+									],
 								},
 								{
 									format: ["PascalCase", "strictCamelCase"],
