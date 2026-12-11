@@ -28,3 +28,7 @@
     - vitest-valid-title-eslint
     - weak-socks-warn
     - young-beds-design
+"@isentinel/eslint-config@9.0.1":
+  dir: ""
+  intents:
+    - sour-carrots-jam

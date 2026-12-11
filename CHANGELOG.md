@@ -1,5 +1,11 @@
 # @isentinel/eslint-config
 
+## 9.0.1
+
+### Patch Changes
+
+- Stop `flawless/naming-convention` from reporting class members marked `override`. The base class sets their names, for example `_read` and `_write` in a `node:stream` subclass.
+
 ## 9.0.0
 
 ### Major Changes
