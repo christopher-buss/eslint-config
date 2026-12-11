@@ -14,6 +14,7 @@ export const ROBLOX_ALLOWED_WORDS: ReadonlyArray<string> = [
   "ClassicTShirtOverride",
   "CloudCRUDService",
   "CreationDBService",
+  "CrossDMCommandService",
   "CrossDMScriptChangeListener",
   "CurDocGUID",
   "CustomizedTeleportUI",
