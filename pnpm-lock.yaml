@@ -384,8 +384,8 @@ catalogs:
       specifier: 0.35.0
       version: 0.35.0
     eslint-plugin-package-json:
-      specifier: 1.14.0
-      version: 1.14.0
+      specifier: 1.15.0
+      version: 1.15.0
     eslint-plugin-perfectionist:
       specifier: 5.14.0
       version: 5.14.0
@@ -562,7 +562,7 @@ importers:
         version: 0.35.0(eslint@10.16.0(jiti@2.7.0)(supports-color@11.0.0))(oxfmt@0.81.0)
       eslint-plugin-package-json:
         specifier: catalog:prod
-        version: 1.14.0(eslint@10.16.0(jiti@2.7.0)(supports-color@11.0.0))
+        version: 1.15.0(eslint@10.16.0(jiti@2.7.0)(supports-color@11.0.0))
       eslint-plugin-perfectionist:
         specifier: catalog:prod
         version: 5.14.0(eslint@10.16.0(jiti@2.7.0)(supports-color@11.0.0))(supports-color@11.0.0)(typescript@6.0.3)
@@ -3054,8 +3054,8 @@ packages:
       svelte:
         optional: true
 
-  eslint-plugin-package-json@1.14.0:
-    resolution: {integrity: sha512-EF4oCRtyhJz+SQCKOiCfdbButYIraXd19W7/pEVrDCGzRDWv91Kgd7eTbWywhbPd4zOsThbDLOQHe9B1oSjOZA==}
+  eslint-plugin-package-json@1.15.0:
+    resolution: {integrity: sha512-9ZSBk5oso2ikyris4HUZT+dyBUD9r3HlkaW83pOubB4rLPgos+NTTkoh1YC3rs7WP5x/vjGLEC4mficLO34QeQ==}
     engines: {node: ^22.22.2 || >=24.15.0}
     peerDependencies:
       '@eslint/json': '>=1.0.0'
@@ -3895,6 +3895,10 @@ packages:
     resolution: {integrity: sha512-LaNjtRWUBY++zB5nE/NwcaoMylSPk+S+ZHNB1TzdbMJMny6dynpAGt7X/tl/QYq3TIeE6nxHppbo2LGymrG5Pw==}
     engines: {node: '>=10'}
 
+  package-json-scripts-portability@0.0.4:
+    resolution: {integrity: sha512-uTFLbf4VURfTIfU1Or1iA0DmF+bC5KmwPXK/kRCgGcHc8ctf7tMh4OvHqyHvd1jCEkjbop67J1sZmp+p4iDDnw==}
+    engines: {node: '>=22'}
+
   package-json-validator@1.6.0:
     resolution: {integrity: sha512-pd5HlhSA4oymER74A8ODqcOHz3sQAQjmTysx1oiJrIMRtIWl9pqxX5L3aUqRb5CBFpXroA8j6fhJmaFKhVUuxQ==}
     engines: {node: ^20.19.0 || ^22.12.0 || >=24.0.0}
@@ -4289,6 +4293,10 @@ packages:
     resolution: {integrity: sha512-y2TvuxSZPDyQakkFRPZHKFm+KKVqIisdg9/CZwm9ftvKXLP8NRWj38/ODjNbr43SsoXqNuAisEf1GdCxqWcdBw==}
     engines: {node: '>=14.17'}
     hasBin: true
+
+  unbash@6.0.5:
+    resolution: {integrity: sha512-5P8o+nYRueKpHxmemofYqZRZCSWAi+Tqy31MQS8l/sT54Z+Axn55N9CnWPo19BxxJD4wYYf6RqlcURhWkrFXew==}
+    engines: {node: '>=14'}
 
   unconfig-core@7.5.0:
     resolution: {integrity: sha512-Su3FauozOGP44ZmKdHy2oE6LPjk51M/TRRjHv2HNCWiDvfvCoxC2lno6jevMA91MYAdCdwP05QnWdWpSbncX/w==}
@@ -6320,11 +6328,11 @@ snapshots:
     dependencies:
       eslint: 10.16.0(jiti@2.7.0)(supports-color@11.0.0)
 
-  eslint-fix-utils@0.4.3(@types/estree@1.0.10)(eslint@10.16.0(jiti@2.7.0)(supports-color@11.0.0)):
+  eslint-fix-utils@0.4.3(@types/estree@1.0.11)(eslint@10.16.0(jiti@2.7.0)(supports-color@11.0.0)):
     dependencies:
       eslint: 10.16.0(jiti@2.7.0)(supports-color@11.0.0)
     optionalDependencies:
-      '@types/estree': 1.0.10
+      '@types/estree': 1.0.11
 
   eslint-flat-config-utils@3.2.0(eslint@10.16.0(jiti@2.7.0)(supports-color@11.0.0)):
     dependencies:
@@ -6515,21 +6523,22 @@ snapshots:
       picomatch: 4.0.7
       synckit: 0.12.3
 
-  eslint-plugin-package-json@1.14.0(eslint@10.16.0(jiti@2.7.0)(supports-color@11.0.0)):
+  eslint-plugin-package-json@1.15.0(eslint@10.16.0(jiti@2.7.0)(supports-color@11.0.0)):
     dependencies:
       '@altano/repository-tools': 2.1.2
-      '@types/estree': 1.0.10
+      '@types/estree': 1.0.11
       change-case: 5.4.4
       detect-indent: 7.0.2
       detect-newline: 4.0.1
       eslint: 10.16.0(jiti@2.7.0)(supports-color@11.0.0)
-      eslint-fix-utils: 0.4.3(@types/estree@1.0.10)(eslint@10.16.0(jiti@2.7.0)(supports-color@11.0.0))
+      eslint-fix-utils: 0.4.3(@types/estree@1.0.11)(eslint@10.16.0(jiti@2.7.0)(supports-color@11.0.0))
       eslint-json-compat-utils: 0.2.3(eslint@10.16.0(jiti@2.7.0)(supports-color@11.0.0))(jsonc-eslint-parser@3.3.2(eslint@10.16.0(jiti@2.7.0)(supports-color@11.0.0)))
       jsonc-eslint-parser: 3.3.2(eslint@10.16.0(jiti@2.7.0)(supports-color@11.0.0))
+      package-json-scripts-portability: 0.0.4
       package-json-validator: 1.6.0
-      semver: 7.8.6
       sort-object-keys: 2.1.0
       sort-package-json: 4.0.0
+      verkit: 0.5.0
 
   eslint-plugin-perfectionist@5.14.0(eslint@10.16.0(jiti@2.7.0)(supports-color@11.0.0))(supports-color@11.0.0)(typescript@6.0.3):
     dependencies:
@@ -7664,6 +7673,10 @@ snapshots:
     dependencies:
       p-limit: 3.1.0
 
+  package-json-scripts-portability@0.0.4:
+    dependencies:
+      unbash: 6.0.5
+
   package-json-validator@1.6.0:
     dependencies:
       npm-package-arg: 13.0.2
@@ -8020,6 +8033,8 @@ snapshots:
       tagged-tag: 1.0.0
 
   typescript@6.0.3: {}
+
+  unbash@6.0.5: {}
 
   unconfig-core@7.5.0:
     dependencies:
