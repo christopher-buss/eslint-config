@@ -57,6 +57,7 @@ describe.for(["ts", "tsx"] as const)("naming override members (.%s)", (extension
 		const code = `
 			export class Child extends Base {
 				protected override _flag = 1;
+				protected static override readonly _version = 1;
 				constructor(protected override _id: number) {
 					super();
 				}
@@ -69,6 +70,20 @@ describe.for(["ts", "tsx"] as const)("naming override members (.%s)", (extension
 		`;
 
 		await expect(lint(code, extension)).resolves.toStrictEqual([]);
+	});
+
+	it("should still reject a property without override", async ({ expect }) => {
+		expect.assertions(1);
+
+		const code = `
+			export class Child {
+				protected _flag = 1;
+			}
+		`;
+
+		await expect(lint(code, extension)).resolves.toStrictEqual([
+			expect.stringContaining("_flag"),
+		]);
 	});
 
 	it("should still reject a method without override", async ({ expect }) => {

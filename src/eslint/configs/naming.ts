@@ -102,9 +102,9 @@ export function naming(
 									selector: [
 										"autoAccessor",
 										"classicAccessor",
-										"method",
+										"classMethod",
+										"classProperty",
 										"parameterProperty",
-										"property",
 									],
 								},
 								{
@@ -275,9 +275,9 @@ export function naming(
 									selector: [
 										"autoAccessor",
 										"classicAccessor",
-										"method",
+										"classMethod",
+										"classProperty",
 										"parameterProperty",
-										"property",
 									],
 								},
 								{
