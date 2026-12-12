@@ -1,5 +1,11 @@
 # @isentinel/eslint-config
 
+## 9.0.2
+
+### Patch Changes
+
+- Update eslint-plugin-flawless to 1.20.0. Individual naming selectors take priority over group selectors. The preset continues to allow inherited names on override methods and properties.
+
 ## 9.0.1
 
 ### Patch Changes
