@@ -101,7 +101,7 @@ catalogs:
     ansis: 4.5.0
     concurrently: 10.1.0
     eslint-config-flat-gitignore: 2.4.0
-    eslint-config-prettier: 10.1.9
+    eslint-config-prettier: 10.2.0
     eslint-flat-config-utils: 3.2.0
     eslint-plugin-antfu: 3.3.2
     eslint-plugin-better-max-params: 1.0.0
