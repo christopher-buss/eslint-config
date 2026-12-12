@@ -366,8 +366,8 @@ catalogs:
       specifier: 2.3.0
       version: 2.3.0
     eslint-plugin-flawless:
-      specifier: 1.19.0
-      version: 1.19.0
+      specifier: 1.20.0
+      version: 1.20.0
     eslint-plugin-format-lua:
       specifier: 2.0.0
       version: 2.0.0
@@ -544,7 +544,7 @@ importers:
         version: 2.3.0(eslint@10.16.0(jiti@2.7.0)(supports-color@11.0.0))
       eslint-plugin-flawless:
         specifier: catalog:prod
-        version: 1.19.0(eslint@10.16.0(jiti@2.7.0)(supports-color@11.0.0))(oxc-parser@0.161.0)(oxfmt@0.81.0)(oxlint@1.96.0(oxlint-tsgolint@7.0.2009))(supports-color@11.0.0)(typescript@6.0.3)
+        version: 1.20.0(eslint@10.16.0(jiti@2.7.0)(supports-color@11.0.0))(oxc-parser@0.161.0)(oxfmt@0.81.0)(oxlint@1.96.0(oxlint-tsgolint@7.0.2009))(supports-color@11.0.0)(typescript@6.0.3)
       eslint-plugin-format-lua:
         specifier: catalog:prod
         version: 2.0.0(eslint@10.16.0(jiti@2.7.0)(supports-color@11.0.0))
@@ -2957,8 +2957,8 @@ packages:
     peerDependencies:
       eslint: '>=9.0.0'
 
-  eslint-plugin-flawless@1.19.0:
-    resolution: {integrity: sha512-E7l6tfjCebpU7yLH/svV+mnt9lOfQMWl5Y7bawenWz42fAnSQLsxq7dmrcz7qYAp1h/TCMTzO2dGFkuAi2ow+g==}
+  eslint-plugin-flawless@1.20.0:
+    resolution: {integrity: sha512-fxFQvZQj3rvRn0+6MqT1ILDyDzs90aJvKGhE6ZVpSufVPE88Lm6qBgSF9isriszCRDh3kGNHaoVsR8cteQRTEw==}
     engines: {node: '>=24.12.0'}
     peerDependencies:
       eslint: '>=9.15.0'
@@ -6391,7 +6391,7 @@ snapshots:
       eslint: 10.16.0(jiti@2.7.0)(supports-color@11.0.0)
       estraverse: 5.3.0
 
-  eslint-plugin-flawless@1.19.0(eslint@10.16.0(jiti@2.7.0)(supports-color@11.0.0))(oxc-parser@0.161.0)(oxfmt@0.81.0)(oxlint@1.96.0(oxlint-tsgolint@7.0.2009))(supports-color@11.0.0)(typescript@6.0.3):
+  eslint-plugin-flawless@1.20.0(eslint@10.16.0(jiti@2.7.0)(supports-color@11.0.0))(oxc-parser@0.161.0)(oxfmt@0.81.0)(oxlint@1.96.0(oxlint-tsgolint@7.0.2009))(supports-color@11.0.0)(typescript@6.0.3):
     dependencies:
       '@eslint-react/core': 5.30.2(eslint@10.16.0(jiti@2.7.0)(supports-color@11.0.0))(supports-color@11.0.0)(typescript@6.0.3)
       '@oxlint/plugins': 1.96.0

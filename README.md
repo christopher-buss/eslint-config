@@ -916,9 +916,9 @@ Entries in `selectors` apply to both the TS and TSX configs; `selectorsTsx`
 applies to the TSX config only. User entries are prepended before the defaults,
 and the rule applies the first matching entry after sorting by specificity — so
 an entry with the same specificity as a default overrides it, while new
-selectors are simply added. A less specific entry cannot override a more
-specific default. The `overridesTypeAware` escape hatch still replaces the whole
-rule if you need full control.
+selectors are simply added. An individual selector such as `classMethod` takes
+priority over a group selector such as `method`. Use `overridesTypeAware` to
+replace the whole rule.
 
 ##### Roblox names
 
