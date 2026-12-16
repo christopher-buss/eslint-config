@@ -25,6 +25,7 @@ export function codeBlockOptions(
 			"antfu/top-level-function": "off",
 			"flawless/filename-match-default-export": "off",
 			"import/newline-after-import": "off",
+			"import/no-default-export": "off",
 			"jsdoc/convert-to-jsdoc-comments": "off",
 			"no-alert": "off",
 			"no-console": "off",

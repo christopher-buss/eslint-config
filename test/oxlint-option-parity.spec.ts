@@ -29,6 +29,17 @@ const OXLINT_ONLY_OPTIONS: Readonly<Record<string, ReadonlyArray<string>>> = {
 };
 
 /**
+ * ESLint options that oxlint replaces with a native rule. Oxlint drops the
+ * option only where it enables the native rule.
+ */
+const NATIVE_REPLACED_OPTIONS: Readonly<Record<string, { native: string; option: unknown }>> = {
+	"no-restricted-syntax": {
+		native: "oxc/no-const-enum",
+		option: "TSEnumDeclaration[const=true]",
+	},
+};
+
+/**
  * Split a rule entry into severity and options.
  *
  * @param value - The rule entry.
@@ -164,7 +175,12 @@ function findMismatchedOptions(
 	eslintOptions: Map<string, Array<unknown>>,
 	oxlintOptions: Map<string, Array<unknown>>,
 ): Array<string> {
-	return [...eslintOptions].flatMap(([rule, options]) => {
+	return [...eslintOptions].flatMap(([rule, eslintRuleOptions]) => {
+		const replaced = NATIVE_REPLACED_OPTIONS[rule];
+		const options =
+			replaced !== undefined && oxlintOptions.has(replaced.native)
+				? eslintRuleOptions.filter((option) => option !== replaced.option)
+				: eslintRuleOptions;
 		const translated = translateRuleToOxlint(rule);
 		const oxlint = oxlintOptions.get(translated)?.map((option) => {
 			return withoutOxlintOnlyOptions(rule, option);

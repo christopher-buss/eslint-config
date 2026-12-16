@@ -37,9 +37,10 @@ export async function typescript(
 		OptionsTypeScriptParserOptions &
 		OptionsTypeScriptWithTypes & {
 			/**
-			 * When set, re-apply the non-roblox type-aware rules to every
-			 * type-aware file except these globs (the roblox scope), so the
-			 * complement is linted as standard-TS/Node land.
+			 * When set, re-apply the non-roblox rules (the type-aware rules
+			 * and the `const enum` ban) to every TypeScript file except these
+			 * globs (the roblox scope), so the complement is linted as
+			 * standard-TS/Node land.
 			 */
 			complementIgnores?: Array<string>;
 		} = {},
@@ -141,11 +142,26 @@ export async function typescript(
 					"@typescript-eslint": "ts",
 				}),
 
-				...typescriptRules({ stylistic }),
+				...typescriptRules({ constEnumSelector: !roblox, stylistic }),
 
 				...overrides,
 			},
 		},
+		// Files outside the roblox scope keep the `const enum` ban.
+		...(complementIgnores
+			? [
+					{
+						name: "isentinel/typescript/rules/complement",
+						files,
+						ignores: complementIgnores,
+						rules: {
+							...typescriptRules({ constEnumSelector: true, stylistic }),
+
+							...overrides,
+						},
+					},
+				]
+			: []),
 		...(isTypeAware
 			? [
 					{
