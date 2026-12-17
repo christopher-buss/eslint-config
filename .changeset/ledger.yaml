@@ -36,3 +36,7 @@
   dir: ""
   intents:
     - smart-rocks-notice
+"@isentinel/eslint-config@9.1.0":
+  dir: ""
+  intents:
+    - shiny-ravens-buy
