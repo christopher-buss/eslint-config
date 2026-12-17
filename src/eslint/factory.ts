@@ -336,7 +336,7 @@ export async function isentinel(
 			stylistic: stylisticOptions,
 		}),
 		ignores(options.ignores),
-		imports({ stylistic: stylisticOptions, type: projectType }),
+		imports({ stylistic: stylisticOptions }),
 		packageJson({
 			...options.packageJson,
 			roblox: enableRoblox,

@@ -1,5 +1,16 @@
 import type { OptionsHasRoblox, OptionsStylistic, TypedFlatConfigItem } from "../types.ts";
 
+export interface OptionsConstEnumSelector {
+	/**
+	 * Ban `const enum` with a `no-restricted-syntax` selector. Only the ESLint
+	 * factory sets it, for non-roblox files: oxlint bans `const enum` with its
+	 * native `oxc/no-const-enum` instead, and roblox-ts allows `const enum`.
+	 *
+	 * @default false
+	 */
+	constEnumSelector?: boolean;
+}
+
 /**
  * TypeScript rules shared between the ESLint and oxlint factories.
  *
@@ -10,9 +21,10 @@ import type { OptionsHasRoblox, OptionsStylistic, TypedFlatConfigItem } from "..
  * @param options - Shared rule options.
  * @returns The rule map.
  */
-export function typescriptRules({ stylistic = true }: OptionsStylistic = {}): NonNullable<
-	TypedFlatConfigItem["rules"]
-> {
+export function typescriptRules({
+	constEnumSelector = false,
+	stylistic = true,
+}: OptionsConstEnumSelector & OptionsStylistic = {}): NonNullable<TypedFlatConfigItem["rules"]> {
 	return {
 		// Core dot-notation cannot see index signatures, so under
 		// `noPropertyAccessFromIndexSignature` it asks for access that tsc
@@ -22,7 +34,11 @@ export function typescriptRules({ stylistic = true }: OptionsStylistic = {}): No
 		"no-empty-function": "off",
 		"no-loss-of-precision": "off",
 		"no-redeclare": "off",
-		"no-restricted-syntax": ["error", "[declare=true]", "TSEnumDeclaration[const=true]"],
+		"no-restricted-syntax": [
+			"error",
+			"[declare=true]",
+			...(constEnumSelector ? ["TSEnumDeclaration[const=true]"] : []),
+		],
 		"no-shadow": "off",
 		"no-throw-literal": "off",
 		"no-unused-expressions": "off",

@@ -106,6 +106,8 @@ export function oxlintDisables({
 					"no-restricted-syntax": "off",
 					// Declaration files have no runtime module-loading cost.
 					"oxc/no-barrel-file": "off",
+					// Matches the `no-restricted-syntax` disable above.
+					"oxc/no-const-enum": "off",
 					"roblox/no-namespace-merging": "off",
 					"small-rules/prefer-class-properties": "off",
 					"sonar/no-duplicate-string": "off",
