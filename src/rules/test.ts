@@ -145,6 +145,8 @@ export function jestRules({
 				},
 			},
 		],
+		// Tests often declare several small fixture classes
+		"max-classes-per-file": "off",
 
 		...(extended ? jestExtendedRules() : {}),
 
@@ -183,6 +185,8 @@ export function vitestRules({
 		"flawless/prefer-expect-assertions-count": "warn",
 		"flawless/prefer-mock-throw": "error",
 		"flawless/prefer-vitest-local-context": ["error", { maxParams: 2 }],
+		// Tests often declare several small fixture classes
+		"max-classes-per-file": "off",
 		"vitest/consistent-each-for": [
 			"error",
 			{
