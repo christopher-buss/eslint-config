@@ -102,6 +102,7 @@ export function oxlintTest({
 					}),
 					...sonarjsTestRules({ jest: true, roblox: isRoblox }),
 					...smallRulesTestRules(),
+					...landminesTestRules(),
 				},
 				settings: {
 					jest: {
@@ -132,6 +133,7 @@ export function oxlintTest({
 						stylistic,
 					}),
 					...sonarjsTestRules({ roblox: isRoblox }),
+					...landminesTestRules(),
 				},
 				settings: {
 					vitest: {
@@ -144,16 +146,6 @@ export function oxlintTest({
 				files: [GLOB_TYPE_TESTS],
 				keepUnmappedOff: true,
 				rules: typeTestRules("vitest"),
-			}),
-		);
-	}
-
-	if (enableJest || enableVitest) {
-		configs.push(
-			...createOxlintConfigs({
-				name: "isentinel/test/landmines",
-				files: files.flat(),
-				rules: landminesTestRules(),
 			}),
 		);
 	}

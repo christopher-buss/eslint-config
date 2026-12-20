@@ -1,3 +1,4 @@
+import type PluginLandmines from "@interfere/landmines";
 import type PluginVitest from "@vitest/eslint-plugin";
 
 import type PluginJest from "eslint-plugin-jest";
@@ -24,7 +25,7 @@ import type {
 // Hold the references so we don't redeclare the plugins on each call
 let pluginJest: typeof PluginJest | undefined;
 let pluginJestExtended: any;
-let pluginLandmines: any;
+let pluginLandmines: typeof PluginLandmines | undefined;
 let pluginVitest: typeof PluginVitest | undefined;
 
 export async function test({
@@ -51,6 +52,11 @@ export async function test({
 	const enableVitest = vitestEnabled || (!jestEnabled && type === "package" && !isRoblox);
 
 	const configs: Array<TypedFlatConfigItem> = [];
+
+	if (enableJest || enableVitest) {
+		await ensurePackages(["@interfere/landmines"]);
+		pluginLandmines ??= await interopDefault(import("@interfere/landmines"));
+	}
 
 	if (enableJest) {
 		await ensurePackages(["eslint-plugin-jest"]);
@@ -82,6 +88,7 @@ export async function test({
 				name: "isentinel/test/jest/setup",
 				plugins: {
 					jest: pluginJest,
+					landmines: pluginLandmines,
 					...(useJestExtended ? { "jest-extended": pluginJestExtended } : {}),
 				},
 			},
@@ -98,6 +105,7 @@ export async function test({
 					}),
 					...sonarjsTestRules({ jest: true, roblox: isRoblox }),
 					...smallRulesTestRules(),
+					...landminesTestRules(),
 
 					...overrides,
 					...jestOptions.overrides,
@@ -146,6 +154,7 @@ export async function test({
 			{
 				name: "isentinel/test/vitest/setup",
 				plugins: {
+					landmines: pluginLandmines,
 					vitest: pluginVitest,
 					...(useJestExtended ? { "jest-extended": pluginJestExtended } : {}),
 				},
@@ -161,6 +170,7 @@ export async function test({
 						stylistic,
 					}),
 					...sonarjsTestRules({ roblox: isRoblox }),
+					...landminesTestRules(),
 
 					...overrides,
 					...vitestOptions.overrides,
@@ -178,20 +188,6 @@ export async function test({
 				rules: typeTestRules("vitest"),
 			},
 		);
-	}
-
-	if (enableJest || enableVitest) {
-		await ensurePackages(["@interfere/landmines"]);
-		pluginLandmines ??= await interopDefault(import("@interfere/landmines"));
-
-		configs.push({
-			name: "isentinel/test/landmines",
-			files,
-			plugins: {
-				landmines: pluginLandmines,
-			},
-			rules: landminesTestRules(),
-		});
 	}
 
 	return configs;
