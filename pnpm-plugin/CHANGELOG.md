@@ -1,5 +1,7 @@
 # @isentinel/pnpm-plugin-eslint-config
 
+## 9.1.0
+
 ## 9.0.2
 
 ## 9.0.1
