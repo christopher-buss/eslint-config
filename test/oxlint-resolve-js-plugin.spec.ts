@@ -4,8 +4,6 @@ import path from "node:path";
 import process from "node:process";
 import { describe, it, vi } from "vitest";
 
-await import("../src/oxlint/index.ts");
-
 const PLUGIN = "eslint-plugin-isentinel-late-install";
 
 describe("resolveJsPluginSpecifier", () => {
@@ -26,6 +24,7 @@ describe("resolveJsPluginSpecifier", () => {
 		onTestFinished(() => {
 			cwd.mockRestore();
 		});
+		// eslint-disable-next-line landmines/no-cold-import-in-test -- Fresh module after resetModules
 		const { resolveJsPluginSpecifier } = await import("../src/oxlint/index.ts");
 
 		expect(() => resolveJsPluginSpecifier(PLUGIN)).toThrow(/Cannot resolve oxlint jsPlugin/);
