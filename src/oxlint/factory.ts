@@ -77,6 +77,7 @@ import {
 	isUnscopedFragment,
 	jsPluginKey,
 	namedNativePlugins,
+	resolveJsPluginSpecifier,
 	scopeOverridePlugins,
 	stripUnregisteredPluginRules,
 } from "./utils.ts";
@@ -273,6 +274,27 @@ function droppedByNativeOnly(fragment: TypedOxlintConfigItem): boolean {
 		fragmentJsPlugins.length > 0 &&
 		fragmentJsPlugins.some((entry) => !NATIVE_ONLY_JS_PLUGINS.has(jsPluginKey(entry)))
 	);
+}
+
+/**
+ * Resolve the jsPlugin specifiers of a preset fragment the config keeps.
+ *
+ * @param fragment - The preset fragment.
+ * @returns The fragment with absolute jsPlugin specifiers.
+ */
+function withResolvedJsPlugins(fragment: TypedOxlintConfigItem): TypedOxlintConfigItem {
+	if (fragment.jsPlugins === undefined || fragment.jsPlugins === null) {
+		return fragment;
+	}
+
+	return {
+		...fragment,
+		jsPlugins: fragment.jsPlugins.map((entry) => {
+			return typeof entry === "string"
+				? entry
+				: { ...entry, specifier: resolveJsPluginSpecifier(entry.specifier) };
+		}),
+	};
 }
 
 /**
@@ -734,7 +756,7 @@ function buildOxlintConfig(
 			continue;
 		}
 
-		mergeFragment(fragment);
+		mergeFragment(withResolvedJsPlugins(fragment));
 	}
 
 	if (Object.keys(rules).length > 0) {
@@ -752,7 +774,7 @@ function buildOxlintConfig(
 			// mode. The rules stay: the strip below keeps the ones whose plugin a
 			// user config still registers and drops the rest.
 			const { jsPlugins: _fragmentJsPlugins, ...withoutJsPlugins } = fragment;
-			mergeFragment(nativeOnly ? withoutJsPlugins : fragment);
+			mergeFragment(nativeOnly ? withoutJsPlugins : withResolvedJsPlugins(fragment));
 		}
 	}
 
