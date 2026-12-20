@@ -107,7 +107,7 @@ loaded that your own config had not already loaded.
   Otherwise they are sorted into the fast pass, where no type information
   exists, and will crash or silently no-op.
 - **Custom rules under a preset-owned prefix** are the one case where declaring
-  the flag is not enough. The snapshot answers for its 36 prefixes without
+  the flag is not enough. The snapshot answers for its 40 prefixes without
   reading the live objects, so a rule you add under one of them — say a plugin
   of your own registered as `react` on a `react: false` run — is not seen, and
   its flag is ignored. Register such rules under a prefix of your own, or use
