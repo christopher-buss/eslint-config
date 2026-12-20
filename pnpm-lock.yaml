@@ -250,6 +250,9 @@ catalogs:
       specifier: 5.1.2
       version: 5.1.2
   peer:
+    '@interfere/landmines':
+      specifier: 0.4.0
+      version: 0.4.0
     '@vitest/eslint-plugin':
       specifier: 1.6.28
       version: 1.6.28
@@ -642,6 +645,9 @@ importers:
       '@eslint/config-inspector':
         specifier: catalog:dev
         version: 3.5.0(crossws@0.4.17(srvx@1.0.8))(eslint@10.16.0(jiti@2.7.0)(supports-color@11.0.0))(srvx@1.0.8)
+      '@interfere/landmines':
+        specifier: catalog:peer
+        version: 0.4.0(oxlint@1.96.0(oxlint-tsgolint@7.0.2009))
       '@isentinel/eslint-config':
         specifier: workspace:*
         version: 'link:'
@@ -780,6 +786,23 @@ packages:
 
   '@ark/util@0.57.0-beta.1':
     resolution: {integrity: sha512-Fkn5FrbemMU56TzT6STpf3jmIvP4hfjjyEfcPjhi03vDgH8phn2vSylInvieIAl5aKVzqhDEVongERZz/IkfHA==}
+
+  '@babel/helper-string-parser@8.1.8':
+    resolution: {integrity: sha512-yChLiSYYpijYyl5NaJLhLMhO6gklmgKBG1BwibczlNPZ1U2PHMbv/y32xaHRabHOYVnicMkJdjRuXz0YrEXrjA==}
+    engines: {node: ^22.18.0 || >=24.11.0}
+
+  '@babel/helper-validator-identifier@8.1.8':
+    resolution: {integrity: sha512-AsMTyD+ItvJOXOuGcAWztopWLgcJ1lm8EJzuaPLRF73jsQoQav09idG8ytLXKVixDZuaaU/x0Udp8+c9ixlj9w==}
+    engines: {node: ^22.18.0 || >=24.11.0}
+
+  '@babel/parser@8.0.4':
+    resolution: {integrity: sha512-srpptsAkEbbNIC/q8nT7o+m6CQe8CJUTV/t7MYc9NnWlgYVtHOb7JH6SorxMhN0kuRJjVqXbKClG6xSbPtzz+g==}
+    engines: {node: ^22.18.0 || >=24.11.0}
+    hasBin: true
+
+  '@babel/types@8.0.4':
+    resolution: {integrity: sha512-eY+Yn3dCqTGmyiq2QRU66lA5FL8lqqqvecHt0fF3uHONIa7ToYsaCiWV8lOKqAs0Rb2SjixiKFROngnulPtt2g==}
+    engines: {node: ^22.18.0 || >=24.11.0}
 
   '@cacheable/memory@2.2.0':
     resolution: {integrity: sha512-CTLKqLItRCEixEAewD3/j9DB3/o96gpTPD4eJ1v+DGOlxZRZncRQkGYqqnAGCscYd6RNeXfGeiuCphsPtqyIfQ==}
@@ -1308,6 +1331,12 @@ packages:
   '@humanwhocodes/retry@0.4.3':
     resolution: {integrity: sha512-bV0Tgo9K4hfPCek+aMAn81RppFKv2ySDQeMoSZuvTASywNTnVJCArCZE2FWqpvIatKu7VMRLWlR1EazvVhDyhQ==}
     engines: {node: '>=18.18'}
+
+  '@interfere/landmines@0.4.0':
+    resolution: {integrity: sha512-/ylJn+5umWpQvnDJYtYQRq4ul1p3LevAf02r74tx0VBYJky61AQvfAjST6HVNXVWrMLg+PIKvg+fm0946GqfHg==}
+    engines: {node: '>=22.18.0'}
+    peerDependencies:
+      oxlint: '>=1.81.0'
 
   '@isaacs/nonrecursive-glob-match@1.1.0':
     resolution: {integrity: sha512-GPm/Dbvk5RLmhRnxXIa7nTpK0xtl4E0wj0MslsuNiJ1FIROU+2+9lgUC/dgF7Ey4QCWhfEsgxilMRMCdHPfDfw==}
@@ -1998,6 +2027,10 @@ packages:
 
   '@oxlint/plugins@1.71.0':
     resolution: {integrity: sha512-bxWZ6oPcrrsrQ0dhTyche3sOQDI5s3mEMGcOez3drE7gLbRXtsq9rY1va95IRCt4q167M9zHJCm0y1UJIFEo1g==}
+    engines: {node: ^12.22.0 || ^14.17.0 || >=16.0.0}
+
+  '@oxlint/plugins@1.81.0':
+    resolution: {integrity: sha512-HhD8kd3r6XpelZkhxhRty/po8V6yK1VV63Eq4kSsOS2IoHUywG3DV2EX+z/ZHw46aLI74Y6aA604NRiAqLKW9w==}
     engines: {node: ^12.22.0 || ^14.17.0 || >=16.0.0}
 
   '@oxlint/plugins@1.96.0':
@@ -4540,6 +4573,9 @@ packages:
   zod@4.4.3:
     resolution: {integrity: sha512-ytENFjIJFl2UwYglde2jchW2Hwm4GJFLDiSXWdTrJQBIN9Fcyp7n4DhxJEiWNAJMV1/BqWfW/kkg71UDcHJyTQ==}
 
+  zod@4.6.6:
+    resolution: {integrity: sha512-4UmzQUF5fxvfcYHlbjBmejU+w+hbDnWFx4aS8kBx7nPBHcO2SqPbpAG8snbdg+Xse4pRefR98hgjFgIMCI/UhA==}
+
   zod@4.6.7:
     resolution: {integrity: sha512-g8W2D2kU6a8untc053fX1uVBKzM7yqAxW/3zwk83+6RyF2+SKOuV+c0wBDhUwzV1PaGapmZH+rmcUzPf+3CGwg==}
 
@@ -4578,6 +4614,19 @@ snapshots:
   '@ark/util@0.56.9': {}
 
   '@ark/util@0.57.0-beta.1': {}
+
+  '@babel/helper-string-parser@8.1.8': {}
+
+  '@babel/helper-validator-identifier@8.1.8': {}
+
+  '@babel/parser@8.0.4':
+    dependencies:
+      '@babel/types': 8.0.4
+
+  '@babel/types@8.0.4':
+    dependencies:
+      '@babel/helper-string-parser': 8.1.8
+      '@babel/helper-validator-identifier': 8.1.8
 
   '@cacheable/memory@2.2.0':
     dependencies:
@@ -5190,6 +5239,16 @@ snapshots:
 
   '@humanwhocodes/retry@0.4.3': {}
 
+  '@interfere/landmines@0.4.0(oxlint@1.96.0(oxlint-tsgolint@7.0.2009))':
+    dependencies:
+      '@babel/parser': 8.0.4
+      '@babel/types': 8.0.4
+      '@oxlint/plugins': 1.81.0
+      jsonc-parser: 3.3.1
+      oxc-resolver: 11.24.2
+      oxlint: 1.96.0(oxlint-tsgolint@7.0.2009)
+      zod: 4.6.6
+
   '@isaacs/nonrecursive-glob-match@1.1.0': {}
 
   '@isentinel/dict-rbxts@1.0.31': {}
@@ -5591,6 +5650,8 @@ snapshots:
     optional: true
 
   '@oxlint/plugins@1.71.0': {}
+
+  '@oxlint/plugins@1.81.0': {}
 
   '@oxlint/plugins@1.96.0': {}
 
@@ -8197,6 +8258,8 @@ snapshots:
       '@yuku-toolchain/win32-x64': 0.30.1
 
   zod@4.4.3: {}
+
+  zod@4.6.6: {}
 
   zod@4.6.7: {}
 

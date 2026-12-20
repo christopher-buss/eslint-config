@@ -187,6 +187,10 @@ function requiredPeerPackages(options: Omit<OxlintFactoryOptions, "name">): Arra
 			type: resolveProjectType(options.type, enableRoblox),
 			...(typeof test === "object" ? test : {}),
 		});
+		if (enableJest || enableVitest) {
+			packages.push("@interfere/landmines");
+		}
+
 		if (enableJest) {
 			packages.push("eslint-plugin-jest");
 		}

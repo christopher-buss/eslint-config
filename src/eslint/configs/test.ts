@@ -3,6 +3,7 @@ import type PluginVitest from "@vitest/eslint-plugin";
 import type PluginJest from "eslint-plugin-jest";
 
 import { GLOB_TESTS, GLOB_TYPE_TESTS } from "../../globs.ts";
+import { landminesTestRules } from "../../rules/landmines.ts";
 import { smallRulesTestRules } from "../../rules/small-rules.ts";
 import { sonarjsTestRules } from "../../rules/sonarjs.ts";
 import { jestRules, typeTestRules, vitestRules } from "../../rules/test.ts";
@@ -23,6 +24,7 @@ import type {
 // Hold the references so we don't redeclare the plugins on each call
 let pluginJest: typeof PluginJest | undefined;
 let pluginJestExtended: any;
+let pluginLandmines: any;
 let pluginVitest: typeof PluginVitest | undefined;
 
 export async function test({
@@ -176,6 +178,20 @@ export async function test({
 				rules: typeTestRules("vitest"),
 			},
 		);
+	}
+
+	if (enableJest || enableVitest) {
+		await ensurePackages(["@interfere/landmines"]);
+		pluginLandmines ??= await interopDefault(import("@interfere/landmines"));
+
+		configs.push({
+			name: "isentinel/test/landmines",
+			files,
+			plugins: {
+				landmines: pluginLandmines,
+			},
+			rules: landminesTestRules(),
+		});
 	}
 
 	return configs;

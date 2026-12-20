@@ -1,4 +1,5 @@
 import { GLOB_TESTS, GLOB_TYPE_TESTS } from "../../globs.ts";
+import { landminesTestRules } from "../../rules/landmines.ts";
 import { smallRulesTestRules } from "../../rules/small-rules.ts";
 import { sonarjsTestRules } from "../../rules/sonarjs.ts";
 import { jestRules, typeTestRules, vitestRules } from "../../rules/test.ts";
@@ -143,6 +144,16 @@ export function oxlintTest({
 				files: [GLOB_TYPE_TESTS],
 				keepUnmappedOff: true,
 				rules: typeTestRules("vitest"),
+			}),
+		);
+	}
+
+	if (enableJest || enableVitest) {
+		configs.push(
+			...createOxlintConfigs({
+				name: "isentinel/test/landmines",
+				files: files.flat(),
+				rules: landminesTestRules(),
 			}),
 		);
 	}

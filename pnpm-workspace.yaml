@@ -68,6 +68,7 @@ catalogs:
     unplugin-unused: 0.6.0
     vitest: 5.1.2
   peer:
+    "@interfere/landmines": 0.4.0
     "@vitest/eslint-plugin": 1.6.28
     eslint: 10.16.0
     eslint-plugin-erasable-syntax-only: 0.7.3
