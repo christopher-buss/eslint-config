@@ -1,4 +1,5 @@
 export const versionsMap = {
+  "@interfere/landmines": "0.4.0",
   "eslint": "10.16.0",
   "eslint-plugin-jest": "29.17.5",
   "eslint-plugin-react-jsx": "5.30.8",

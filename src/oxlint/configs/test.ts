@@ -1,4 +1,5 @@
 import { GLOB_TESTS, GLOB_TYPE_TESTS } from "../../globs.ts";
+import { landminesTestRules } from "../../rules/landmines.ts";
 import { smallRulesTestRules } from "../../rules/small-rules.ts";
 import { sonarjsTestRules } from "../../rules/sonarjs.ts";
 import { jestRules, typeTestRules, vitestRules } from "../../rules/test.ts";
@@ -90,6 +91,7 @@ export function oxlintTest({
 		configs.push(
 			...createOxlintConfigs({
 				name: "isentinel/test/jest",
+				...(jestOptions.ignores ? { excludeFiles: jestOptions.ignores } : {}),
 				files: jestOptions.files?.flat() ?? files.flat(),
 				overrides: { ...overrides, ...jestOptions.overrides },
 				rules: {
@@ -101,6 +103,7 @@ export function oxlintTest({
 					}),
 					...sonarjsTestRules({ jest: true, roblox: isRoblox }),
 					...smallRulesTestRules(),
+					...landminesTestRules(),
 				},
 				settings: {
 					jest: {
@@ -122,6 +125,7 @@ export function oxlintTest({
 		configs.push(
 			...createOxlintConfigs({
 				name: "isentinel/test/vitest",
+				...(vitestOptions.ignores ? { excludeFiles: vitestOptions.ignores } : {}),
 				files: vitestOptions.files?.flat() ?? files.flat(),
 				overrides: { ...overrides, ...vitestOptions.overrides },
 				rules: {
@@ -131,6 +135,7 @@ export function oxlintTest({
 						stylistic,
 					}),
 					...sonarjsTestRules({ roblox: isRoblox }),
+					...landminesTestRules(),
 				},
 				settings: {
 					vitest: {

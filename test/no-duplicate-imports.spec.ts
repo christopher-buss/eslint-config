@@ -1,4 +1,7 @@
+import parser from "@typescript-eslint/parser";
+
 import type { Linter } from "eslint";
+import { ESLint } from "eslint";
 import { spawnSync } from "node:child_process";
 import fs from "node:fs/promises";
 import os from "node:os";
@@ -62,14 +65,12 @@ function runOxlint(directory: string): Array<string> {
  * @returns The flagged fixture file names.
  */
 async function runEslint(directory: string): Promise<Array<string>> {
-	const { ESLint } = await import("eslint");
-	const parser = await import("@typescript-eslint/parser");
 	const eslint = new ESLint({
 		cwd: directory,
 		overrideConfig: [
 			{
 				files: ["**/*.ts"],
-				languageOptions: { parser: parser.default },
+				languageOptions: { parser },
 				rules: { [RULE]: RULE_ENTRY },
 			},
 		],

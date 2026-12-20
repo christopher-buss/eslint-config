@@ -135,7 +135,7 @@ export const dependenciesMap = {
 		"eslint-plugin-react-jsx",
 		"eslint-plugin-react-naming-convention",
 	],
-	test: ["eslint-plugin-jest"],
+	test: ["@interfere/landmines", "eslint-plugin-jest"],
 } as const;
 
 export { default as pkgJson } from "../../package.json" with { type: "json" };

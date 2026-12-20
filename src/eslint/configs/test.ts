@@ -1,8 +1,10 @@
+import type PluginLandmines from "@interfere/landmines";
 import type PluginVitest from "@vitest/eslint-plugin";
 
 import type PluginJest from "eslint-plugin-jest";
 
 import { GLOB_TESTS, GLOB_TYPE_TESTS } from "../../globs.ts";
+import { landminesTestRules } from "../../rules/landmines.ts";
 import { smallRulesTestRules } from "../../rules/small-rules.ts";
 import { sonarjsTestRules } from "../../rules/sonarjs.ts";
 import { jestRules, typeTestRules, vitestRules } from "../../rules/test.ts";
@@ -23,6 +25,7 @@ import type {
 // Hold the references so we don't redeclare the plugins on each call
 let pluginJest: typeof PluginJest | undefined;
 let pluginJestExtended: any;
+let pluginLandmines: typeof PluginLandmines | undefined;
 let pluginVitest: typeof PluginVitest | undefined;
 
 export async function test({
@@ -49,6 +52,11 @@ export async function test({
 	const enableVitest = vitestEnabled || (!jestEnabled && type === "package" && !isRoblox);
 
 	const configs: Array<TypedFlatConfigItem> = [];
+
+	if (enableJest || enableVitest) {
+		await ensurePackages(["@interfere/landmines"]);
+		pluginLandmines ??= await interopDefault(import("@interfere/landmines"));
+	}
 
 	if (enableJest) {
 		await ensurePackages(["eslint-plugin-jest"]);
@@ -80,6 +88,7 @@ export async function test({
 				name: "isentinel/test/jest/setup",
 				plugins: {
 					jest: pluginJest,
+					landmines: pluginLandmines,
 					...(useJestExtended ? { "jest-extended": pluginJestExtended } : {}),
 				},
 			},
@@ -96,6 +105,7 @@ export async function test({
 					}),
 					...sonarjsTestRules({ jest: true, roblox: isRoblox }),
 					...smallRulesTestRules(),
+					...landminesTestRules(),
 
 					...overrides,
 					...jestOptions.overrides,
@@ -144,6 +154,7 @@ export async function test({
 			{
 				name: "isentinel/test/vitest/setup",
 				plugins: {
+					landmines: pluginLandmines,
 					vitest: pluginVitest,
 					...(useJestExtended ? { "jest-extended": pluginJestExtended } : {}),
 				},
@@ -159,6 +170,7 @@ export async function test({
 						stylistic,
 					}),
 					...sonarjsTestRules({ roblox: isRoblox }),
+					...landminesTestRules(),
 
 					...overrides,
 					...vitestOptions.overrides,

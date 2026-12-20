@@ -481,7 +481,7 @@ export function splitOxlintRules(
 			throw new Error(`[@isentinel/eslint-config] Unknown oxlint jsPlugin prefix: ${prefix}`);
 		}
 
-		jsPlugins.push({ name: prefix, specifier: resolveJsPluginSpecifier(specifier) });
+		jsPlugins.push({ name: prefix, specifier });
 	}
 
 	return {

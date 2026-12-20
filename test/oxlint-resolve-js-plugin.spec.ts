@@ -24,6 +24,7 @@ describe("resolveJsPluginSpecifier", () => {
 		onTestFinished(() => {
 			cwd.mockRestore();
 		});
+		// eslint-disable-next-line landmines/no-cold-import-in-test -- Fresh module after resetModules
 		const { resolveJsPluginSpecifier } = await import("../src/oxlint/index.ts");
 
 		expect(() => resolveJsPluginSpecifier(PLUGIN)).toThrow(/Cannot resolve oxlint jsPlugin/);

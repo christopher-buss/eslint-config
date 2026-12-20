@@ -16,6 +16,7 @@ export const typeAwarePrefixes: ReadonlySet<string> = new Set([
   "jest-extended",
   "jsdoc",
   "jsonc",
+  "landmines",
   "markdown",
   "node",
   "oxfmt",

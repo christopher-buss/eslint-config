@@ -137,6 +137,7 @@
 		"@antfu/ni": "catalog:dev",
 		"@eslint-react/shared": "catalog:dev",
 		"@eslint/config-inspector": "catalog:dev",
+		"@interfere/landmines": "catalog:peer",
 		"@isentinel/eslint-config": "workspace:*",
 		"@isentinel/tsconfig": "catalog:dev",
 		"@rbxts/types": "catalog:dev",
@@ -174,6 +175,7 @@
 		"vitest": "catalog:dev"
 	},
 	"peerDependencies": {
+		"@interfere/landmines": "^0.4.0",
 		"@vitest/eslint-plugin": "^1.6.4",
 		"eslint": "^10.10.0",
 		"eslint-plugin-erasable-syntax-only": "^0.7.3",
@@ -191,6 +193,9 @@
 		"tsrs": ">=7.1.0-beta.tsrs2"
 	},
 	"peerDependenciesMeta": {
+		"@interfere/landmines": {
+			"optional": true
+		},
 		"@vitest/eslint-plugin": {
 			"optional": true
 		},
