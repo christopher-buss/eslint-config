@@ -91,6 +91,7 @@ export function oxlintTest({
 		configs.push(
 			...createOxlintConfigs({
 				name: "isentinel/test/jest",
+				...(jestOptions.ignores ? { excludeFiles: jestOptions.ignores } : {}),
 				files: jestOptions.files?.flat() ?? files.flat(),
 				overrides: { ...overrides, ...jestOptions.overrides },
 				rules: {
@@ -124,6 +125,7 @@ export function oxlintTest({
 		configs.push(
 			...createOxlintConfigs({
 				name: "isentinel/test/vitest",
+				...(vitestOptions.ignores ? { excludeFiles: vitestOptions.ignores } : {}),
 				files: vitestOptions.files?.flat() ?? files.flat(),
 				overrides: { ...overrides, ...vitestOptions.overrides },
 				rules: {

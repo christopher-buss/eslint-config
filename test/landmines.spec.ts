@@ -151,6 +151,24 @@ describe("landmines", () => {
 		).toStrictEqual([scoped]);
 	});
 
+	it("should skip the framework ignores under oxlint", async ({ expect }) => {
+		expect.assertions(1);
+
+		const config = await isentinel({
+			name: "test/landmines-ignores",
+			roblox: false,
+			spellCheck: false,
+			test: { vitest: { ignores: ["**/ignored/**"] } },
+			type: "package",
+		});
+
+		expect(
+			config
+				.overrides!.filter(({ rules }) => Object.keys(landminesEntries([rules])).length > 0)
+				.map(({ excludeFiles }) => excludeFiles),
+		).toStrictEqual([["**/ignored/**"]]);
+	});
+
 	it("should leave the rules out when test is off", async ({ expect }) => {
 		expect.assertions(1);
 
