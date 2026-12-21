@@ -46,3 +46,7 @@
   intents:
     - native-only-optional-peers
     - warm-insects-pretend
+"@isentinel/eslint-config@9.2.1":
+  dir: ""
+  intents:
+    - quiet-folders-wait
