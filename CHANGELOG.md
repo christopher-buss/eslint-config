@@ -1,5 +1,15 @@
 # @isentinel/eslint-config
 
+## 9.2.0
+
+### Minor Changes
+
+- Enable four `@interfere/landmines` test rules (`no-cold-import-in-test`, `no-elapsed-time-bound`, `no-fixed-sleep`, `no-parameter-branch`) when `test` is on, in both ESLint and oxlint. `@interfere/landmines` is a new optional peer dependency.
+
+### Patch Changes
+
+- The oxlint factory with `jsPlugins: false` no longer needs the optional jsPlugin peers (such as `eslint-plugin-jest` and `@vitest/eslint-plugin`) installed, and it now excludes the `jest.ignores` and `vitest.ignores` files from the test rules.
+
 ## 9.1.0
 
 ### Minor Changes

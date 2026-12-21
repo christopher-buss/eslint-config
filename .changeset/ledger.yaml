@@ -41,3 +41,8 @@
   intents:
     - quiet-fixtures-rest
     - shiny-ravens-buy
+"@isentinel/eslint-config@9.2.0":
+  dir: ""
+  intents:
+    - native-only-optional-peers
+    - warm-insects-pretend
