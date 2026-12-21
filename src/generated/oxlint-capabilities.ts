@@ -132,6 +132,7 @@ export const jsPluginRuleNames: ReadonlySet<string> = new Set([
 	"flawless/jsx-shorthand-boolean",
 	"flawless/jsx-shorthand-fragment",
 	"flawless/max-comment-length",
+	"flawless/max-files-per-directory",
 	"flawless/max-lines-per-function",
 	"flawless/naming-convention",
 	"flawless/no-conditional-empty-object-spread",
