@@ -1,5 +1,11 @@
 # @isentinel/eslint-config
 
+## 9.2.1
+
+### Patch Changes
+
+- Update eslint-plugin-flawless to 1.21.0. Its new `flawless/max-files-per-directory` rule is available but not enabled.
+
 ## 9.2.0
 
 ### Minor Changes
