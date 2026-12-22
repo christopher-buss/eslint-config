@@ -1,5 +1,11 @@
 # @isentinel/eslint-config
 
+## 9.2.2
+
+### Patch Changes
+
+- Update `@pobammer-ts/small-rules` to 3.14.0. The plugin imports only the Effect modules it needs, so it loads fewer modules at startup. `small-rules/no-array-constructor-elements` now also reports annotated empty arrays.
+
 ## 9.2.1
 
 ### Patch Changes
