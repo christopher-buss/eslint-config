@@ -1,4 +1,4 @@
-// cspell:words wasip workerd
+// cspell:words arksets arktype wasip workerd
 /**
  * Package extensions for dependencies whose published type declarations import
  * packages they never declare.
@@ -118,6 +118,12 @@ export const packageExtensions = [
 		peerDependencies: {
 			typescript: "*",
 		},
+	},
+	{
+		name: "arktype",
+		// A bare side-effect import. npm holds only a placeholder for the
+		// name, so injecting it would install an empty package.
+		ignore: ["arksets"],
 	},
 	{
 		name: "editorconfig",
