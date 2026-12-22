@@ -50,3 +50,7 @@
   dir: ""
   intents:
     - quiet-folders-wait
+"@isentinel/eslint-config@9.2.2":
+  dir: ""
+  intents:
+    - brisk-imports-load
