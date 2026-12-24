@@ -74,6 +74,31 @@ describe("keepInEslint in the ESLint factory", () => {
 
 		expect(enabledEslintRules([...composer])).toContain("ts/no-shadow");
 	});
+
+	it("should accept the core rule when its held ts rule is listed", async ({ expect }) => {
+		expect.assertions(1);
+
+		await expect(
+			isentinel(
+				{ ...baseOptions, keepInEslint: ["ts/no-shadow"], oxlint: true, pnpm: false },
+				{ name: "user/shadow", rules: { "no-shadow": "off" } },
+			),
+		).resolves.toBeDefined();
+	});
+
+	it("should format scripts when the formatter is listed", async ({ expect }) => {
+		expect.assertions(2);
+
+		const options = { ...baseOptions, oxlint: true, pnpm: false };
+		const dropped = [...(await isentinel(options))];
+		const kept = [...(await isentinel({ ...options, keepInEslint: ["oxfmt/oxfmt"] }))];
+		function scriptConfig(configs: typeof kept): (typeof kept)[number] | undefined {
+			return configs.find(({ name }) => name === "isentinel/oxfmt/typescript");
+		}
+
+		expect(scriptConfig(dropped)).not.toHaveProperty(["rules", "oxfmt/oxfmt"]);
+		expect(scriptConfig(kept)).toHaveProperty(["rules", "oxfmt/oxfmt"]);
+	});
 });
 
 describe("keepInEslint in the oxlint factory", () => {

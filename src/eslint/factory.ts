@@ -647,7 +647,8 @@ export async function isentinel(
 				oxfmtOptions: formatterOptions.oxfmtOptions,
 				// Native-only hybrid keeps formatting in ESLint: oxfmt runs in
 				// oxlint as a jsPlugin, which that mode does not load.
-				oxlint: oxlintMode === "full",
+				oxlint:
+					oxlintMode === "full" && options.keepInEslint?.includes("oxfmt/oxfmt") !== true,
 				prettierOptions: prettierSettings,
 				standalone: formatter === "standalone",
 			}),
