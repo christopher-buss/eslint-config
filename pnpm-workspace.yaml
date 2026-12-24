@@ -46,7 +46,7 @@ patchedDependencies:
 
 catalogs:
   dev:
-    "@antfu/ni": 30.6.0
+    "@antfu/ni": 30.7.0
     "@eslint-react/shared": 5.30.8
     "@eslint/config-inspector": 3.5.0
     "@isentinel/tsconfig": 3.0.0
