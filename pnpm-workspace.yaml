@@ -65,7 +65,7 @@ catalogs:
     publint: 0.3.25
     tsdown: 0.23.11
     type-fest: 6.0.3
-    typescript: 6.0.3
+    typescript: 7.1.2
     unplugin-unused: 0.6.0
     vitest: 5.1.2
   peer:
