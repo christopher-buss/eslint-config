@@ -1,6 +1,6 @@
 {
 	"name": "@isentinel/eslint-config",
-	"version": "9.2.2",
+	"version": "9.3.0",
 	"description": "iSentinel's ESLint config",
 	"keywords": [
 		"eslint-config",

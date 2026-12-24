@@ -54,3 +54,7 @@
   dir: ""
   intents:
     - brisk-imports-load
+"@isentinel/eslint-config@9.3.0":
+  dir: ""
+  intents:
+    - calm-rules-stay
