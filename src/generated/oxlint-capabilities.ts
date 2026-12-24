@@ -3010,7 +3010,6 @@ export const effectivePresetRuleNames: ReadonlySet<string> = new Set([
 	"vitest/no-test-prefixes",
 	"vitest/no-test-return-statement",
 	"vitest/no-unneeded-async-expect-function",
-	"vitest/padding-around-all",
 	"vitest/prefer-called-exactly-once-with",
 	"vitest/prefer-called-once",
 	"vitest/prefer-called-with",
