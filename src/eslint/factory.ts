@@ -736,10 +736,15 @@ export async function isentinel(
 		// not vanish entirely.
 		composer = composer.onResolved((resolved) => {
 			if (deadRules !== "off") {
-				reportDeadMappedRules(resolved, oxlintMode, deadRules, typeAwareAvailable);
+				reportDeadMappedRules(resolved, {
+					keepInEslint: options.keepInEslint,
+					mode: oxlintMode,
+					severity: deadRules,
+					typeAware: typeAwareAvailable,
+				});
 			}
 
-			dropOxlintCoveredRules(resolved, typeAwareAvailable, oxlintMode);
+			dropOxlintCoveredRules(resolved, typeAwareAvailable, oxlintMode, options.keepInEslint);
 		});
 	}
 

@@ -3,9 +3,11 @@ import type { OxlintRoute } from "../oxlint/routing.ts";
 import {
 	isPresetRuleJsPlugin,
 	isPresetRuleOxlintCovered,
+	keptOxlintNames,
 	resolveOxlintRule,
 	routeTarget,
 	runsInTsgolint,
+	translateRuleToOxlint,
 } from "../oxlint/routing.ts";
 import type { TypedFlatConfigItem } from "./types.ts";
 
@@ -48,6 +50,23 @@ interface DeadRuleReference {
 	rule: string;
 }
 
+interface ReportDeadMappedRulesOptions {
+	/** Rules that stay in ESLint, so their entries are live. */
+	keepInEslint?: ReadonlyArray<string> | undefined;
+	/**
+	 * The hybrid mode; in `native` mode jsPlugin rules and formatting stay in
+	 * ESLint, so entries for them are live and not reported.
+	 */
+	mode: OxlintHybridMode;
+	/** `error` throws, so the config fails to load; `warn` only logs. */
+	severity: "error" | "warn";
+	/**
+	 * Whether a type-aware backend is installed; without one, tsgolint-routed
+	 * rules stay in ESLint, so their entries are live.
+	 */
+	typeAware: boolean;
+}
+
 /**
  * Report a user-supplied config that references a rule oxlint owns in hybrid
  * mode (`oxlint: true`). The preset drops every oxlint-covered rule from the
@@ -58,21 +77,17 @@ interface DeadRuleReference {
  * parses.
  *
  * @param configs - The resolved flat config items.
- * @param mode - The hybrid mode; in `native` mode jsPlugin rules and formatting
- *   stay in ESLint, so entries for them are live and not reported.
- * @param severity - `error` throws, so the config fails to load; `warn` only
- *   logs.
- * @param typeAware - Whether a type-aware backend is installed; without one,
- *   tsgolint-routed rules stay in ESLint, so their entries are live.
+ * @param options - Which entries are live, and how to report the dead ones.
  * @throws {Error} When `severity` is `error` and a dead entry is found.
  */
 export function reportDeadMappedRules(
 	configs: Array<TypedFlatConfigItem>,
-	mode: OxlintHybridMode,
-	severity: "error" | "warn",
-	typeAware: boolean,
+	{ keepInEslint, mode, severity, typeAware }: ReportDeadMappedRulesOptions,
 ): void {
-	const references = findDeadMappedRules(configs, mode, typeAware);
+	const kept = keptOxlintNames(keepInEslint);
+	const references = findDeadMappedRules(configs, mode, typeAware).filter(({ rule }) => {
+		return !kept.has(translateRuleToOxlint(rule));
+	});
 	if (references.length === 0) {
 		return;
 	}
@@ -81,7 +96,9 @@ export function reportDeadMappedRules(
 	const message =
 		"[@isentinel/eslint-config] These config entries reference rules that " +
 		"oxlint owns in hybrid mode, so they have no effect in ESLint. Move " +
-		`them to oxlint.config.ts (or your oxfmt options) or remove them:\n${lines.join("\n")}`;
+		"them to oxlint.config.ts (or your oxfmt options), remove them, or list " +
+		"the rules in `keepInEslint` in both factories to run them in " +
+		`ESLint:\n${lines.join("\n")}`;
 
 	if (severity === "error") {
 		throw new Error(
@@ -129,12 +146,16 @@ export function warnMissingTypeAwareBackend(): void {
  *   When `false`, tsgolint rules are kept in ESLint so they do not vanish from
  *   both engines.
  * @param mode - The hybrid mode; `native` keeps jsPlugin rules in ESLint.
+ * @param keepInEslint - Rules to keep in ESLint in either mode.
  */
 export function dropOxlintCoveredRules(
 	configs: Array<TypedFlatConfigItem>,
 	typeAware = true,
 	mode: OxlintHybridMode = "full",
+	keepInEslint?: ReadonlyArray<string>,
 ): void {
+	const kept = keptOxlintNames(keepInEslint);
+
 	for (let index = 0; index < configs.length; index += 1) {
 		const config = configs[index];
 		if (
@@ -148,7 +169,7 @@ export function dropOxlintCoveredRules(
 			continue;
 		}
 
-		const dropped = dropCoveredRulesFromConfig(config.rules, typeAware, mode);
+		const dropped = dropCoveredRulesFromConfig(config.rules, typeAware, mode, kept);
 		if (Object.keys(dropped).length === 0) {
 			continue;
 		}
@@ -415,11 +436,16 @@ function dropCoveredRulesFromConfig(
 	rules: NonNullable<TypedFlatConfigItem["rules"]>,
 	typeAware: boolean,
 	mode: OxlintHybridMode,
+	kept: ReadonlySet<string>,
 ): NonNullable<TypedFlatConfigItem["rules"]> {
 	const dropped: NonNullable<TypedFlatConfigItem["rules"]> = {};
 
 	for (const [rule, value] of Object.entries(rules)) {
-		if (value === undefined || !oxlintRunsRule(resolveOxlintRule(rule), typeAware, mode)) {
+		if (
+			value === undefined ||
+			!oxlintRunsRule(resolveOxlintRule(rule), typeAware, mode) ||
+			kept.has(translateRuleToOxlint(rule))
+		) {
 			continue;
 		}
 

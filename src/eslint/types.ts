@@ -532,6 +532,18 @@ export interface OptionsConfig extends OptionsComponentExtensions, OptionsProjec
 	jsx?: boolean;
 
 	/**
+	 * Rules that stay in ESLint in hybrid mode, although oxlint covers them.
+	 *
+	 * The ESLint factory keeps each rule and lets your own configs name it (see
+	 * `oxlintDeadRules`), and the oxlint factory turns it off. Pass the same
+	 * list to both factories, or the rule runs twice or not at all.
+	 *
+	 * Use this when a rule needs something only ESLint has, such as a newer
+	 * version of the plugin.
+	 */
+	keepInEslint?: Array<keyof RuleOptions>;
+
+	/**
 	 * Enable linting for **code snippets** in Markdown.
 	 *
 	 * For formatting Markdown content, enable also `formatters.markdown`.

@@ -445,6 +445,20 @@ export function isTsCoreCounterpartRule(rule: string): boolean {
 }
 
 /**
+ * The Oxlint names of the rules the `keepInEslint` option lists.
+ *
+ * Both factories compare by Oxlint name. Two ESLint rules can share one Oxlint
+ * rule (`no-shadow` and `ts/no-shadow`), and turning that rule off in Oxlint
+ * means ESLint has to keep both.
+ *
+ * @param rules - The canonical ESLint rule names.
+ * @returns The Oxlint configuration names.
+ */
+export function keptOxlintNames(rules: ReadonlyArray<string> = []): ReadonlySet<string> {
+	return new Set(rules.map(translateRuleToOxlint));
+}
+
+/**
  * The compatibility view, built on first use and reused after.
  *
  * @returns The rule-to-target map.
