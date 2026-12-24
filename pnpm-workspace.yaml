@@ -91,7 +91,7 @@ catalogs:
     "@cspell/eslint-plugin": 10.7.0
     "@e18e/eslint-plugin": 0.8.1
     "@eslint-community/eslint-plugin-eslint-comments": 4.8.1
-    "@eslint/markdown": 9.0.0
+    "@eslint/markdown": 9.1.0
     "@isentinel/dict-rbxts": latest
     "@isentinel/dict-roblox": latest
     "@isentinel/machine-budget": 0.2.1
