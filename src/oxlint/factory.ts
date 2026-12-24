@@ -62,6 +62,7 @@ import { oxlintTest, resolveTestFrameworks } from "./configs/test.ts";
 import { oxlintTypescript } from "./configs/typescript.ts";
 import { oxlintUnicorn } from "./configs/unicorn.ts";
 import { takeOverrideDiagnostics, warnDroppedOverrides } from "./override-diagnostics.ts";
+import { keptOxlintNames } from "./routing.ts";
 import type {
 	OxlintFactoryOptions,
 	OxlintLinterOptions,
@@ -277,6 +278,32 @@ function droppedByNativeOnly(fragment: TypedOxlintConfigItem): boolean {
 }
 
 /**
+ * Turn off the rules of a preset fragment that stay in ESLint. They are set to
+ * `"off"` rather than removed, so `categories` cannot switch them back on.
+ *
+ * @param fragment - The preset fragment.
+ * @param kept - The oxlint names of the rules that stay in ESLint.
+ * @returns The fragment with those rules off.
+ */
+function withoutKeptRules(
+	fragment: TypedOxlintConfigItem,
+	kept: ReadonlySet<string>,
+): TypedOxlintConfigItem {
+	if (fragment.rules === undefined) {
+		return fragment;
+	}
+
+	return {
+		...fragment,
+		rules: Object.fromEntries(
+			Object.entries(fragment.rules).map(([rule, entry]) => {
+				return [rule, kept.has(rule) ? "off" : entry];
+			}),
+		),
+	};
+}
+
+/**
  * Resolve the jsPlugin specifiers of a preset fragment the config keeps.
  *
  * @param fragment - The preset fragment.
@@ -325,6 +352,7 @@ function buildOxlintConfig(
 		jsdoc: enableJsdoc = true,
 		jsPlugins: userJsPlugins,
 		jsx: enableJsx = true,
+		keepInEslint,
 		options: linterOptions,
 		oxc: enableOxc = true,
 		projectStructure: enableProjectStructure = false,
@@ -741,6 +769,7 @@ function buildOxlintConfig(
 	// Rules native-only mode removed, whether with their fragment or one by one
 	// below. A user override among them is reported rather than dropped mutely.
 	const removedRules = new Set<string>();
+	const kept = keptOxlintNames(keepInEslint);
 
 	for (const fragment of configs.flat()) {
 		if (nativeOnly && droppedByNativeOnly(fragment)) {
@@ -756,7 +785,7 @@ function buildOxlintConfig(
 			continue;
 		}
 
-		mergeFragment(withResolvedJsPlugins(fragment));
+		mergeFragment(withoutKeptRules(withResolvedJsPlugins(fragment), kept));
 	}
 
 	if (Object.keys(rules).length > 0) {

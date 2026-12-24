@@ -647,7 +647,8 @@ export async function isentinel(
 				oxfmtOptions: formatterOptions.oxfmtOptions,
 				// Native-only hybrid keeps formatting in ESLint: oxfmt runs in
 				// oxlint as a jsPlugin, which that mode does not load.
-				oxlint: oxlintMode === "full",
+				oxlint:
+					oxlintMode === "full" && options.keepInEslint?.includes("oxfmt/oxfmt") !== true,
 				prettierOptions: prettierSettings,
 				standalone: formatter === "standalone",
 			}),
@@ -736,10 +737,15 @@ export async function isentinel(
 		// not vanish entirely.
 		composer = composer.onResolved((resolved) => {
 			if (deadRules !== "off") {
-				reportDeadMappedRules(resolved, oxlintMode, deadRules, typeAwareAvailable);
+				reportDeadMappedRules(resolved, {
+					keepInEslint: options.keepInEslint,
+					mode: oxlintMode,
+					severity: deadRules,
+					typeAware: typeAwareAvailable,
+				});
 			}
 
-			dropOxlintCoveredRules(resolved, typeAwareAvailable, oxlintMode);
+			dropOxlintCoveredRules(resolved, typeAwareAvailable, oxlintMode, options.keepInEslint);
 		});
 	}
 

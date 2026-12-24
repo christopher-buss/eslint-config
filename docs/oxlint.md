@@ -328,6 +328,41 @@ shareable config you compose in can trigger it too (its oxlint-owned entries are
 genuinely inert in hybrid mode). Set `oxlintDeadRules: "warn"` or `"off"` if you
 cannot edit that config.
 
+### Keep a rule in ESLint
+
+`keepInEslint` lists rules that ESLint runs even though oxlint covers them, for
+example because you need an option oxlint does not support yet. Pass the same
+list to both factories:
+
+```ts
+// eslint.config.ts
+export default isentinel(
+	{ keepInEslint: ["ts/only-throw-error"], oxlint: true },
+	{
+		name: "project/source",
+		files: ["src/**/*.ts"],
+		rules: {
+			"ts/only-throw-error": ["error", { allow: ["MyError"] }],
+		},
+	},
+);
+```
+
+```ts
+// oxlint.config.ts
+export default isentinel({
+	name: "project/options",
+	keepInEslint: ["ts/only-throw-error"],
+});
+```
+
+The ESLint side keeps the rule and the dead rule check accepts it in your own
+configs. The oxlint side turns the rule off wherever the preset enables it; an
+entry in your own oxlint config still wins. Use the ESLint rule name in both.
+
+Two ESLint rules can share one oxlint rule, such as `no-shadow` and
+`ts/no-shadow`. Listing either one keeps both in ESLint.
+
 ## Rule overrides
 
 The `overrides` on a config option applies at the scope that option already
