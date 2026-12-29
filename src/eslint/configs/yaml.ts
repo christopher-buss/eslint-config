@@ -2,6 +2,7 @@ import { GLOB_YAML } from "../../globs.ts";
 import type { FlawlessRuleOptions } from "../../rules/flawless.ts";
 import { maxCommentLengthRules } from "../../rules/flawless.ts";
 import { interopDefault } from "../../utils.ts";
+import { deferInExplainMode } from "../explain.ts";
 import { lazyPlugin } from "../lazy-plugin.ts";
 import type {
 	OptionsFiles,
@@ -24,7 +25,9 @@ export async function yaml({
 	OptionsStylistic = {}): Promise<Array<TypedFlatConfigItem>> {
 	const eslintPluginFlawless = lazyPlugin("eslint-plugin-flawless");
 	const [pluginYaml, parserYaml] = await Promise.all([
-		interopDefault(import("eslint-plugin-yml")),
+		deferInExplainMode("eslint-plugin-yml", async () => {
+			return interopDefault(import("eslint-plugin-yml"));
+		}),
 		interopDefault(import("yaml-eslint-parser")),
 	] as const);
 

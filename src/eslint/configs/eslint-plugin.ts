@@ -1,6 +1,7 @@
 import { GLOB_SRC } from "../../globs.ts";
 import { eslintPluginRules } from "../../rules/eslint-plugin.ts";
 import { ensurePackages, interopDefault } from "../../utils.ts";
+import { explainablePlugin } from "../explain.ts";
 import type { OptionsFiles, OptionsOverrides, TypedFlatConfigItem } from "../types.ts";
 
 export async function eslintPlugin({
@@ -9,7 +10,9 @@ export async function eslintPlugin({
 }: OptionsFiles & OptionsOverrides = {}): Promise<Array<TypedFlatConfigItem>> {
 	await ensurePackages(["eslint-plugin-eslint-plugin"]);
 
-	const pluginEslintPlugin = await interopDefault(import("eslint-plugin-eslint-plugin"));
+	const pluginEslintPlugin = await explainablePlugin("eslint-plugin", async () => {
+		return interopDefault(import("eslint-plugin-eslint-plugin"));
+	});
 
 	return [
 		{

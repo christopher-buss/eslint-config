@@ -14,6 +14,7 @@ import {
 	renameRules,
 	typeAwareComplement,
 } from "../../utils.ts";
+import { explainablePlugin } from "../explain.ts";
 import { lazyPlugin } from "../lazy-plugin.ts";
 import type {
 	OptionsComponentExtensions,
@@ -90,7 +91,9 @@ export async function typescript(
 		}
 
 		await ensurePackages(["eslint-plugin-erasable-syntax-only"]);
-		return interopDefault(import("eslint-plugin-erasable-syntax-only"));
+		return explainablePlugin("erasable-syntax-only", async () => {
+			return interopDefault(import("eslint-plugin-erasable-syntax-only"));
+		});
 	})();
 
 	function makeParser(

@@ -1,6 +1,9 @@
 import { buildOxlintRuleMapping } from "./routing.ts";
 
+export { explainMode } from "../explain-mode.ts";
+export type { ExplainMode } from "../explain-mode.ts";
 export type { IgnoresOption } from "../ignore-patterns.ts";
+export { applyExplainMode } from "./explain.ts";
 export * from "./factory.ts";
 export { isentinel as default } from "./factory.ts";
 export {

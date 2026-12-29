@@ -1184,6 +1184,74 @@ pass (`typeAware: false`) that never builds a TypeScript program and a
 type-aware-only pass (`typeAware: "only"`). Together they cover exactly the full
 config. See [docs/type-aware-split.md](./docs/type-aware-split.md).
 
+#### Explain Mode
+
+Explain mode builds a config that runs only the rules you list. It is for a tool
+that lints one file after an edit and shows more help when one of a few rules
+fires. The lint process for that one file must start fast, and plugins are the
+cost: a full config limited to a few rules still loads every plugin.
+
+List the rules in the `explain` option of both factories. The list has no effect
+until the lint process has `ESLINT_EXPLAIN=1` (or `true`) in its environment, so
+the config file needs no edit:
+
+```ts
+// eslint.config.ts
+import isentinel from "@isentinel/eslint-config";
+
+export default isentinel({
+	explain: ["max-lines", "vitest/no-hooks"],
+});
+```
+
+```bash
+ESLINT_EXPLAIN=1 eslint src/foo.spec.ts
+ESLINT_EXPLAIN=1 oxlint src/foo.spec.ts
+```
+
+In explain mode:
+
+- Only the listed rules run. Each keeps the options and the files it has in the
+  full config, and stays off where the full config has it off.
+- A rule runs in the linter that has it in the full config. With `oxlint`
+  enabled, list the rule once and run both linters.
+- ESLint runs no rule that needs type information, whatever `typeAware` says.
+  Oxlint keeps type-aware linting on only when a listed rule needs it.
+- Only the plugins of the listed rules are loaded, and a parser only for a file
+  of its language. Unused disable directives are not reported.
+
+Name a rule as the config names it (`ts/no-explicit-any`, not
+`@typescript-eslint/no-explicit-any`). The oxlint factory also accepts the
+oxlint name (`typescript/no-explicit-any`).
+
+Configs that you pass to the factory are filtered too. To skip the import of
+your own plugin when it has no listed rule, ask `explainMode`. It returns
+`undefined` when explain mode is off:
+
+```ts
+// eslint.config.ts
+import isentinel, { explainMode } from "@isentinel/eslint-config";
+
+const rules = ["max-lines", "mine/no-thing"];
+const explain = explainMode(rules);
+const usesMine = explain === undefined || explain.usesPlugin("mine");
+const mine = usesMine ? await import("eslint-plugin-mine") : undefined;
+
+export default isentinel(
+	{ explain: rules },
+	{
+		files: ["**/*.ts"],
+		plugins: mine ? { mine: mine.default } : {},
+		rules: { "mine/no-thing": "error", "mine/other": "error" },
+	},
+);
+```
+
+For config items that you add after the factory returns, call
+`applyExplainMode(configs, explain)`. The `@isentinel/eslint-config/oxlint`
+entry exports `explainMode` and its own `applyExplainMode(config, explain)` for
+an oxlint config.
+
 #### ESLint Plugin Development
 
 If you're developing an ESLint plugin, you can enable specialized rules to help

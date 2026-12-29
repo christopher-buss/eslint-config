@@ -189,6 +189,17 @@ wins. CI and git hooks are never editor mode. `isentinel-lint` sets
 `ESLINT_IN_EDITOR=false` on its children unless the user set it, so every run it
 makes shares one config and one cache.
 
+## Explain Mode
+
+`ESLINT_EXPLAIN=1` makes both factories build a config that runs only the rules
+in the `explain` option (`src/explain-mode.ts`). The ESLint factory forces the
+non-type-aware split and then filters the resolved configs
+(`src/eslint/explain.ts`); the oxlint factory filters its finished config
+(`src/oxlint/explain.ts`). A config module that imports a plugin eagerly loads
+it through `explainablePlugin` (or `deferInExplainMode` when the plugin provides
+a language or is a parser), so explain mode loads only the plugins of the listed
+rules; `test/explain-mode.spec.ts` checks that in a child process.
+
 ## Agent Sessions
 
 Agent detection (`isInAgentSession`) never changes the config; it only picks the

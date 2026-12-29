@@ -10,6 +10,7 @@ import { defineConfig } from "oxlint";
 import type { DefaultsFor } from "type-fest";
 
 import { isSubdirectory, workspaceRelativeDirectory } from "../anchors.ts";
+import { explainMode } from "../explain-mode.ts";
 import { typeAwareNativeOxlintRuleNames } from "../generated/oxlint-native.ts";
 import { GLOB_EXCLUDE, GLOB_SRC } from "../globs.ts";
 import { isRecord } from "../guards.ts";
@@ -61,6 +62,7 @@ import { oxlintStylistic } from "./configs/stylistic.ts";
 import { oxlintTest, resolveTestFrameworks } from "./configs/test.ts";
 import { oxlintTypescript } from "./configs/typescript.ts";
 import { oxlintUnicorn } from "./configs/unicorn.ts";
+import { applyExplainMode } from "./explain.ts";
 import { takeOverrideDiagnostics, warnDroppedOverrides } from "./override-diagnostics.ts";
 import { keptOxlintNames } from "./routing.ts";
 import type {
@@ -897,7 +899,7 @@ function buildOxlintConfig(
 	// explicit rule entries, so a `"warn"` category also fails a CLI run.
 	const resolvedCategories: RuleCategories = { ...DEFAULT_CATEGORIES, ...categories };
 
-	return defineConfig({
+	const config = defineConfig({
 		categories: defaultSeverity
 			? (overrideRuleSeverity(resolvedCategories, defaultSeverity) as RuleCategories)
 			: resolvedCategories,
@@ -910,4 +912,7 @@ function buildOxlintConfig(
 		plugins: [...globalPlugins],
 		settings: mergedSettings,
 	});
+
+	const explain = explainMode(options.explain);
+	return explain === undefined ? config : applyExplainMode(config, explain);
 }
