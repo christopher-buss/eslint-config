@@ -53,7 +53,10 @@ export async function roblox(
 		...componentExtensions.map((extension) => `**/*/*.${extension}`),
 	];
 
-	const filesTypeAware = options.filesTypeAware ?? ["**/*/*.{,c,m}ts", "**/*/*.{,c,m}tsx"];
+	// When `files` scopes Roblox linting, the type-aware rules follow that scope
+	// unless `filesTypeAware` is given explicitly.
+	const filesTypeAware = options.filesTypeAware ??
+		options.files ?? ["**/*/*.{,c,m}ts", "**/*/*.{,c,m}tsx"];
 	const ignoresTypeAware = mergeTypeAwareIgnores(
 		[`${GLOB_MARKDOWN}/**`],
 		options.ignoresTypeAware,
