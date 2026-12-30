@@ -29,6 +29,9 @@ export default isentinel(
 			// accumulate problems, so branching and long assertion runs are
 			// inherent to their shape rather than a smell.
 			"vitest/max-expects": "off",
+			// These suites group one module's behaviors in sibling describes, so
+			// keep the rule but drop the preset's limit of one.
+			"vitest/require-top-level-describe": ["error", {}],
 		},
 	},
 	{
