@@ -1,5 +1,11 @@
 # @isentinel/eslint-config
 
+## 9.5.0
+
+### Minor Changes
+
+- Limit each directory to 7 source files with `antiSlop: true` (`flawless/max-files-per-directory`). Root files are exempt.
+
 ## 9.4.0
 
 ### Minor Changes
