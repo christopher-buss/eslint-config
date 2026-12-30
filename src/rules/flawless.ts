@@ -132,6 +132,7 @@ function antiSlopRules({
 }: OptionsHasRoblox): NonNullable<TypedFlatConfigItem["rules"]> {
 	return {
 		...maxCommentLengthRules(),
+		"flawless/max-files-per-directory": ["error", { max: 7 }],
 		"flawless/no-em-dash": "error",
 		"flawless/no-known-value-widening": "error",
 		"flawless/no-object-parameters": "error",

@@ -889,6 +889,10 @@ export default isentinel({
 The preset checks conditional empty-object spreads through ESLint on TypeScript
 files with type information.
 
+It also limits each directory to 7 source files
+(`flawless/max-files-per-directory`). Root files, which the `root` option
+selects, are exempt: tools find their config files there.
+
 #### Naming Conventions
 
 Enable the opinionated `flawless/naming-convention` rules with `naming: true`,
