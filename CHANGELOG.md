@@ -1,5 +1,17 @@
 # @isentinel/eslint-config
 
+## 9.4.0
+
+### Minor Changes
+
+- Limit each Jest and Vitest test file to one top-level `describe` (`require-top-level-describe` now sets `maxNumberOfTopLevelDescribes: 1`).
+
+- Add explain mode: with `ESLINT_EXPLAIN=1` in the environment, both factories build a config that runs only the rules in the new `explain` option. Each listed rule keeps its options and files, no ESLint rule that needs type information runs, and only the plugins of the listed rules are loaded. `explainMode` and `applyExplainMode` let a wrapper config apply the same filter to its own rules and plugins.
+
+### Patch Changes
+
+- Make the type-aware Roblox rules follow `roblox.files` when `filesTypeAware` is not set, so files outside the Roblox scope no longer get them.
+
 ## 9.3.0
 
 ### Minor Changes
