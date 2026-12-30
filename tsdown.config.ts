@@ -29,6 +29,7 @@ const entries = {
 	"lint-ignored": "src/lint-cli/ignored-child.ts",
 	"oxfmt": "src/oxfmt/index.ts",
 	"oxlint": "src/oxlint/index.ts",
+	"yaml-plugin": "src/eslint/yaml-plugin.ts",
 } satisfies Record<string, string>;
 
 export default defineConfig([
@@ -69,7 +70,11 @@ export default defineConfig([
 				TAGGED_TAG,
 			],
 		},
-		entry: { index: entries.index, oxlint: entries.oxlint },
+		entry: {
+			"index": entries.index,
+			"oxlint": entries.oxlint,
+			"yaml-plugin": entries["yaml-plugin"],
+		},
 		outputOptions: { codeSplitting: true },
 	},
 	{

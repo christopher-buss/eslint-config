@@ -203,10 +203,15 @@ function ruleEntries(config: OxlintResult, names?: ReadonlySet<string>): Array<u
 	});
 }
 
-function jsPluginNames(config: OxlintResult): Array<string> {
+function jsPluginNames(config: Pick<OxlintResult, "jsPlugins">): Array<string> {
 	return (config.jsPlugins ?? []).map((entry) => {
 		return typeof entry === "string" ? entry : entry.name;
 	});
+}
+
+function overrideJsPluginNames(config: OxlintResult): Array<string> {
+	const names = (config.overrides ?? []).flatMap((override) => jsPluginNames(override));
+	return [...new Set(names)].toSorted();
 }
 
 function categoryValues(config: OxlintResult): Set<unknown> {
@@ -514,6 +519,92 @@ describe("explain mode in the oxlint factory", () => {
 		},
 		OXLINT_TIMEOUT,
 	);
+
+	it("should register only the jsPlugins of the listed rules on overrides", async ({
+		expect,
+		onTestFinished,
+	}) => {
+		expect.assertions(3);
+
+		const full = await oxlintConfig({ ...OXLINT_OPTIONS, explain: ["max-lines"] });
+		explainOn(onTestFinished);
+		const native = await oxlintConfig({
+			...OXLINT_OPTIONS,
+			explain: ["max-lines", "vitest/no-hooks"],
+		});
+		const explain = await oxlintConfig({
+			...OXLINT_OPTIONS,
+			explain: ["flawless/no-conditional-in-test"],
+		});
+
+		expect(overrideJsPluginNames(full).length).toBeGreaterThan(5);
+		expect(overrideJsPluginNames(native)).toStrictEqual([]);
+		expect(overrideJsPluginNames(explain)).toStrictEqual(["flawless"]);
+	});
+
+	it("should keep the jsPlugin of each listed rule that stays", ({ expect, onTestFinished }) => {
+		expect.assertions(3);
+
+		explainOn(onTestFinished);
+
+		const named = { name: "custom", specifier: "eslint-plugin-custom" };
+		const other = { name: "other", specifier: "eslint-plugin-other" };
+		const mode = modeFor(["custom/rule"]);
+		const off = applyOxlintExplainMode(
+			{ jsPlugins: [named, other], rules: { "custom/rule": "off", "other/rule": "error" } },
+			mode,
+		);
+		const bare = applyOxlintExplainMode(
+			{ jsPlugins: ["eslint-plugin-custom", other], rules: { "custom/rule": "error" } },
+			mode,
+		);
+		const known = applyOxlintExplainMode(
+			{ jsPlugins: ["eslint-plugin-unused", named], rules: { "custom/rule": "error" } },
+			mode,
+		);
+
+		expect(off.jsPlugins).toStrictEqual([named]);
+		expect(bare.jsPlugins).toStrictEqual(["eslint-plugin-custom"]);
+		expect(known.jsPlugins).toStrictEqual([named]);
+	});
+
+	it("should know a type-aware rule by its other plugin name", ({ expect, onTestFinished }) => {
+		expect.assertions(2);
+
+		explainOn(onTestFinished);
+
+		const explain = applyOxlintExplainMode(
+			{
+				options: { typeAware: true },
+				rules: { "@typescript-eslint/no-floating-promises": "error", "no-var": "error" },
+			},
+			modeFor(["ts/no-floating-promises"]),
+		);
+
+		expect(explain.rules).toStrictEqual({ "@typescript-eslint/no-floating-promises": "error" });
+		expect(typeAware(explain)).toBe(true);
+	});
+
+	it("should turn off each category that the config does not name", ({
+		expect,
+		onTestFinished,
+	}) => {
+		expect.assertions(1);
+
+		explainOn(onTestFinished);
+
+		const explain = applyOxlintExplainMode({ rules: {} }, modeFor(["no-var"]));
+
+		expect(explain.categories).toStrictEqual({
+			correctness: "off",
+			nursery: "off",
+			pedantic: "off",
+			perf: "off",
+			restriction: "off",
+			style: "off",
+			suspicious: "off",
+		});
+	});
 
 	it("should filter consumer fragments and later configs", async ({ expect, onTestFinished }) => {
 		expect.assertions(2);

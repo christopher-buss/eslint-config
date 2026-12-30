@@ -1,3 +1,6 @@
+import fs from "node:fs";
+import { fileURLToPath } from "node:url";
+
 import { GLOB_YAML } from "../../globs.ts";
 import type { FlawlessRuleOptions } from "../../rules/flawless.ts";
 import { maxCommentLengthRules } from "../../rules/flawless.ts";
@@ -25,7 +28,7 @@ export async function yaml({
 	OptionsStylistic = {}): Promise<Array<TypedFlatConfigItem>> {
 	const eslintPluginFlawless = lazyPlugin("eslint-plugin-flawless");
 	const [pluginYaml, parserYaml] = await Promise.all([
-		deferInExplainMode("eslint-plugin-yml", async () => {
+		deferInExplainMode(bundledYamlPlugin(), async () => {
 			return interopDefault(import("eslint-plugin-yml"));
 		}),
 		deferInExplainMode("yaml-eslint-parser", async () => {
@@ -112,4 +115,17 @@ export async function yaml({
 			},
 		},
 	];
+}
+
+/**
+ * The file that holds the YAML plugin. The plugin is part of the build, so the
+ * package name does not resolve in an installed copy.
+ *
+ * @returns The built file, or its source when there is no build.
+ */
+function bundledYamlPlugin(): string {
+	const built = fileURLToPath(new URL("./yaml-plugin.mjs", import.meta.url));
+	return fs.existsSync(built)
+		? built
+		: fileURLToPath(new URL("../yaml-plugin.ts", import.meta.url));
 }

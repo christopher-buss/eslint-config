@@ -54,7 +54,7 @@ export function hasExplicitOxlintConfig(argv: ReadonlyArray<string> = process.ar
  * @param prefix - The rule's plugin prefix.
  * @returns Whether the prefix is a native oxlint plugin.
  */
-function isNativePlugin(prefix: string): prefix is OxlintPlugin {
+export function isNativePlugin(prefix: string): prefix is OxlintPlugin {
 	return NATIVE_PLUGINS.has(prefix);
 }
 

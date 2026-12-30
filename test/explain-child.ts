@@ -148,10 +148,12 @@ async function oxlintDifferences({ isFormatterFree, oxlint }: Factories): Promis
 
 	setExplain(true);
 	const { overrides: explain = [] } = await oxlint(listed.filter(isFormatterFree));
-	return explain.flatMap((override, index) => {
-		const expected: Rules = full[index]?.rules ?? {};
+	return full.flatMap((override, index) => {
+		const actual: Rules = explain[index]?.rules ?? {};
 		return Object.entries(override.rules ?? {})
-			.filter(([rule, entry]) => !isDeepStrictEqual(entry, expected[rule]))
+			.filter(
+				([rule, entry]) => isFormatterFree(rule) && !isDeepStrictEqual(entry, actual[rule]),
+			)
 			.map(([rule]) => `oxlint ${index}: ${rule}`);
 	});
 }
