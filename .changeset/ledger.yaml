@@ -58,3 +58,9 @@
   dir: ""
   intents:
     - calm-rules-stay
+"@isentinel/eslint-config@9.4.0":
+  dir: ""
+  intents:
+    - roblox-files-type-aware
+    - single-describe-root
+    - sweet-peaches-worry
