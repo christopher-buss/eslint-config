@@ -129,7 +129,7 @@ export function jestRules({
 		"jest/prefer-todo": "warn",
 		"jest/require-hook": "error",
 		"jest/require-to-throw-message": "warn",
-		"jest/require-top-level-describe": "error",
+		"jest/require-top-level-describe": ["error", { maxNumberOfTopLevelDescribes: 1 }],
 		"jest/unbound-method": "error",
 		"jest/valid-describe-callback": "error",
 		// Doesn't allow roblox deviations
@@ -259,7 +259,7 @@ export function vitestRules({
 		"vitest/require-local-test-context-for-concurrent-snapshots": "error",
 		"vitest/require-mock-type-parameters": "error",
 		"vitest/require-to-throw-message": "warn",
-		"vitest/require-top-level-describe": "error",
+		"vitest/require-top-level-describe": ["error", { maxNumberOfTopLevelDescribes: 1 }],
 		"vitest/valid-describe-callback": "error",
 		"vitest/valid-expect": "error",
 		"vitest/valid-expect-in-promise": "error",
