@@ -1,8 +1,9 @@
 /* eslint-disable unicorn/name-replacements -- "dist" is the build output directory, not an abbreviation. */
 import { existsSync, readFileSync } from "node:fs";
+import { registerHooks } from "node:module";
 import path from "node:path";
 import process from "node:process";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 
 const rootDirectory = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const indexTypesPath = path.join(rootDirectory, "dist", "index.d.mts");
@@ -39,3 +40,51 @@ for (const entry of ["lint-bootstrap.mjs", "lint-eslint-worker.mjs"]) {
 
 	console.log(`[check-dist] dist/${entry} is present.`);
 }
+
+/**
+ * Lint a YAML file with the build in explain mode, in a process where the YAML
+ * plugin's package name does not resolve. An installed copy is in that state:
+ * the plugin is part of the build and is not a dependency.
+ *
+ * @returns The rules that reported.
+ */
+async function lintYamlWithoutPluginPackage(): Promise<Array<null | string>> {
+	registerHooks({
+		resolve(specifier, context, nextResolve) {
+			if (specifier === "eslint-plugin-yml") {
+				throw new Error("eslint-plugin-yml is not installed");
+			}
+
+			return nextResolve(specifier, context);
+		},
+	});
+	process.env["ESLINT_EXPLAIN"] = "1";
+
+	const { ESLint } = await import("eslint");
+	// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the build has the exports of the source
+	const { isentinel } = (await import(
+		pathToFileURL(path.join(rootDirectory, "dist", "index.mjs")).href
+	)) as typeof import("../src/index.ts");
+	const eslint = new ESLint({
+		overrideConfig: await isentinel({ explain: ["yaml/plain-scalar"], gitignore: false }),
+		overrideConfigFile: true,
+	});
+	const results = await eslint.lintFiles([
+		path.join(rootDirectory, "fixtures", "explain", "sample.yaml"),
+	]);
+	return results.flatMap((result) => result.messages.map((message) => message.ruleId));
+}
+
+async function checkBundledYamlPlugin(): Promise<void> {
+	const rules = await lintYamlWithoutPluginPackage();
+	if (rules.join(",") !== "yaml/plain-scalar") {
+		console.error(
+			`[check-dist] explain mode did not lint YAML with the bundled plugin: ${rules.join(", ")}`,
+		);
+		process.exit(1);
+	}
+
+	console.log("[check-dist] explain mode lints YAML with the bundled plugin.");
+}
+
+void checkBundledYamlPlugin();

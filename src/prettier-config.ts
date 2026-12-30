@@ -15,16 +15,16 @@
  * (`prettier.config.ts` and friends) need a loader and are skipped.
  */
 
-import { getStaticJSONValue, parseJSON } from "jsonc-eslint-parser";
 import fs from "node:fs";
 import { createRequire } from "node:module";
 import path from "node:path";
 import process from "node:process";
 import type { Options as PrettierOptions } from "prettier";
 import type { UndefinedOnPartial } from "type-fest";
-import { getStaticYAMLValue, parseYAML } from "yaml-eslint-parser";
 
 import type { StylisticConfig } from "./types.ts";
+
+const requireParser = createRequire(import.meta.url);
 
 /** Preset defaults, overridden by any project-level configuration. */
 export const PRETTIER_DEFAULTS = {
@@ -252,6 +252,10 @@ function readFileOrUndefined(filePath: string): string | undefined {
 
 function parseJsonLike(contents: string): unknown {
 	try {
+		// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- require() is untyped
+		const { getStaticJSONValue, parseJSON } = requireParser(
+			"jsonc-eslint-parser",
+		) as typeof import("jsonc-eslint-parser");
 		return getStaticJSONValue(parseJSON(contents, { jsonSyntax: "json5" }));
 	} catch {
 		return undefined;
@@ -296,6 +300,10 @@ function requireConfigModule(filePath: string): PrettierOptions | undefined {
 
 function parseYamlLike(contents: string): unknown {
 	try {
+		// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- require() is untyped
+		const { getStaticYAMLValue, parseYAML } = requireParser(
+			"yaml-eslint-parser",
+		) as typeof import("yaml-eslint-parser");
 		return getStaticYAMLValue(parseYAML(contents));
 	} catch {
 		return undefined;

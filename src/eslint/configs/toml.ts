@@ -2,6 +2,7 @@ import { GLOB_TOML } from "../../globs.ts";
 import type { FlawlessRuleOptions } from "../../rules/flawless.ts";
 import { maxCommentLengthRules } from "../../rules/flawless.ts";
 import { interopDefault, resolveWithDefaults } from "../../utils.ts";
+import { deferInExplainMode } from "../explain.ts";
 import { lazyPlugin } from "../lazy-plugin.ts";
 import type {
 	OptionsFiles,
@@ -32,7 +33,9 @@ export async function toml({
 
 	const eslintPluginFlawless = lazyPlugin("eslint-plugin-flawless");
 	const pluginToml = lazyPlugin("eslint-plugin-toml");
-	const parserToml = await interopDefault(import("toml-eslint-parser"));
+	const parserToml = await deferInExplainMode("toml-eslint-parser", async () => {
+		return interopDefault(import("toml-eslint-parser"));
+	});
 
 	return [
 		{

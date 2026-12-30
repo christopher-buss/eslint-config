@@ -10,12 +10,14 @@ import { defineConfig } from "oxlint";
 import type { DefaultsFor } from "type-fest";
 
 import { isSubdirectory, workspaceRelativeDirectory } from "../anchors.ts";
+import { explainMode, readsFormatterConfig } from "../explain-mode.ts";
 import { typeAwareNativeOxlintRuleNames } from "../generated/oxlint-native.ts";
 import { GLOB_EXCLUDE, GLOB_SRC } from "../globs.ts";
 import { isRecord } from "../guards.ts";
 import { resolveIgnores } from "../ignore-patterns.ts";
 import {
 	editorConfigOverrides,
+	PRETTIER_DEFAULTS,
 	resolvePrettierSettings,
 	withOxfmtStyle,
 	withOxfmtWidths,
@@ -61,6 +63,7 @@ import { oxlintStylistic } from "./configs/stylistic.ts";
 import { oxlintTest, resolveTestFrameworks } from "./configs/test.ts";
 import { oxlintTypescript } from "./configs/typescript.ts";
 import { oxlintUnicorn } from "./configs/unicorn.ts";
+import { applyExplainMode } from "./explain.ts";
 import { takeOverrideDiagnostics, warnDroppedOverrides } from "./override-diagnostics.ts";
 import { keptOxlintNames } from "./routing.ts";
 import type {
@@ -431,10 +434,13 @@ function buildOxlintConfig(
 	// Shared with the ESLint factory: these settings feed rule options (for
 	// example `flawless/arrow-return-style`'s `maxLen`), so both engines must
 	// resolve them identically or their fixes disagree.
-	const prettierSettings: Record<string, unknown> = resolvePrettierSettings(
-		formatterOptions.prettierOptions,
-	);
-	const oxfmtConfigOptions = oxfmtFormats ? resolveOxfmtConfigOptionsSync() : {};
+	const explain = explainMode(options.explain);
+	const readsFormatter = readsFormatterConfig(explain);
+	const prettierSettings: Record<string, unknown> = readsFormatter
+		? resolvePrettierSettings(formatterOptions.prettierOptions)
+		: { ...PRETTIER_DEFAULTS, ...formatterOptions.prettierOptions };
+	const oxfmtConfigOptions =
+		oxfmtFormats && readsFormatter ? resolveOxfmtConfigOptionsSync() : {};
 	const oxfmtOptions = buildOxfmtOptions({
 		oxfmtConfigOptions,
 		oxfmtOptions: formatterOptions.oxfmtOptions,
@@ -671,7 +677,9 @@ function buildOxlintConfig(
 		configs.push(
 			oxlintOxfmt({
 				componentExts: componentExtensions,
-				editorConfigOverrides: editorConfigOverrides({ root: oxfmtConfigOptions }),
+				editorConfigOverrides: readsFormatter
+					? editorConfigOverrides({ root: oxfmtConfigOptions })
+					: [],
 				oxfmtOptions,
 				standalone: formatter === "standalone",
 			}),
@@ -897,7 +905,7 @@ function buildOxlintConfig(
 	// explicit rule entries, so a `"warn"` category also fails a CLI run.
 	const resolvedCategories: RuleCategories = { ...DEFAULT_CATEGORIES, ...categories };
 
-	return defineConfig({
+	const config = defineConfig({
 		categories: defaultSeverity
 			? (overrideRuleSeverity(resolvedCategories, defaultSeverity) as RuleCategories)
 			: resolvedCategories,
@@ -910,4 +918,6 @@ function buildOxlintConfig(
 		plugins: [...globalPlugins],
 		settings: mergedSettings,
 	});
+
+	return explain === undefined ? config : applyExplainMode(config, explain);
 }

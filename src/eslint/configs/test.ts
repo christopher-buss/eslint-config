@@ -9,6 +9,7 @@ import { smallRulesTestRules } from "../../rules/small-rules.ts";
 import { sonarjsTestRules } from "../../rules/sonarjs.ts";
 import { jestRules, typeTestRules, vitestRules } from "../../rules/test.ts";
 import { ensurePackages, interopDefault } from "../../utils.ts";
+import { explainablePlugin } from "../explain.ts";
 import type {
 	OptionsFiles,
 	OptionsHasRoblox,
@@ -24,7 +25,7 @@ import type {
 
 // Hold the references so we don't redeclare the plugins on each call
 let pluginJest: typeof PluginJest | undefined;
-let pluginJestExtended: any;
+let pluginJestExtended: unknown;
 let pluginLandmines: typeof PluginLandmines | undefined;
 let pluginVitest: typeof PluginVitest | undefined;
 
@@ -53,43 +54,29 @@ export async function test({
 
 	const configs: Array<TypedFlatConfigItem> = [];
 
-	if (enableJest || enableVitest) {
-		await ensurePackages(["@interfere/landmines"]);
-		pluginLandmines ??= await interopDefault(import("@interfere/landmines"));
-	}
+	const landmines = enableJest || enableVitest ? await loadLandmines() : undefined;
 
 	if (enableJest) {
 		await ensurePackages(["eslint-plugin-jest"]);
-		const jestPlugin = await interopDefault(import("eslint-plugin-jest"));
+		const jestPlugin = await explainablePlugin(
+			"jest",
+			async () => {
+				pluginJest ??= { ...(await interopDefault(import("eslint-plugin-jest"))) };
+				return pluginJest;
+			},
+			"eslint-plugin-jest",
+		);
 
 		const useJestExtended = jestOptions.extended === true;
-
-		const jestExtendedPlugin = await (async () => {
-			if (!useJestExtended) {
-				return;
-			}
-
-			await ensurePackages(["eslint-plugin-jest-extended"]);
-			// @ts-expect-error -- No types
-			// oxlint-disable-next-line typescript/no-unsafe-return -- No types
-			return interopDefault(import("eslint-plugin-jest-extended"));
-		})();
-
-		pluginJest ??= {
-			...jestPlugin,
-		};
-
-		pluginJestExtended ??= {
-			...jestExtendedPlugin,
-		};
+		const jestExtendedPlugin = await loadJestExtended(useJestExtended);
 
 		configs.push(
 			{
 				name: "isentinel/test/jest/setup",
 				plugins: {
-					jest: pluginJest,
-					landmines: pluginLandmines,
-					...(useJestExtended ? { "jest-extended": pluginJestExtended } : {}),
+					jest: jestPlugin,
+					landmines,
+					...(useJestExtended ? { "jest-extended": jestExtendedPlugin } : {}),
 				},
 			},
 			{
@@ -127,36 +114,25 @@ export async function test({
 
 	if (enableVitest) {
 		await ensurePackages(["@vitest/eslint-plugin"]);
-		const vitestPlugin = await interopDefault(import("@vitest/eslint-plugin"));
+		const vitestPlugin = await explainablePlugin(
+			"vitest",
+			async () => {
+				pluginVitest ??= { ...(await interopDefault(import("@vitest/eslint-plugin"))) };
+				return pluginVitest;
+			},
+			"@vitest/eslint-plugin",
+		);
 
 		const useJestExtended = vitestOptions.extended === true;
-
-		const jestExtendedPlugin = await (async () => {
-			if (!useJestExtended) {
-				return;
-			}
-
-			await ensurePackages(["eslint-plugin-jest-extended"]);
-			// @ts-expect-error -- No types
-			// oxlint-disable-next-line typescript/no-unsafe-return -- No types
-			return interopDefault(import("eslint-plugin-jest-extended"));
-		})();
-
-		pluginVitest ??= {
-			...vitestPlugin,
-		};
-
-		pluginJestExtended ??= {
-			...jestExtendedPlugin,
-		};
+		const jestExtendedPlugin = await loadJestExtended(useJestExtended);
 
 		configs.push(
 			{
 				name: "isentinel/test/vitest/setup",
 				plugins: {
-					landmines: pluginLandmines,
-					vitest: pluginVitest,
-					...(useJestExtended ? { "jest-extended": pluginJestExtended } : {}),
+					landmines,
+					vitest: vitestPlugin,
+					...(useJestExtended ? { "jest-extended": jestExtendedPlugin } : {}),
 				},
 			},
 			{
@@ -191,4 +167,42 @@ export async function test({
 	}
 
 	return configs;
+}
+
+/**
+ * Load `@interfere/landmines` for the framework configs.
+ *
+ * @returns The plugin.
+ */
+async function loadLandmines(): Promise<typeof PluginLandmines> {
+	await ensurePackages(["@interfere/landmines"]);
+	return explainablePlugin(
+		"landmines",
+		async () => {
+			pluginLandmines ??= await interopDefault(import("@interfere/landmines"));
+			return pluginLandmines;
+		},
+		"@interfere/landmines",
+	);
+}
+
+/**
+ * Load `eslint-plugin-jest-extended` when a framework turns it on.
+ *
+ * @param enabled - Whether the framework uses the plugin.
+ * @returns The plugin, or `undefined` when it is off.
+ */
+async function loadJestExtended(enabled: boolean): Promise<unknown> {
+	if (!enabled) {
+		return undefined;
+	}
+
+	await ensurePackages(["eslint-plugin-jest-extended"]);
+	return explainablePlugin("jest-extended", async (): Promise<unknown> => {
+		pluginJestExtended ??= {
+			// @ts-expect-error -- No types
+			...(await interopDefault(import("eslint-plugin-jest-extended"))),
+		};
+		return pluginJestExtended;
+	});
 }

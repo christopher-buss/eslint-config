@@ -7,6 +7,7 @@ import {
 	mergeTypeAwareIgnores,
 	parserPlain,
 } from "../../utils.ts";
+import { explainablePlugin } from "../explain.ts";
 import { lazyPlugin } from "../lazy-plugin.ts";
 import type {
 	OptionsComponentExtensions,
@@ -43,8 +44,8 @@ export async function roblox(
 	const pluginSmallRules = loadSmallRulesPlugin();
 	const [parserTs, pluginRobloxTs, pluginSentinel] = await Promise.all([
 		interopDefault(import("@typescript-eslint/parser")),
-		interopDefault(import("eslint-plugin-roblox-ts")),
-		interopDefault(import("eslint-plugin-sentinel")),
+		explainablePlugin("roblox", async () => interopDefault(import("eslint-plugin-roblox-ts"))),
+		explainablePlugin("sentinel", async () => interopDefault(import("eslint-plugin-sentinel"))),
 	] as const);
 
 	const files = options.files ?? [

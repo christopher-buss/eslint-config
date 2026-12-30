@@ -2,12 +2,15 @@ import type { ResolvableFlatConfig } from "eslint-flat-config-utils";
 import { FlatConfigComposer as FlatConfigComposerClass } from "eslint-flat-config-utils";
 import { findUpSync } from "find-up-simple";
 
+import type { ExplainMode } from "../explain-mode.ts";
+import { explainMode, readsFormatterConfig } from "../explain-mode.ts";
 import { resolveFormattedLanguages } from "../formatted-files.ts";
 import { GLOB_MARKDOWN } from "../globs.ts";
 import { writeHybridStatusForCwd } from "../hybrid-status.ts";
 import {
 	editorConfigOverrides,
 	oxfmtIndent,
+	PRETTIER_DEFAULTS,
 	resolvePrettierSettings,
 	withOxfmtStyle,
 	withOxfmtWidths,
@@ -74,6 +77,7 @@ import {
 import { jsx } from "./configs/jsx.ts";
 import { packageJson } from "./configs/package-json.ts";
 import { spelling } from "./configs/spelling.ts";
+import { applyExplainMode, composeInExplainMode } from "./explain.ts";
 import type { OxlintHybridMode } from "./oxlint-drop.ts";
 import { defaultPluginRenaming } from "./plugin-renaming.ts";
 import type { TypeAwareSplitMode } from "./type-aware-split.ts";
@@ -136,6 +140,24 @@ export async function isentinel(
 	options: Options,
 	...userConfigs: Array<UserConfig>
 ): Promise<FlatConfigComposer<TypedFlatConfigItem, ConfigNames>> {
+	const explain = explainMode(options.explain);
+	return composeInExplainMode(explain, async () => compose(options, userConfigs, explain));
+}
+
+/**
+ * Compose the config; see {@linkcode isentinel}.
+ *
+ * @param options - The options for generating the user configuration items.
+ * @param userConfigs - Additional user configuration items.
+ * @param explain - The explain mode, or `undefined` when it is off.
+ * @returns The composer.
+ * @rejects Will throw an error if configuration generation fails.
+ */
+async function compose(
+	options: Options,
+	userConfigs: Array<UserConfig>,
+	explain: ExplainMode | undefined,
+): Promise<FlatConfigComposer<TypedFlatConfigItem, ConfigNames>> {
 	const {
 		antiSlop = false,
 		autoRenamePlugins = true,
@@ -195,7 +217,9 @@ export async function isentinel(
 	// only applies when the option is left undefined (any non-split value such as
 	// `true` still counts as explicit and disables the split).
 	let typeAwareMode: TypeAwareSplitMode | undefined;
-	if (options.typeAware === false || options.typeAware === "only") {
+	if (explain !== undefined) {
+		typeAwareMode = false;
+	} else if (options.typeAware === false || options.typeAware === "only") {
 		typeAwareMode = options.typeAware;
 	} else if (options.typeAware === undefined) {
 		typeAwareMode = typeAwareSplitFromEnvironment();
@@ -270,15 +294,17 @@ export async function isentinel(
 	const oxfmtFormats =
 		formatter === "standalone" || (formatters !== false && options.stylistic !== false);
 
-	const oxfmtConfig: ResolvedOxfmtConfig = oxfmtFormats
-		? await resolveOxfmtConfig()
-		: { options: {} };
+	const readsFormatter = readsFormatterConfig(explain);
+	const oxfmtConfig: ResolvedOxfmtConfig =
+		oxfmtFormats && readsFormatter ? await resolveOxfmtConfig() : { options: {} };
 	const oxfmtConfigOptions = oxfmtConfig.options;
 
 	// Shared with the oxlint factory: these settings feed rule options (for
 	// example `flawless/arrow-return-style`'s `maxLen`), so both engines must
 	// resolve them identically or their fixes disagree.
-	const prettierSettings = resolvePrettierSettings(formatterOptions.prettierOptions);
+	const prettierSettings = readsFormatter
+		? resolvePrettierSettings(formatterOptions.prettierOptions)
+		: { ...PRETTIER_DEFAULTS, ...formatterOptions.prettierOptions };
 	const effectiveOxfmtOptions = buildOxfmtOptions({
 		oxfmtConfigOptions,
 		oxfmtOptions: formatterOptions.oxfmtOptions,
@@ -303,9 +329,8 @@ export async function isentinel(
 	}
 
 	// The `.editorconfig` sections, as the rule's config loader applies them.
-	const sectionOverrides = oxfmtFormats
-		? editorConfigOverrides({ root: oxfmtConfigOptions })
-		: [];
+	const sectionOverrides =
+		oxfmtFormats && readsFormatter ? editorConfigOverrides({ root: oxfmtConfigOptions }) : [];
 	warnScriptWidthOverrides(sectionOverrides, ".editorconfig");
 
 	const configs: Array<Awaitable<Array<TypedFlatConfigItem>>> = [];
@@ -752,6 +777,12 @@ export async function isentinel(
 	if (typeAwareMode !== undefined) {
 		composer = composer.onResolved((resolved) => {
 			applyTypeAwareSplit(resolved, typeAwareMode, options.typeAwareRules);
+		});
+	}
+
+	if (explain !== undefined) {
+		composer = composer.onResolved((resolved) => {
+			applyExplainMode(resolved, explain);
 		});
 	}
 

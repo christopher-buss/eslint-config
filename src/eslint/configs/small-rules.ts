@@ -1,8 +1,8 @@
-import { eslintCompatPlugin } from "@oxlint/plugins";
 import type { Plugin as OxlintPlugin } from "@oxlint/plugins";
 
 import { GLOB_TS, GLOB_TSX } from "../../globs.ts";
 import { smallRulesRules } from "../../rules/small-rules.ts";
+import { loadModuleSync } from "../../utils.ts";
 import { lazyPlugin } from "../lazy-plugin.ts";
 import type {
 	OptionsComponentExtensions,
@@ -26,6 +26,8 @@ export function loadSmallRulesPlugin(): NonNullable<TypedFlatConfigItem["plugins
 		// Plugin type that is structurally an oxlint/ESLint plugin but not
 		// nominally assignable to `@oxlint/plugins`' Plugin;
 		// `eslintCompatPlugin` adapts it at runtime.
+		const { eslintCompatPlugin } =
+			loadModuleSync<typeof import("@oxlint/plugins")>("@oxlint/plugins");
 		// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- cross-package plugin-type mismatch, runtime-compatible
 		return eslintCompatPlugin(plugin as OxlintPlugin);
 	});

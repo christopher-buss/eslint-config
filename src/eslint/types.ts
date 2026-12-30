@@ -453,6 +453,24 @@ export interface OptionsConfig extends OptionsComponentExtensions, OptionsProjec
 	eslintPlugin?: boolean | OptionsOverrides;
 
 	/**
+	 * The rules that explain mode runs, named as this config names them
+	 * (`ts/*`, not `@typescript-eslint/*`).
+	 *
+	 * Explain mode is for a tool that lints one file for a few rules, for
+	 * example to show guidance when one of them fires. It is on when the
+	 * `ESLINT_EXPLAIN` environment variable is `1` or `true`; without the
+	 * variable this option has no effect.
+	 *
+	 * In explain mode only the listed rules run, each with the options and
+	 * files it has in the full config, in the linter that has it in the full
+	 * config. No ESLint rule that needs type information runs, and only the
+	 * plugins of the listed rules are loaded.
+	 *
+	 * @default undefined - explain mode runs no rule
+	 */
+	explain?: Array<string>;
+
+	/**
 	 * Where formatting runs.
 	 *
 	 * - `"eslint"`: oxfmt runs inside the linter as the `oxfmt/oxfmt` rule.

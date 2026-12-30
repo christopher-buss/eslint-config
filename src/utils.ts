@@ -3,7 +3,6 @@ import type { ParserOptions } from "@typescript-eslint/parser";
 
 import type { Linter } from "eslint";
 import { findUp, findUpSync } from "find-up-simple";
-import { getStaticJSONValue, parseJSON } from "jsonc-eslint-parser";
 import { randomUUID } from "node:crypto";
 import fs from "node:fs";
 import { createRequire } from "node:module";
@@ -12,7 +11,6 @@ import process from "node:process";
 import { pathToFileURL } from "node:url";
 import { isMainThread } from "node:worker_threads";
 import type { FormatConfig, JsdocConfig } from "oxfmt";
-import { minVersion } from "semver";
 import type { SetRequired, UndefinedOnPartial } from "type-fest";
 
 import type { TypeAwareSplitMode } from "./eslint/type-aware-split.ts";
@@ -1302,6 +1300,8 @@ function moduleConfig(configPath: string, loaded: unknown): ResolvedOxfmtConfig 
 function rcConfig(configPath: string, content: string): ResolvedOxfmtConfig {
 	let parsed: unknown;
 	try {
+		const { getStaticJSONValue, parseJSON } =
+			loadModuleSync<typeof import("jsonc-eslint-parser")>("jsonc-eslint-parser");
 		parsed = getStaticJSONValue(parseJSON(content, { jsonSyntax: "jsonc" }));
 	} catch (err) {
 		throw loadError(configPath, err);
@@ -1322,7 +1322,7 @@ function rcConfig(configPath: string, content: string): ResolvedOxfmtConfig {
  */
 function parseNodeMajor(range: string): number | undefined {
 	try {
-		return minVersion(range)?.major;
+		return loadModuleSync<typeof import("semver")>("semver").minVersion(range)?.major;
 	} catch {
 		return undefined;
 	}

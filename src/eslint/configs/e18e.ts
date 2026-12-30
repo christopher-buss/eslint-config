@@ -1,6 +1,7 @@
 import { GLOB_PACKAGE_JSON, GLOB_SRC } from "../../globs.ts";
 import { e18eRules } from "../../rules/e18e.ts";
 import { interopDefault, resolveNodeMajor } from "../../utils.ts";
+import { deferInExplainMode, explainablePlugin } from "../explain.ts";
 import type {
 	OptionsE18e,
 	OptionsFiles,
@@ -26,8 +27,10 @@ export async function e18e({
 		ignores?: Array<string> | undefined;
 	} = {}): Promise<Array<TypedFlatConfigItem>> {
 	const [jsoncEslintParser, pluginE18e] = await Promise.all([
-		interopDefault(import("jsonc-eslint-parser")),
-		interopDefault(import("@e18e/eslint-plugin")),
+		deferInExplainMode("jsonc-eslint-parser", async () => {
+			return interopDefault(import("jsonc-eslint-parser"));
+		}),
+		explainablePlugin("e18e", async () => interopDefault(import("@e18e/eslint-plugin"))),
 	]);
 
 	return [

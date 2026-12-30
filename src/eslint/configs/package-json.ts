@@ -1,5 +1,6 @@
 import { GLOB_PACKAGE_JSON, GLOB_PACKAGE_JSON_ROOT } from "../../globs.ts";
 import { findWorkspaceRoot, interopDefault } from "../../utils.ts";
+import { deferInExplainMode } from "../explain.ts";
 import { lazyPlugin } from "../lazy-plugin.ts";
 import type {
 	OptionsHasRoblox,
@@ -20,7 +21,9 @@ export async function packageJson({
 > {
 	const pluginPackageJson = lazyPlugin("eslint-plugin-package-json");
 	const [jsoncEslintParser, rootDirectory] = await Promise.all([
-		interopDefault(import("jsonc-eslint-parser")),
+		deferInExplainMode("jsonc-eslint-parser", async () => {
+			return interopDefault(import("jsonc-eslint-parser"));
+		}),
 		findWorkspaceRoot(),
 	]);
 

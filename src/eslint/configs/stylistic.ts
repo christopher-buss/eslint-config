@@ -4,6 +4,7 @@ import type { DefaultsFor, Except } from "type-fest";
 
 import { GLOB_JSX, GLOB_SRC, GLOB_TSX } from "../../globs.ts";
 import { stylisticJsxRules, stylisticRules } from "../../rules/stylistic.ts";
+import { isUnusedInExplainMode } from "../explain.ts";
 import { lazyPlugin } from "../lazy-plugin.ts";
 import type { StylisticConfig, TypedFlatConfigItem } from "../types.ts";
 
@@ -36,15 +37,17 @@ export function stylistic({
 	// `stylistic: false`, where this module is never composed.
 	const pluginStylistic = lazyPlugin<typeof PluginStylistic>("@stylistic/eslint-plugin");
 
-	const config = pluginStylistic.configs.customize({
-		indent,
-		jsx,
-		pluginName: "style",
-		quotes,
-		semi,
-	});
-
-	const presetRules = Object.entries(config.rules ?? {});
+	const presetRules = isUnusedInExplainMode("style")
+		? []
+		: Object.entries(
+				pluginStylistic.configs.customize({
+					indent,
+					jsx,
+					pluginName: "style",
+					quotes,
+					semi,
+				}).rules ?? {},
+			);
 
 	return [
 		{

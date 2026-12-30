@@ -1,6 +1,7 @@
 import { GLOB_SRC } from "../../globs.ts";
 import { commentLengthRules, commentsRules, SEMANTIC_COMMENTS } from "../../rules/comments.ts";
 import { interopDefault } from "../../utils.ts";
+import { explainablePlugin } from "../explain.ts";
 import { lazyPlugin } from "../lazy-plugin.ts";
 import type { OptionsFormatters, OptionsStylistic, TypedFlatConfigItem } from "../types.ts";
 
@@ -19,9 +20,9 @@ export async function comments({
 	// Registered but never read here; `stylistic()` is what reads the object,
 	// and it is skipped entirely when `stylistic: false`.
 	const pluginStylistic = lazyPlugin("@stylistic/eslint-plugin");
-	const pluginComments = await interopDefault(
-		import("@eslint-community/eslint-plugin-eslint-comments"),
-	);
+	const pluginComments = await explainablePlugin("eslint-comments", async () => {
+		return interopDefault(import("@eslint-community/eslint-plugin-eslint-comments"));
+	});
 
 	return [
 		{

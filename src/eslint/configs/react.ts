@@ -1,6 +1,7 @@
 import { GLOB_JSX, GLOB_MARKDOWN, GLOB_TSX } from "../../globs.ts";
 import { reactRules, reactSettings } from "../../rules/react.ts";
 import { ensurePackages, getTsConfig, interopDefault, mergeTypeAwareIgnores } from "../../utils.ts";
+import { explainablePlugin } from "../explain.ts";
 import { lazyPlugin } from "../lazy-plugin.ts";
 import type {
 	ConfigSettings,
@@ -57,8 +58,10 @@ export async function react(
 	// export only an `import` condition, which `lazyPlugin`'s `require` cannot
 	// resolve.
 	const [pluginReactCore, pluginReactJsx, pluginTs] = await Promise.all([
-		interopDefault(import("eslint-plugin-react-x")),
-		interopDefault(import("eslint-plugin-react-jsx")),
+		explainablePlugin("react", async () => interopDefault(import("eslint-plugin-react-x"))),
+		explainablePlugin("react-jsx", async () => {
+			return interopDefault(import("eslint-plugin-react-jsx"));
+		}),
 		interopDefault(import("@typescript-eslint/eslint-plugin")),
 	] as const);
 
@@ -92,8 +95,13 @@ export async function react(
 					{
 						name: "isentinel/react/setup/naming",
 						plugins: {
-							"react-naming-convention": await interopDefault(
-								import("eslint-plugin-react-naming-convention"),
+							"react-naming-convention": await explainablePlugin(
+								"react-naming-convention",
+								async () => {
+									return interopDefault(
+										import("eslint-plugin-react-naming-convention"),
+									);
+								},
 							),
 						},
 					},

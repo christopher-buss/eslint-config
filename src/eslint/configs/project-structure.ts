@@ -4,6 +4,7 @@ import {
 	PROJECT_STRUCTURE_IGNORES,
 } from "../../rules/project-structure.ts";
 import { ensurePackages } from "../../utils.ts";
+import { explainablePlugin } from "../explain.ts";
 import type { ProjectStructureConfig, TypedFlatConfigItem } from "../types.ts";
 
 export async function projectStructure(
@@ -17,7 +18,10 @@ export async function projectStructure(
 
 	await ensurePackages(["eslint-plugin-project-structure"]);
 
-	const { projectStructurePlugin } = await import("eslint-plugin-project-structure");
+	const projectStructurePlugin = await explainablePlugin("project-structure", async () => {
+		const module = await import("eslint-plugin-project-structure");
+		return module.projectStructurePlugin;
+	});
 
 	return [
 		{
