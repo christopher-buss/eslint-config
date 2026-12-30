@@ -159,6 +159,7 @@ export function oxlintDisables({
 				files: [...root],
 				rules: {
 					"flawless/filename-match-default-export": "off",
+					"flawless/max-files-per-directory": "off",
 					"import/no-default-export": "off",
 					"small-rules/require-async-suffix": "off",
 					"unicorn/filename-case": "off",
