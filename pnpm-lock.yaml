@@ -319,10 +319,10 @@ catalogs:
       version: 9.0.0
     '@isentinel/dict-rbxts':
       specifier: latest
-      version: 1.0.31
+      version: 1.0.33
     '@isentinel/dict-roblox':
       specifier: latest
-      version: 1.0.24
+      version: 1.0.26
     '@isentinel/machine-budget':
       specifier: 0.2.1
       version: 0.2.1
@@ -387,8 +387,8 @@ catalogs:
       specifier: 0.35.0
       version: 0.35.0
     eslint-plugin-package-json:
-      specifier: 1.14.0
-      version: 1.14.0
+      specifier: 1.15.3
+      version: 1.15.3
     eslint-plugin-perfectionist:
       specifier: 5.14.0
       version: 5.14.0
@@ -496,10 +496,10 @@ importers:
         version: 9.0.0(supports-color@11.0.0)
       '@isentinel/dict-rbxts':
         specifier: catalog:prod
-        version: 1.0.31
+        version: 1.0.33
       '@isentinel/dict-roblox':
         specifier: catalog:prod
-        version: 1.0.24
+        version: 1.0.26
       '@isentinel/machine-budget':
         specifier: catalog:prod
         version: 0.2.1
@@ -565,7 +565,7 @@ importers:
         version: 0.35.0(eslint@10.17.0(jiti@2.7.0)(supports-color@11.0.0))(oxfmt@0.81.0)
       eslint-plugin-package-json:
         specifier: catalog:prod
-        version: 1.14.0(eslint@10.17.0(jiti@2.7.0)(supports-color@11.0.0))
+        version: 1.15.3(eslint@10.17.0(jiti@2.7.0)(supports-color@11.0.0))
       eslint-plugin-perfectionist:
         specifier: catalog:prod
         version: 5.14.0(eslint@10.17.0(jiti@2.7.0)(supports-color@11.0.0))(supports-color@11.0.0)(typescript@6.0.3)
@@ -757,9 +757,6 @@ importers:
   pnpm-plugin: {}
 
 packages:
-
-  '@altano/repository-tools@2.1.2':
-    resolution: {integrity: sha512-JjnlgaE/oHmCGwvfLmuB8OSuRfhuYtjRb7P0SVneal/14f0t6bDG3V1BqutqgqwdZPRRnyO8wxxN2XPt7aAhZw==}
 
   '@antfu/install-pkg@2.1.0':
     resolution: {integrity: sha512-sdg9NxU3zR4Mnawfbc/x6GB5Wf17WYud5qOuEuxXjaKpYpMkISSJEjItGebXJ2bQ4DIcly4NYH23mtkGJjvKUw==}
@@ -1284,12 +1281,12 @@ packages:
   '@isaacs/nonrecursive-glob-match@1.1.0':
     resolution: {integrity: sha512-GPm/Dbvk5RLmhRnxXIa7nTpK0xtl4E0wj0MslsuNiJ1FIROU+2+9lgUC/dgF7Ey4QCWhfEsgxilMRMCdHPfDfw==}
 
-  '@isentinel/dict-rbxts@1.0.31':
-    resolution: {integrity: sha512-IiliFEotzhgqXr8Ps1MvHZLYCcVivOM/qsY1NnqK9io6s+kvx6p9reihU4IJ789G84DZzx6kpbeO6qJ5xDqhYw==}
+  '@isentinel/dict-rbxts@1.0.33':
+    resolution: {integrity: sha512-0oconWoUtqjWtynFgWV1wmRmlLb/yxQp+0VMOmHMLO9DjcdbVhFGozPZU/fhgDfDBeLB+uwnXxEdbELxbUNxMg==}
     engines: {node: '>=22'}
 
-  '@isentinel/dict-roblox@1.0.24':
-    resolution: {integrity: sha512-XikfdNx5F72xpv50QrFP4LpkbFFzdUqa0yTl2QFkaWctOlvM5v2RnbFrc4LBteaToqLzWS2icS/wQQ3sd423+w==}
+  '@isentinel/dict-roblox@1.0.26':
+    resolution: {integrity: sha512-8nYXcBi5vyLdDC+xPAf5hYxIc3wKwcmIe/6l3gkI5KqMLZYfwDcp+AYlE1PWJ4J0a+V+VhWbMk3erk2UPZajtw==}
     engines: {node: '>=20.18.0'}
 
   '@isentinel/machine-budget@0.2.1':
@@ -2819,6 +2816,10 @@ packages:
     resolution: {integrity: sha512-y+8xyqdGLL+6sh0tVeHcfP/QDd8gUgbasolJJpY7NgeQGSZ739bDtSiaiDgtoicy+mtYB81dKLxO9xRhCyIB3A==}
     engines: {node: '>=12.20'}
 
+  detect-indent@8.0.0:
+    resolution: {integrity: sha512-HlWK0LJsJgrcP7DRpdg4mSOIIOdmPKMBOWlY0fzdcOsGs7DyMgxSwQyshf3ULxaX9te++IFCIVxQKSTL88zQOg==}
+    engines: {node: '>=22'}
+
   detect-libc@2.1.2:
     resolution: {integrity: sha512-Btj2BOOO83o3WyH59e8MgXsxEQVcarkUOpEYrubB0urwnN10yQ364rsiByU11nZlqWYZm05i/of7io4mzihBtQ==}
     engines: {node: '>=8'}
@@ -2918,16 +2919,6 @@ packages:
     hasBin: true
     peerDependencies:
       eslint: '>=7.0.0'
-
-  eslint-fix-utils@0.4.3:
-    resolution: {integrity: sha512-EKzNhsNavV5DdkHVltHBM9TqfsonCmiUhOm1Ra97zo03M9IAx3wtM1eC27eWGMj/D3LrALmHHNe1QlQH1P7Nxw==}
-    engines: {node: ^20.19.0 || ^22.12.0 || >=24.0.0}
-    peerDependencies:
-      '@types/estree': '>=1'
-      eslint: '>=8'
-    peerDependenciesMeta:
-      '@types/estree':
-        optional: true
 
   eslint-flat-config-utils@3.2.0:
     resolution: {integrity: sha512-PHgo1X5uqIorJONLVD9BIaOSdoYFD3z/AeJljdqDPlWVRpeCYkDbK9k0AXoYVqqNJr6FEYIEr5Rm2TSktLQcHw==}
@@ -3098,8 +3089,8 @@ packages:
       svelte:
         optional: true
 
-  eslint-plugin-package-json@1.14.0:
-    resolution: {integrity: sha512-EF4oCRtyhJz+SQCKOiCfdbButYIraXd19W7/pEVrDCGzRDWv91Kgd7eTbWywhbPd4zOsThbDLOQHe9B1oSjOZA==}
+  eslint-plugin-package-json@1.15.3:
+    resolution: {integrity: sha512-37UjGQj00mbmTqxKtufEt3tu0/H7WmqBGLNxgsB6X6e8Ncq6urAiRJFMBDP5It32x/SlJ3E2NaGXe/i1q3UcNQ==}
     engines: {node: ^22.22.2 || >=24.15.0}
     peerDependencies:
       '@eslint/json': '>=1.0.0'
@@ -3951,6 +3942,10 @@ packages:
     resolution: {integrity: sha512-LaNjtRWUBY++zB5nE/NwcaoMylSPk+S+ZHNB1TzdbMJMny6dynpAGt7X/tl/QYq3TIeE6nxHppbo2LGymrG5Pw==}
     engines: {node: '>=10'}
 
+  package-json-scripts-portability@0.0.4:
+    resolution: {integrity: sha512-uTFLbf4VURfTIfU1Or1iA0DmF+bC5KmwPXK/kRCgGcHc8ctf7tMh4OvHqyHvd1jCEkjbop67J1sZmp+p4iDDnw==}
+    engines: {node: '>=22'}
+
   package-json-validator@1.6.0:
     resolution: {integrity: sha512-pd5HlhSA4oymER74A8ODqcOHz3sQAQjmTysx1oiJrIMRtIWl9pqxX5L3aUqRb5CBFpXroA8j6fhJmaFKhVUuxQ==}
     engines: {node: ^20.19.0 || ^22.12.0 || >=24.0.0}
@@ -4346,6 +4341,10 @@ packages:
     engines: {node: '>=14.17'}
     hasBin: true
 
+  unbash@6.0.5:
+    resolution: {integrity: sha512-5P8o+nYRueKpHxmemofYqZRZCSWAi+Tqy31MQS8l/sT54Z+Axn55N9CnWPo19BxxJD4wYYf6RqlcURhWkrFXew==}
+    engines: {node: '>=14'}
+
   unconfig-core@7.5.0:
     resolution: {integrity: sha512-Su3FauozOGP44ZmKdHy2oE6LPjk51M/TRRjHv2HNCWiDvfvCoxC2lno6jevMA91MYAdCdwP05QnWdWpSbncX/w==}
 
@@ -4604,8 +4603,6 @@ packages:
     resolution: {integrity: sha512-bXE4cR/kVZhKZX/RjPEflHaKVhUVl85noU3v6b8apfQEc1x4A+zBxjZ4lN8LqGd6WZ3dl98pY4o717VFmoPp+A==}
 
 snapshots:
-
-  '@altano/repository-tools@2.1.2': {}
 
   '@antfu/install-pkg@2.1.0':
     dependencies:
@@ -5201,9 +5198,9 @@ snapshots:
 
   '@isaacs/nonrecursive-glob-match@1.1.0': {}
 
-  '@isentinel/dict-rbxts@1.0.31': {}
+  '@isentinel/dict-rbxts@1.0.33': {}
 
-  '@isentinel/dict-roblox@1.0.24': {}
+  '@isentinel/dict-roblox@1.0.26': {}
 
   '@isentinel/machine-budget@0.2.1':
     dependencies:
@@ -6285,6 +6282,8 @@ snapshots:
 
   detect-indent@7.0.2: {}
 
+  detect-indent@8.0.0: {}
+
   detect-libc@2.1.2: {}
 
   detect-newline@4.0.1: {}
@@ -6361,12 +6360,6 @@ snapshots:
   eslint-config-prettier@10.1.9(eslint@10.17.0(jiti@2.7.0)(supports-color@11.0.0)):
     dependencies:
       eslint: 10.17.0(jiti@2.7.0)(supports-color@11.0.0)
-
-  eslint-fix-utils@0.4.3(@types/estree@1.0.10)(eslint@10.17.0(jiti@2.7.0)(supports-color@11.0.0)):
-    dependencies:
-      eslint: 10.17.0(jiti@2.7.0)(supports-color@11.0.0)
-    optionalDependencies:
-      '@types/estree': 1.0.10
 
   eslint-flat-config-utils@3.2.0(eslint@10.17.0(jiti@2.7.0)(supports-color@11.0.0)):
     dependencies:
@@ -6557,21 +6550,20 @@ snapshots:
       picomatch: 4.0.7
       synckit: 0.12.3
 
-  eslint-plugin-package-json@1.14.0(eslint@10.17.0(jiti@2.7.0)(supports-color@11.0.0)):
+  eslint-plugin-package-json@1.15.3(eslint@10.17.0(jiti@2.7.0)(supports-color@11.0.0)):
     dependencies:
-      '@altano/repository-tools': 2.1.2
-      '@types/estree': 1.0.10
+      '@types/estree': 1.0.11
       change-case: 5.4.4
-      detect-indent: 7.0.2
+      detect-indent: 8.0.0
       detect-newline: 4.0.1
       eslint: 10.17.0(jiti@2.7.0)(supports-color@11.0.0)
-      eslint-fix-utils: 0.4.3(@types/estree@1.0.10)(eslint@10.17.0(jiti@2.7.0)(supports-color@11.0.0))
       eslint-json-compat-utils: 0.2.3(eslint@10.17.0(jiti@2.7.0)(supports-color@11.0.0))(jsonc-eslint-parser@3.3.2(eslint@10.17.0(jiti@2.7.0)(supports-color@11.0.0)))
       jsonc-eslint-parser: 3.3.2(eslint@10.17.0(jiti@2.7.0)(supports-color@11.0.0))
+      package-json-scripts-portability: 0.0.4
       package-json-validator: 1.6.0
-      semver: 7.8.6
       sort-object-keys: 2.1.0
       sort-package-json: 4.0.0
+      verkit: 0.5.0
 
   eslint-plugin-perfectionist@5.14.0(eslint@10.17.0(jiti@2.7.0)(supports-color@11.0.0))(supports-color@11.0.0)(typescript@6.0.3):
     dependencies:
@@ -7733,6 +7725,10 @@ snapshots:
     dependencies:
       p-limit: 3.1.0
 
+  package-json-scripts-portability@0.0.4:
+    dependencies:
+      unbash: 6.0.5
+
   package-json-validator@1.6.0:
     dependencies:
       npm-package-arg: 13.0.2
@@ -8086,6 +8082,8 @@ snapshots:
       tagged-tag: 1.0.0
 
   typescript@6.0.3: {}
+
+  unbash@6.0.5: {}
 
   unconfig-core@7.5.0:
     dependencies:
