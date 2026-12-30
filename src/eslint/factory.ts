@@ -3,13 +3,14 @@ import { FlatConfigComposer as FlatConfigComposerClass } from "eslint-flat-confi
 import { findUpSync } from "find-up-simple";
 
 import type { ExplainMode } from "../explain-mode.ts";
-import { explainMode } from "../explain-mode.ts";
+import { explainMode, readsFormatterConfig } from "../explain-mode.ts";
 import { resolveFormattedLanguages } from "../formatted-files.ts";
 import { GLOB_MARKDOWN } from "../globs.ts";
 import { writeHybridStatusForCwd } from "../hybrid-status.ts";
 import {
 	editorConfigOverrides,
 	oxfmtIndent,
+	PRETTIER_DEFAULTS,
 	resolvePrettierSettings,
 	withOxfmtStyle,
 	withOxfmtWidths,
@@ -293,15 +294,17 @@ async function compose(
 	const oxfmtFormats =
 		formatter === "standalone" || (formatters !== false && options.stylistic !== false);
 
-	const oxfmtConfig: ResolvedOxfmtConfig = oxfmtFormats
-		? await resolveOxfmtConfig()
-		: { options: {} };
+	const readsFormatter = readsFormatterConfig(explain);
+	const oxfmtConfig: ResolvedOxfmtConfig =
+		oxfmtFormats && readsFormatter ? await resolveOxfmtConfig() : { options: {} };
 	const oxfmtConfigOptions = oxfmtConfig.options;
 
 	// Shared with the oxlint factory: these settings feed rule options (for
 	// example `flawless/arrow-return-style`'s `maxLen`), so both engines must
 	// resolve them identically or their fixes disagree.
-	const prettierSettings = resolvePrettierSettings(formatterOptions.prettierOptions);
+	const prettierSettings = readsFormatter
+		? resolvePrettierSettings(formatterOptions.prettierOptions)
+		: { ...PRETTIER_DEFAULTS, ...formatterOptions.prettierOptions };
 	const effectiveOxfmtOptions = buildOxfmtOptions({
 		oxfmtConfigOptions,
 		oxfmtOptions: formatterOptions.oxfmtOptions,
@@ -326,9 +329,8 @@ async function compose(
 	}
 
 	// The `.editorconfig` sections, as the rule's config loader applies them.
-	const sectionOverrides = oxfmtFormats
-		? editorConfigOverrides({ root: oxfmtConfigOptions })
-		: [];
+	const sectionOverrides =
+		oxfmtFormats && readsFormatter ? editorConfigOverrides({ root: oxfmtConfigOptions }) : [];
 	warnScriptWidthOverrides(sectionOverrides, ".editorconfig");
 
 	const configs: Array<Awaitable<Array<TypedFlatConfigItem>>> = [];

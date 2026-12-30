@@ -51,17 +51,36 @@ export function isUnusedInExplainMode(prefix: string): boolean {
 }
 
 /**
- * Load a plugin, unless the config being composed is in explain mode with no
- * listed rule of that plugin. `applyExplainMode` removes the stand-in.
+ * Load a plugin, unless the config being composed is in explain mode.
+ *
+ * In explain mode a plugin with no listed rule becomes an inert stand-in, which
+ * `applyExplainMode` removes. A plugin with a listed rule and a `specifier`
+ * loads when ESLint first reads it, so a file that none of its rules apply to
+ * does not load it. Pass a `specifier` only for a package that `require` can
+ * load and whose rules apply to some files only.
  *
  * @template T - The plugin's shape.
  * @param prefix - The prefix the plugin is registered under.
  * @param load - Loads the plugin.
- * @returns The plugin, or an inert stand-in.
+ * @param specifier - The plugin package, to defer the load in explain mode.
+ * @returns The plugin, a deferred plugin, or an inert stand-in.
  */
-export async function explainablePlugin<T>(prefix: string, load: () => Promise<T>): Promise<T> {
-	// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the stand-in is only registered, never read
-	return isUnusedInExplainMode(prefix) ? (inertPlugin as T) : load();
+export async function explainablePlugin<T>(
+	prefix: string,
+	load: () => Promise<T>,
+	specifier?: string,
+): Promise<T> {
+	const mode = composing.getStore();
+	if (mode === undefined) {
+		return load();
+	}
+
+	if (!mode.usesPlugin(prefix)) {
+		// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the stand-in is only registered, never read
+		return inertPlugin as T;
+	}
+
+	return specifier === undefined ? load() : lazyPlugin<T>(specifier);
 }
 
 /**

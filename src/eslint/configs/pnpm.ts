@@ -3,6 +3,7 @@ import fs from "node:fs/promises";
 
 import { GLOB_PACKAGE_JSON } from "../../globs.ts";
 import { ensurePackages, interopDefault } from "../../utils.ts";
+import { deferInExplainMode } from "../explain.ts";
 import { lazyPlugin } from "../lazy-plugin.ts";
 import type { OptionsIsInEditor, OptionsPnpm, TypedFlatConfigItem } from "../types.ts";
 
@@ -13,8 +14,12 @@ export async function pnpm(
 
 	const pluginPnpm = lazyPlugin("eslint-plugin-pnpm");
 	const [yamlParser, jsoncParser] = await Promise.all([
-		interopDefault(import("yaml-eslint-parser")),
-		interopDefault(import("jsonc-eslint-parser")),
+		deferInExplainMode("yaml-eslint-parser", async () => {
+			return interopDefault(import("yaml-eslint-parser"));
+		}),
+		deferInExplainMode("jsonc-eslint-parser", async () => {
+			return interopDefault(import("jsonc-eslint-parser"));
+		}),
 	]);
 
 	const { catalogs = await detectCatalogUsage(), isInEditor } = options;

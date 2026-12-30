@@ -15,6 +15,29 @@ export interface ExplainMode {
 }
 
 /**
+ * The plugins whose rule options come from the formatter configuration
+ * (`oxfmt.config.ts`, `.prettierrc`, `.editorconfig`). Explain mode reads that
+ * configuration only when a listed rule belongs to one of them.
+ */
+export const FORMATTER_PREFIXES: ReadonlyArray<string> = [
+	"comment-length",
+	"flawless",
+	"jsonc",
+	"oxfmt",
+	"style",
+];
+
+/**
+ * Whether a factory reads the formatter configuration from disk.
+ *
+ * @param mode - The explain mode, or `undefined` when it is off.
+ * @returns `false` in explain mode when no listed rule uses that configuration.
+ */
+export function readsFormatterConfig(mode: ExplainMode | undefined): boolean {
+	return mode === undefined || FORMATTER_PREFIXES.some((prefix) => mode.usesPlugin(prefix));
+}
+
+/**
  * The plugin prefix of a rule name: everything before the last `/`, as ESLint
  * splits it. A core rule has the prefix `""`.
  *

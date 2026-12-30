@@ -198,7 +198,10 @@ non-type-aware split and then filters the resolved configs
 (`src/oxlint/explain.ts`). A config module that imports a plugin eagerly loads
 it through `explainablePlugin` (or `deferInExplainMode` when the plugin provides
 a language or is a parser), so explain mode loads only the plugins of the listed
-rules; `test/explain-mode.spec.ts` checks that in a child process.
+rules; `test/explain-mode.spec.ts` checks that in a child process. Both
+factories read the formatter configuration only when a listed rule has a prefix
+in `FORMATTER_PREFIXES`; the same spec fails when a rule outside that list gets
+an option from the formatter configuration.
 
 ## Agent Sessions
 

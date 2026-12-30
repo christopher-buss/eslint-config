@@ -1218,7 +1218,11 @@ In explain mode:
 - ESLint runs no rule that needs type information, whatever `typeAware` says.
   Oxlint keeps type-aware linting on only when a listed rule needs it.
 - Only the plugins of the listed rules are loaded, and a parser only for a file
-  of its language. Unused disable directives are not reported.
+  of its language. A test plugin loads only for a test file. Unused disable
+  directives are not reported.
+- The formatter configuration (`oxfmt.config.ts`, `.prettierrc`,
+  `.editorconfig`) is read only when a listed rule uses it: a `style`,
+  `flawless`, `comment-length`, `jsonc` or `oxfmt` rule.
 
 Name a rule as the config names it (`ts/no-explicit-any`, not
 `@typescript-eslint/no-explicit-any`). The oxlint factory also accepts the

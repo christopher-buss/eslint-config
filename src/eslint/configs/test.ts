@@ -58,10 +58,14 @@ export async function test({
 
 	if (enableJest) {
 		await ensurePackages(["eslint-plugin-jest"]);
-		const jestPlugin = await explainablePlugin("jest", async () => {
-			pluginJest ??= { ...(await interopDefault(import("eslint-plugin-jest"))) };
-			return pluginJest;
-		});
+		const jestPlugin = await explainablePlugin(
+			"jest",
+			async () => {
+				pluginJest ??= { ...(await interopDefault(import("eslint-plugin-jest"))) };
+				return pluginJest;
+			},
+			"eslint-plugin-jest",
+		);
 
 		const useJestExtended = jestOptions.extended === true;
 		const jestExtendedPlugin = await loadJestExtended(useJestExtended);
@@ -110,10 +114,14 @@ export async function test({
 
 	if (enableVitest) {
 		await ensurePackages(["@vitest/eslint-plugin"]);
-		const vitestPlugin = await explainablePlugin("vitest", async () => {
-			pluginVitest ??= { ...(await interopDefault(import("@vitest/eslint-plugin"))) };
-			return pluginVitest;
-		});
+		const vitestPlugin = await explainablePlugin(
+			"vitest",
+			async () => {
+				pluginVitest ??= { ...(await interopDefault(import("@vitest/eslint-plugin"))) };
+				return pluginVitest;
+			},
+			"@vitest/eslint-plugin",
+		);
 
 		const useJestExtended = vitestOptions.extended === true;
 		const jestExtendedPlugin = await loadJestExtended(useJestExtended);
@@ -168,10 +176,14 @@ export async function test({
  */
 async function loadLandmines(): Promise<typeof PluginLandmines> {
 	await ensurePackages(["@interfere/landmines"]);
-	return explainablePlugin("landmines", async () => {
-		pluginLandmines ??= await interopDefault(import("@interfere/landmines"));
-		return pluginLandmines;
-	});
+	return explainablePlugin(
+		"landmines",
+		async () => {
+			pluginLandmines ??= await interopDefault(import("@interfere/landmines"));
+			return pluginLandmines;
+		},
+		"@interfere/landmines",
+	);
 }
 
 /**

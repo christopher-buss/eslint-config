@@ -10,13 +10,14 @@ import { defineConfig } from "oxlint";
 import type { DefaultsFor } from "type-fest";
 
 import { isSubdirectory, workspaceRelativeDirectory } from "../anchors.ts";
-import { explainMode } from "../explain-mode.ts";
+import { explainMode, readsFormatterConfig } from "../explain-mode.ts";
 import { typeAwareNativeOxlintRuleNames } from "../generated/oxlint-native.ts";
 import { GLOB_EXCLUDE, GLOB_SRC } from "../globs.ts";
 import { isRecord } from "../guards.ts";
 import { resolveIgnores } from "../ignore-patterns.ts";
 import {
 	editorConfigOverrides,
+	PRETTIER_DEFAULTS,
 	resolvePrettierSettings,
 	withOxfmtStyle,
 	withOxfmtWidths,
@@ -433,10 +434,13 @@ function buildOxlintConfig(
 	// Shared with the ESLint factory: these settings feed rule options (for
 	// example `flawless/arrow-return-style`'s `maxLen`), so both engines must
 	// resolve them identically or their fixes disagree.
-	const prettierSettings: Record<string, unknown> = resolvePrettierSettings(
-		formatterOptions.prettierOptions,
-	);
-	const oxfmtConfigOptions = oxfmtFormats ? resolveOxfmtConfigOptionsSync() : {};
+	const explain = explainMode(options.explain);
+	const readsFormatter = readsFormatterConfig(explain);
+	const prettierSettings: Record<string, unknown> = readsFormatter
+		? resolvePrettierSettings(formatterOptions.prettierOptions)
+		: { ...PRETTIER_DEFAULTS, ...formatterOptions.prettierOptions };
+	const oxfmtConfigOptions =
+		oxfmtFormats && readsFormatter ? resolveOxfmtConfigOptionsSync() : {};
 	const oxfmtOptions = buildOxfmtOptions({
 		oxfmtConfigOptions,
 		oxfmtOptions: formatterOptions.oxfmtOptions,
@@ -673,7 +677,9 @@ function buildOxlintConfig(
 		configs.push(
 			oxlintOxfmt({
 				componentExts: componentExtensions,
-				editorConfigOverrides: editorConfigOverrides({ root: oxfmtConfigOptions }),
+				editorConfigOverrides: readsFormatter
+					? editorConfigOverrides({ root: oxfmtConfigOptions })
+					: [],
 				oxfmtOptions,
 				standalone: formatter === "standalone",
 			}),
@@ -913,6 +919,5 @@ function buildOxlintConfig(
 		settings: mergedSettings,
 	});
 
-	const explain = explainMode(options.explain);
 	return explain === undefined ? config : applyExplainMode(config, explain);
 }

@@ -1,6 +1,7 @@
 import { GLOB_JSON, GLOB_JSON5, GLOB_JSONC, GLOB_TSCONFIG } from "../../globs.ts";
 import type { OverrideScope } from "../../utils.ts";
 import { interopDefault, resolveWithDefaults } from "../../utils.ts";
+import { deferInExplainMode } from "../explain.ts";
 import { lazyPlugin } from "../lazy-plugin.ts";
 import type {
 	OptionsFiles,
@@ -37,7 +38,9 @@ export async function jsonc({
 	const indentValue = typeof indent === "number" || indent === "tab" ? indent : "tab";
 
 	const pluginJsonc = lazyPlugin("eslint-plugin-jsonc");
-	const parserJsonc = await interopDefault(import("jsonc-eslint-parser"));
+	const parserJsonc = await deferInExplainMode("jsonc-eslint-parser", async () => {
+		return interopDefault(import("jsonc-eslint-parser"));
+	});
 
 	return [
 		{

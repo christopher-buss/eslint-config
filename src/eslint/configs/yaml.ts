@@ -28,7 +28,9 @@ export async function yaml({
 		deferInExplainMode("eslint-plugin-yml", async () => {
 			return interopDefault(import("eslint-plugin-yml"));
 		}),
-		interopDefault(import("yaml-eslint-parser")),
+		deferInExplainMode("yaml-eslint-parser", async () => {
+			return interopDefault(import("yaml-eslint-parser"));
+		}),
 	] as const);
 
 	return [

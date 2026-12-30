@@ -24,8 +24,24 @@ interface ChildReport {
 	rules: Array<string>;
 }
 
+interface FormatterReport {
+	/** Rules outside the formatter prefixes whose entries differ. */
+	differences: Array<string>;
+	/** Loads of `oxfmt.config.ts` by the ESLint factory in explain mode. */
+	explainLoads: number;
+	/** The same, with a formatter rule listed. */
+	formatterRuleLoads: number;
+	/** The same, for both factories with explain mode off. */
+	fullLoads: number;
+	/** The same as `explainLoads`, for the oxlint factory. */
+	oxlintExplainLoads: number;
+}
+
 const PROJECT_ROOT = path.resolve(import.meta.dirname, "..");
 const SAMPLE = path.join(PROJECT_ROOT, "fixtures", "explain", "src", "sample.spec.ts");
+const FORMATTER_DIRECTORY = path.join(PROJECT_ROOT, "fixtures", "explain", "formatter");
+const SOURCE = path.join(PROJECT_ROOT, "fixtures", "explain", "src", "source.ts");
+const SAMPLE_JSON = path.join(PROJECT_ROOT, "fixtures", "explain", "sample.json");
 const SAMPLE_YAML = path.join(PROJECT_ROOT, "fixtures", "explain", "sample.yaml");
 
 /** `ts/no-floating-promises` needs types, and `max-lines` does not fire. */
@@ -151,14 +167,29 @@ function modeFor(rules: Array<string>): ExplainMode {
 	return mode;
 }
 
-function runChild(options: Options): ChildReport {
+function runChild(options: Options, file = SAMPLE): ChildReport {
 	const output = execFileSync(
 		process.execPath,
-		[path.join(import.meta.dirname, "explain-child.ts"), SAMPLE, JSON.stringify(options)],
+		[path.join(import.meta.dirname, "explain-child.ts"), "lint", file, JSON.stringify(options)],
 		{ cwd: PROJECT_ROOT, encoding: "utf8", env: process.env },
 	);
 	// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the child prints this shape
 	return JSON.parse(output) as ChildReport;
+}
+
+function runFormatterChild(options: Options): FormatterReport {
+	const output = execFileSync(
+		process.execPath,
+		[
+			path.join(import.meta.dirname, "explain-child.ts"),
+			"formatter",
+			"sample.spec.ts",
+			JSON.stringify(options),
+		],
+		{ cwd: FORMATTER_DIRECTORY, encoding: "utf8", env: process.env },
+	);
+	// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the child prints this shape
+	return JSON.parse(output) as FormatterReport;
 }
 
 function lintPackages({ packages }: ChildReport): Array<string> {
@@ -223,12 +254,13 @@ describe("explain mode in the ESLint factory", () => {
 	});
 
 	it("should lint a file of another language", async ({ expect, onTestFinished }) => {
-		expect.assertions(1);
+		expect.assertions(2);
 
 		explainOn(onTestFinished);
 
-		const explain = await build({ explain: ["yaml/plain-scalar"] });
+		const explain = await build({ explain: ["jsonc/no-dupe-keys", "yaml/plain-scalar"] });
 
+		await expect(ruleIds(explain, SAMPLE_JSON)).resolves.toStrictEqual(["jsonc/no-dupe-keys"]);
 		await expect(ruleIds(explain, SAMPLE_YAML)).resolves.toStrictEqual(["yaml/plain-scalar"]);
 	});
 
@@ -282,7 +314,11 @@ describe("explain mode in the ESLint factory", () => {
 	it("should load only the plugins of the listed rules", ({ expect, onTestFinished }) => {
 		expect.assertions(3);
 
-		const options = { ...PACKAGE, explain: ["no-var", "vitest/no-hooks"] };
+		const options = {
+			...PACKAGE,
+			explain: ["no-var", "vitest/no-hooks"],
+			projectStructure: true,
+		};
 		const full = runChild(options);
 		explainOn(onTestFinished);
 		const explain = runChild(options);
@@ -290,6 +326,7 @@ describe("explain mode in the ESLint factory", () => {
 		expect(lintPackages(full)).toStrictEqual(
 			expect.arrayContaining([
 				"@stylistic/eslint-plugin",
+				"eslint-plugin-project-structure",
 				"eslint-plugin-unicorn",
 				"toml-eslint-parser",
 			]),
@@ -301,11 +338,36 @@ describe("explain mode in the ESLint factory", () => {
 			"@typescript-eslint/eslint-plugin",
 			"@typescript-eslint/parser",
 			"@vitest/eslint-plugin",
-			// The config reads JSON and YAML files with these two.
-			"jsonc-eslint-parser",
-			"yaml-eslint-parser",
 		]);
 		expect(explain.rules.toSorted()).toStrictEqual(["no-var", "vitest/no-hooks"]);
+	});
+
+	it("should load a test plugin only for a test file", ({ expect, onTestFinished }) => {
+		expect.assertions(1);
+
+		explainOn(onTestFinished);
+
+		const explain = runChild({ ...PACKAGE, explain: ["no-var", "vitest/no-hooks"] }, SOURCE);
+
+		expect(lintPackages(explain)).toStrictEqual([
+			"@eslint/plugin-kit",
+			"@typescript-eslint/eslint-plugin",
+			"@typescript-eslint/parser",
+		]);
+	});
+
+	it("should read the formatter config only for a rule that uses it", ({ expect }) => {
+		expect.assertions(2);
+
+		const { differences, ...loads } = runFormatterChild(PACKAGE);
+
+		expect(loads).toStrictEqual({
+			explainLoads: 0,
+			formatterRuleLoads: 1,
+			fullLoads: 2,
+			oxlintExplainLoads: 0,
+		});
+		expect(differences).toStrictEqual([]);
 	});
 
 	it("should run a listed consumer rule and no unlisted one", async ({
