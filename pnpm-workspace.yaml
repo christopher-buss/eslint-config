@@ -63,14 +63,14 @@ catalogs:
     picomatch: 4.0.7
     pnpm-workspace-yaml: 1.9.1
     publint: 0.3.25
-    tsdown: 0.23.11
+    tsdown: 0.23.13
     type-fest: 6.0.3
     typescript: 6.0.3
     unplugin-unused: 0.6.0
     vitest: 5.1.2
   peer:
     "@interfere/landmines": 0.4.0
-    "@vitest/eslint-plugin": 1.6.28
+    "@vitest/eslint-plugin": 1.6.29
     eslint: 10.17.0
     eslint-plugin-erasable-syntax-only: 0.7.3
     eslint-plugin-eslint-plugin: 7.6.2
@@ -97,10 +97,10 @@ catalogs:
     "@isentinel/machine-budget": 0.2.1
     "@oxlint/plugins": 1.96.0
     "@pobammer-ts/small-rules": 3.14.0
-    "@stylistic/eslint-plugin": 6.1.0
+    "@stylistic/eslint-plugin": 6.1.1
     "@typescript-eslint/eslint-plugin": 8.74.0
     "@typescript-eslint/parser": 8.74.0
-    ansis: 4.6.0
+    ansis: 4.6.1
     concurrently: 10.1.0
     eslint-config-flat-gitignore: 2.4.0
     eslint-config-prettier: 10.1.9
@@ -127,7 +127,7 @@ catalogs:
     eslint-plugin-unused-imports: 4.4.1
     file-entry-cache: 11.1.7
     find-up-simple: 1.0.1
-    globals: 17.15.0
+    globals: 17.15.1
     jiti: 2.7.0
     jsonc-eslint-parser: 3.3.2
     # Flawless uses this optional peer to check arrow-return fixes with oxfmt.
