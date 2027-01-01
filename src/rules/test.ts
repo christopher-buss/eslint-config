@@ -161,12 +161,13 @@ export function jestRules({
 }
 
 /**
- * Jest-block rules to turn off in `test/` files that are not spec files.
+ * Jest-block rules to turn off in helper files, which are not spec files.
  *
  * Helpers export functions, assert outside a test block, and register hooks
- * and tests for a `describe` in another file. Setup files run code at the top
- * level. The type-aware rules are off because these files can be outside the
- * TypeScript program (JS files, fixtures), where such a rule crashes ESLint.
+ * and tests for a `describe` in another file, in an order that says nothing.
+ * Setup files run code at the top level. The type-aware rules are off because
+ * these files can be outside the TypeScript program (JS files, fixtures), where
+ * such a rule crashes ESLint.
  *
  * @param rules - The rules of the Jest block.
  * @returns The rule map.
@@ -178,6 +179,7 @@ export function jestHelperRules(
 		"jest/consistent-test-it": "off",
 		"jest/no-export": "off",
 		"jest/no-standalone-expect": "off",
+		"jest/prefer-hooks-in-order": "off",
 		"jest/require-hook": "off",
 		"jest/require-top-level-describe": "off",
 		...Object.fromEntries(
