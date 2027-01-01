@@ -260,12 +260,13 @@ describe("jest in the test folder", () => {
 	);
 
 	it("should use jest.helpers together with jest.files", async ({ expect, onTestFinished }) => {
-		expect.assertions(2);
+		expect.assertions(3);
 
 		const directory = await createProject(onTestFinished);
 		const jest = { files: ["test/helpers/**"], helpers: ["src/**/*.ts", "test/**/*.ts"] };
 		const helper = await runEslint(directory, jest, SOURCE_SPEC);
 
+		expect(helper).toContain("no-hooks");
 		expect(helper.filter((rule) => SPEC_ONLY_RULES.includes(rule))).toStrictEqual([]);
 		await expect(runEslint(directory, jest, SETUP)).resolves.toStrictEqual(
 			expect.arrayContaining(SPEC_ONLY_RULES),

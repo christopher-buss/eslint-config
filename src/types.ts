@@ -218,7 +218,7 @@ export interface OptionsJest {
 	 *
 	 * @default ["**\/test\/**\/*.{ts,tsx,js,jsx}"], or none when `files` is set
 	 */
-	helpers?: Array<Array<string> | string>;
+	helpers?: Array<string>;
 	/**
 	 * Glob patterns for test files that the Jest rules should not apply to.
 	 *

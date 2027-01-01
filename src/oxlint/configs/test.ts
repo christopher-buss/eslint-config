@@ -119,7 +119,7 @@ export function oxlintTest({
 				? createOxlintConfigs({
 						...shared,
 						name: "isentinel/test/jest/helpers",
-						files: helpers.flat(),
+						files: helpers,
 						rules: { ...rules, ...jestHelperRules(rules) },
 					})
 				: []),
