@@ -73,3 +73,7 @@
   intents:
     - jest-helper-ignores
     - jest-test-folder
+"@isentinel/eslint-config@9.7.0":
+  dir: ""
+  intents:
+    - jest-helpers-option
