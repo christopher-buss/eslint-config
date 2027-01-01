@@ -1,3 +1,4 @@
+import { typeAwareRuleIds } from "../generated/type-aware.ts";
 import type {
 	OptionsHasRoblox,
 	OptionsIsInEditor,
@@ -156,6 +157,34 @@ export function jestRules({
 					"jest/padding-around-all": "warn",
 				}
 			: {}),
+	};
+}
+
+/**
+ * Jest-block rules to turn off in `test/` files that are not spec files.
+ *
+ * Helpers export functions, assert outside a test block, and register hooks
+ * and tests for a `describe` in another file. Setup files run code at the top
+ * level. The type-aware rules are off because these files can be outside the
+ * TypeScript program (JS files, fixtures), where such a rule crashes ESLint.
+ *
+ * @param rules - The rules of the Jest block.
+ * @returns The rule map.
+ */
+export function jestHelperRules(
+	rules: NonNullable<TypedFlatConfigItem["rules"]>,
+): NonNullable<TypedFlatConfigItem["rules"]> {
+	return {
+		"jest/consistent-test-it": "off",
+		"jest/no-export": "off",
+		"jest/no-standalone-expect": "off",
+		"jest/require-hook": "off",
+		"jest/require-top-level-describe": "off",
+		...Object.fromEntries(
+			Object.keys(rules)
+				.filter((rule) => typeAwareRuleIds.has(rule))
+				.map((rule) => [rule, "off"]),
+		),
 	};
 }
 

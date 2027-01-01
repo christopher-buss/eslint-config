@@ -3,11 +3,11 @@ import type PluginVitest from "@vitest/eslint-plugin";
 
 import type PluginJest from "eslint-plugin-jest";
 
-import { GLOB_TESTS, GLOB_TYPE_TESTS } from "../../globs.ts";
+import { GLOB_TEST_FOLDER, GLOB_TESTS, GLOB_TYPE_TESTS } from "../../globs.ts";
 import { landminesTestRules } from "../../rules/landmines.ts";
 import { smallRulesTestRules } from "../../rules/small-rules.ts";
 import { sonarjsTestRules } from "../../rules/sonarjs.ts";
-import { jestRules, typeTestRules, vitestRules } from "../../rules/test.ts";
+import { jestHelperRules, jestRules, typeTestRules, vitestRules } from "../../rules/test.ts";
 import { ensurePackages, interopDefault } from "../../utils.ts";
 import { explainablePlugin } from "../explain.ts";
 import type {
@@ -30,7 +30,7 @@ let pluginLandmines: typeof PluginLandmines | undefined;
 let pluginVitest: typeof PluginVitest | undefined;
 
 export async function test({
-	files = GLOB_TESTS,
+	files,
 	isInEditor = false,
 	jest = false,
 	overrides = {},
@@ -70,6 +70,19 @@ export async function test({
 		const useJestExtended = jestOptions.extended === true;
 		const jestExtendedPlugin = await loadJestExtended(useJestExtended);
 
+		const jestFiles = jestOptions.files ?? files;
+		const rules = {
+			...jestRules({
+				extended: useJestExtended,
+				isInEditor,
+				roblox: isRoblox,
+				stylistic,
+			}),
+			...sonarjsTestRules({ jest: true, roblox: isRoblox }),
+			...smallRulesTestRules(),
+			...landminesTestRules(),
+		};
+
 		configs.push(
 			{
 				name: "isentinel/test/jest/setup",
@@ -81,19 +94,10 @@ export async function test({
 			},
 			{
 				name: "isentinel/test/jest/rules",
-				files: jestOptions.files ?? files,
+				files: jestFiles ?? [...GLOB_TESTS, GLOB_TEST_FOLDER],
 				...(jestOptions.ignores ? { ignores: jestOptions.ignores } : {}),
 				rules: {
-					...jestRules({
-						extended: useJestExtended,
-						isInEditor,
-						roblox: isRoblox,
-						stylistic,
-					}),
-					...sonarjsTestRules({ jest: true, roblox: isRoblox }),
-					...smallRulesTestRules(),
-					...landminesTestRules(),
-
+					...rules,
 					...overrides,
 					...jestOptions.overrides,
 				},
@@ -104,6 +108,20 @@ export async function test({
 					},
 				},
 			},
+			...(jestFiles === undefined
+				? [
+						{
+							name: "isentinel/test/jest/helpers",
+							files: [GLOB_TEST_FOLDER],
+							ignores: [...GLOB_TESTS, ...(jestOptions.ignores ?? [])],
+							rules: {
+								...jestHelperRules(rules),
+								...overrides,
+								...jestOptions.overrides,
+							},
+						},
+					]
+				: []),
 			{
 				name: "isentinel/test/jest/type-tests",
 				files: [GLOB_TYPE_TESTS],
@@ -137,7 +155,7 @@ export async function test({
 			},
 			{
 				name: "isentinel/test/vitest/rules",
-				files: vitestOptions.files ?? files,
+				files: vitestOptions.files ?? files ?? GLOB_TESTS,
 				...(vitestOptions.ignores ? { ignores: vitestOptions.ignores } : {}),
 				rules: {
 					...vitestRules({
