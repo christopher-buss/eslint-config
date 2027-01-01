@@ -68,3 +68,8 @@
   dir: ""
   intents:
     - max-files-per-directory
+"@isentinel/eslint-config@9.6.0":
+  dir: ""
+  intents:
+    - jest-helper-ignores
+    - jest-test-folder
