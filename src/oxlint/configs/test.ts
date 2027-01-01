@@ -1,8 +1,8 @@
-import { GLOB_TESTS, GLOB_TYPE_TESTS } from "../../globs.ts";
+import { GLOB_TEST_FOLDER, GLOB_TESTS, GLOB_TYPE_TESTS } from "../../globs.ts";
 import { landminesTestRules } from "../../rules/landmines.ts";
 import { smallRulesTestRules } from "../../rules/small-rules.ts";
 import { sonarjsTestRules } from "../../rules/sonarjs.ts";
-import { jestRules, typeTestRules, vitestRules } from "../../rules/test.ts";
+import { jestHelperRules, jestRules, typeTestRules, vitestRules } from "../../rules/test.ts";
 import type {
 	OptionsFiles,
 	OptionsHasRoblox,
@@ -63,7 +63,7 @@ export function resolveTestFrameworks({
  * @returns The generated config fragments.
  */
 export function oxlintTest({
-	files = GLOB_TESTS,
+	files,
 	isInEditor = false,
 	jest = false,
 	overrides = {},
@@ -88,23 +88,26 @@ export function oxlintTest({
 	const configs: Array<TypedOxlintConfigItem> = [];
 
 	if (enableJest) {
+		const jestFiles = jestOptions.files ?? files;
+		const rules = {
+			...jestRules({
+				extended: jestOptions.extended === true,
+				isInEditor,
+				roblox: isRoblox,
+				stylistic,
+			}),
+			...sonarjsTestRules({ jest: true, roblox: isRoblox }),
+			...smallRulesTestRules(),
+			...landminesTestRules(),
+		};
+
 		configs.push(
 			...createOxlintConfigs({
 				name: "isentinel/test/jest",
 				...(jestOptions.ignores ? { excludeFiles: jestOptions.ignores } : {}),
-				files: jestOptions.files?.flat() ?? files.flat(),
+				files: (jestFiles ?? [...GLOB_TESTS, GLOB_TEST_FOLDER]).flat(),
 				overrides: { ...overrides, ...jestOptions.overrides },
-				rules: {
-					...jestRules({
-						extended: jestOptions.extended === true,
-						isInEditor,
-						roblox: isRoblox,
-						stylistic,
-					}),
-					...sonarjsTestRules({ jest: true, roblox: isRoblox }),
-					...smallRulesTestRules(),
-					...landminesTestRules(),
-				},
+				rules,
 				settings: {
 					jest: {
 						globalPackage: "@rbxts/jest-globals",
@@ -112,6 +115,15 @@ export function oxlintTest({
 					},
 				},
 			}),
+			...(jestFiles === undefined
+				? createOxlintConfigs({
+						name: "isentinel/test/jest/helpers",
+						excludeFiles: [...GLOB_TESTS, ...(jestOptions.ignores ?? [])],
+						files: [GLOB_TEST_FOLDER],
+						overrides: { ...overrides, ...jestOptions.overrides },
+						rules: jestHelperRules(rules),
+					})
+				: []),
 			...createOxlintConfigs({
 				name: "isentinel/test/jest/type-tests",
 				files: [GLOB_TYPE_TESTS],
@@ -126,7 +138,7 @@ export function oxlintTest({
 			...createOxlintConfigs({
 				name: "isentinel/test/vitest",
 				...(vitestOptions.ignores ? { excludeFiles: vitestOptions.ignores } : {}),
-				files: vitestOptions.files?.flat() ?? files.flat(),
+				files: (vitestOptions.files ?? files ?? GLOB_TESTS).flat(),
 				overrides: { ...overrides, ...vitestOptions.overrides },
 				rules: {
 					...vitestRules({

@@ -123,6 +123,9 @@ export const GLOB_TESTS = [
 	`**/*.benchmark.${GLOB_SRC_EXT}`,
 ];
 
+/** Setup files and helpers that tests share, next to or above the tests. */
+export const GLOB_TEST_FOLDER = `**/test/**/*.${GLOB_SRC_EXT}`;
+
 export const GLOB_BUILD_CONFIGS = [
 	"**/.husky/**/*",
 	`**/config/${GLOB_SRC}`,
