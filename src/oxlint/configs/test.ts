@@ -118,7 +118,7 @@ export function oxlintTest({
 			...(jestFiles === undefined
 				? createOxlintConfigs({
 						name: "isentinel/test/jest/helpers",
-						excludeFiles: [...GLOB_TESTS, ...(jestOptions.ignores ?? [])],
+						excludeFiles: [...(jestOptions.ignores ?? []), ...GLOB_TESTS],
 						files: [GLOB_TEST_FOLDER],
 						overrides: { ...overrides, ...jestOptions.overrides },
 						rules: jestHelperRules(rules),
