@@ -198,6 +198,20 @@ describe("jest in the test folder", () => {
 		).resolves.toContain("no-export");
 	});
 
+	it("should keep the full rules for a spec that jest.ignores includes again", async ({
+		expect,
+		onTestFinished,
+	}) => {
+		expect.assertions(1);
+
+		const directory = await createProject(onTestFinished);
+		const ignores = ["**/test/**", "!**/test/*.spec.ts"];
+
+		await expect(runEslint(directory, { ignores }, SPEC)).resolves.toStrictEqual(
+			expect.arrayContaining(SPEC_ONLY_RULES),
+		);
+	});
+
 	it("should skip a helper outside jest.files under ESLint", async ({
 		expect,
 		onTestFinished,

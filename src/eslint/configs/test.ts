@@ -113,7 +113,7 @@ export async function test({
 						{
 							name: "isentinel/test/jest/helpers",
 							files: [GLOB_TEST_FOLDER],
-							ignores: [...GLOB_TESTS, ...(jestOptions.ignores ?? [])],
+							ignores: [...(jestOptions.ignores ?? []), ...GLOB_TESTS],
 							rules: {
 								...jestHelperRules(rules),
 								...overrides,
