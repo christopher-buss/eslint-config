@@ -204,13 +204,21 @@ export interface OptionsJest {
 	/**
 	 * Glob patterns for files that should be considered test files for Jest.
 	 *
-	 * The default also covers every source file in a `test` folder, with the
-	 * rules that only fit a spec file turned off. Setting this option replaces
-	 * both: every matched file gets the full rule set.
+	 * Every matched file gets the full rule set.
 	 *
-	 * @default ["**\/*.{test,spec}.{ts,tsx,js,jsx}", "**\/test\/**\/*.{ts,tsx,js,jsx}"]
+	 * @default ["**\/*.{test,spec}.{ts,tsx,js,jsx}"]
 	 */
 	files?: Array<Array<string> | string>;
+	/**
+	 * Glob patterns for files that support the tests but hold none, such as
+	 * setup files and shared helpers.
+	 *
+	 * They get the Jest rules, without the ones that only fit a spec file. A
+	 * file that `files` also matches gets the full rule set.
+	 *
+	 * @default ["**\/test\/**\/*.{ts,tsx,js,jsx}"], or none when `files` is set
+	 */
+	helpers?: Array<Array<string> | string>;
 	/**
 	 * Glob patterns for test files that the Jest rules should not apply to.
 	 *

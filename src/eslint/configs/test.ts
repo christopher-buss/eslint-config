@@ -71,6 +71,7 @@ export async function test({
 		const jestExtendedPlugin = await loadJestExtended(useJestExtended);
 
 		const jestFiles = jestOptions.files ?? files;
+		const helpers = jestOptions.helpers ?? (jestFiles === undefined ? [GLOB_TEST_FOLDER] : []);
 		const rules = {
 			...jestRules({
 				extended: useJestExtended,
@@ -83,6 +84,14 @@ export async function test({
 			...landminesTestRules(),
 		};
 
+		const settings = {
+			jest: {
+				globalPackage: "@rbxts/jest-globals",
+				version: 27,
+			},
+		};
+		const ignores = jestOptions.ignores ? { ignores: jestOptions.ignores } : {};
+
 		configs.push(
 			{
 				name: "isentinel/test/jest/setup",
@@ -92,36 +101,34 @@ export async function test({
 					...(useJestExtended ? { "jest-extended": jestExtendedPlugin } : {}),
 				},
 			},
+			// Before the spec files, so a file that matches both gets every rule.
+			...(helpers.length > 0
+				? [
+						{
+							name: "isentinel/test/jest/helpers",
+							files: helpers,
+							...ignores,
+							rules: {
+								...rules,
+								...jestHelperRules(rules),
+								...overrides,
+								...jestOptions.overrides,
+							},
+							settings,
+						},
+					]
+				: []),
 			{
 				name: "isentinel/test/jest/rules",
-				files: jestFiles ?? [...GLOB_TESTS, GLOB_TEST_FOLDER],
-				...(jestOptions.ignores ? { ignores: jestOptions.ignores } : {}),
+				files: jestFiles ?? GLOB_TESTS,
+				...ignores,
 				rules: {
 					...rules,
 					...overrides,
 					...jestOptions.overrides,
 				},
-				settings: {
-					jest: {
-						globalPackage: "@rbxts/jest-globals",
-						version: 27,
-					},
-				},
+				settings,
 			},
-			...(jestFiles === undefined
-				? [
-						{
-							name: "isentinel/test/jest/helpers",
-							files: [GLOB_TEST_FOLDER],
-							ignores: [...(jestOptions.ignores ?? []), ...GLOB_TESTS],
-							rules: {
-								...jestHelperRules(rules),
-								...overrides,
-								...jestOptions.overrides,
-							},
-						},
-					]
-				: []),
 			{
 				name: "isentinel/test/jest/type-tests",
 				files: [GLOB_TYPE_TESTS],

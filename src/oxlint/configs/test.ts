@@ -89,6 +89,7 @@ export function oxlintTest({
 
 	if (enableJest) {
 		const jestFiles = jestOptions.files ?? files;
+		const helpers = jestOptions.helpers ?? (jestFiles === undefined ? [GLOB_TEST_FOLDER] : []);
 		const rules = {
 			...jestRules({
 				extended: jestOptions.extended === true,
@@ -101,29 +102,33 @@ export function oxlintTest({
 			...landminesTestRules(),
 		};
 
-		configs.push(
-			...createOxlintConfigs({
-				name: "isentinel/test/jest",
-				...(jestOptions.ignores ? { excludeFiles: jestOptions.ignores } : {}),
-				files: (jestFiles ?? [...GLOB_TESTS, GLOB_TEST_FOLDER]).flat(),
-				overrides: { ...overrides, ...jestOptions.overrides },
-				rules,
-				settings: {
-					jest: {
-						globalPackage: "@rbxts/jest-globals",
-						version: 27,
-					},
+		const shared = {
+			...(jestOptions.ignores ? { excludeFiles: jestOptions.ignores } : {}),
+			overrides: { ...overrides, ...jestOptions.overrides },
+			settings: {
+				jest: {
+					globalPackage: "@rbxts/jest-globals",
+					version: 27,
 				},
-			}),
-			...(jestFiles === undefined
+			},
+		};
+
+		configs.push(
+			// Before the spec files, so a file that matches both gets every rule.
+			...(helpers.length > 0
 				? createOxlintConfigs({
+						...shared,
 						name: "isentinel/test/jest/helpers",
-						excludeFiles: [...(jestOptions.ignores ?? []), ...GLOB_TESTS],
-						files: [GLOB_TEST_FOLDER],
-						overrides: { ...overrides, ...jestOptions.overrides },
-						rules: jestHelperRules(rules),
+						files: helpers.flat(),
+						rules: { ...rules, ...jestHelperRules(rules) },
 					})
 				: []),
+			...createOxlintConfigs({
+				...shared,
+				name: "isentinel/test/jest",
+				files: (jestFiles ?? GLOB_TESTS).flat(),
+				rules,
+			}),
 			...createOxlintConfigs({
 				name: "isentinel/test/jest/type-tests",
 				files: [GLOB_TYPE_TESTS],

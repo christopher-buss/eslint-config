@@ -11,17 +11,21 @@ import { OXLINT_FIXTURES_TEMP, OXLINT_TIMEOUT, runOxlint } from "./oxlint-run.ts
 
 const SETUP = path.join("test", "helpers", "setup.ts");
 const SPEC = path.join("test", "world.spec.ts");
+const SOURCE_HELPER = path.join("src", "world.ts");
+const SOURCE_SPEC = path.join("src", "world.spec.ts");
 
 const OVERRIDES = {
 	"jest/no-restricted-jest-methods": ["error", { mock: "Inject the dependency." }],
 } satisfies OptionsJest["overrides"];
 
 /** Every construct here fits a shared file, but not a spec file. */
-const SETUP_CODE = `import { beforeEach, expect, it, jest } from "@rbxts/jest-globals";
+const SETUP_CODE = `import { afterEach, beforeEach, expect, it, jest } from "@rbxts/jest-globals";
 
 jest.mock("../../src/network");
 
 prepareWorld();
+
+afterEach(() => {});
 
 beforeEach(() => {});
 
@@ -42,6 +46,7 @@ const SPEC_ONLY_RULES = [
 	"consistent-test-it",
 	"no-export",
 	"no-standalone-expect",
+	"prefer-hooks-in-order",
 	"require-hook",
 	"require-top-level-describe",
 ];
@@ -62,11 +67,14 @@ async function createProject(onTestFinished: OnTestFinished): Promise<string> {
 	});
 
 	await fs.mkdir(path.join(directory, "test", "helpers"), { recursive: true });
-	await fs.writeFile(path.join(directory, SETUP), SETUP_CODE);
-	await fs.writeFile(path.join(directory, SPEC), SETUP_CODE);
+	await fs.mkdir(path.join(directory, "src"));
+	for (const file of [SETUP, SPEC, SOURCE_HELPER, SOURCE_SPEC]) {
+		await fs.writeFile(path.join(directory, file), SETUP_CODE);
+	}
+
 	await fs.writeFile(
 		path.join(directory, "tsconfig.json"),
-		JSON.stringify({ compilerOptions: { strict: true }, include: ["test"] }),
+		JSON.stringify({ compilerOptions: { strict: true }, include: ["src", "test"] }),
 	);
 
 	return directory;
@@ -208,6 +216,58 @@ describe("jest in the test folder", () => {
 		const ignores = ["**/test/**", "!**/test/*.spec.ts"];
 
 		await expect(runEslint(directory, { ignores }, SPEC)).resolves.toStrictEqual(
+			expect.arrayContaining(SPEC_ONLY_RULES),
+		);
+	});
+
+	it("should lint the files of jest.helpers under ESLint", async ({ expect, onTestFinished }) => {
+		expect.assertions(4);
+
+		const directory = await createProject(onTestFinished);
+		const jest = { helpers: ["src/**/*.ts"], overrides: OVERRIDES };
+		const helper = await runEslint(directory, jest, SOURCE_HELPER);
+
+		expect(helper).toStrictEqual(
+			expect.arrayContaining(["no-hooks", "no-restricted-jest-methods"]),
+		);
+		expect(helper.filter((rule) => SPEC_ONLY_RULES.includes(rule))).toStrictEqual([]);
+		await expect(runEslint(directory, jest, SOURCE_SPEC)).resolves.toStrictEqual(
+			expect.arrayContaining(SPEC_ONLY_RULES),
+		);
+		await expect(runEslint(directory, jest, SETUP)).resolves.toStrictEqual([]);
+	});
+
+	it(
+		"should lint the files of jest.helpers under oxlint",
+		{ timeout: OXLINT_TIMEOUT },
+		async ({ expect, onTestFinished }) => {
+			expect.assertions(4);
+
+			const directory = await createProject(onTestFinished);
+			const reported = await runOxlintJest(directory, {
+				helpers: ["src/**/*.ts"],
+				overrides: OVERRIDES,
+			});
+			const helper = reported(SOURCE_HELPER);
+
+			expect(helper).toStrictEqual(
+				expect.arrayContaining(["no-hooks", "no-restricted-jest-methods"]),
+			);
+			expect(helper.filter((rule) => SPEC_ONLY_RULES.includes(rule))).toStrictEqual([]);
+			expect(reported(SOURCE_SPEC)).toStrictEqual(expect.arrayContaining(SPEC_ONLY_RULES));
+			expect(reported(SETUP)).toStrictEqual([]);
+		},
+	);
+
+	it("should use jest.helpers together with jest.files", async ({ expect, onTestFinished }) => {
+		expect.assertions(2);
+
+		const directory = await createProject(onTestFinished);
+		const jest = { files: ["test/helpers/**"], helpers: ["src/**/*.ts", "test/**/*.ts"] };
+		const helper = await runEslint(directory, jest, SOURCE_SPEC);
+
+		expect(helper.filter((rule) => SPEC_ONLY_RULES.includes(rule))).toStrictEqual([]);
+		await expect(runEslint(directory, jest, SETUP)).resolves.toStrictEqual(
 			expect.arrayContaining(SPEC_ONLY_RULES),
 		);
 	});
