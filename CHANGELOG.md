@@ -1,5 +1,15 @@
 # @isentinel/eslint-config
 
+## 9.6.0
+
+### Minor Changes
+
+- Apply the Jest rules and settings to every source file in a `test` folder, in both the ESLint and oxlint factories, so setup files and helpers are linted too. Rules that only fit a spec file, and the type-aware rules, stay off in those files. Set `jest.files` to choose the files yourself.
+
+### Patch Changes
+
+- Keep the full Jest rules on for a spec file that a `!` pattern in `jest.ignores` includes again.
+
 ## 9.5.0
 
 ### Minor Changes
